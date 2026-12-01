@@ -7,6 +7,7 @@ import '../../../../core/network/refresh_registry.dart';
 import '../../../../core/utils/app_dates.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../domain/entities/condo_service.dart';
+import '../../domain/services/service_scheduling.dart';
 import '../../domain/usecases/condo_service_usecases.dart';
 
 enum ServicesTab { catalogue, requests }
@@ -140,17 +141,22 @@ class CondoServiceController extends GetxController {
   void selectService(CondoService service) {
     selectedService.value = service;
     errorMessage.value = null;
+    initSchedulingForService(service);
   }
 
   Future<void> loadServiceDetail(int id) async {
     isLoadingDetail.value = true;
     errorMessage.value = null;
     try {
-      selectedService.value = await useCases.getService(id);
+      final service = await useCases.getService(id);
+      selectedService.value = service;
+      initSchedulingForService(service);
     } on AppException catch (error) {
       errorMessage.value = error.message;
+      _initSchedulingFromExistingSelection(); // keep valid cached data
     } catch (_) {
       errorMessage.value = 'Unable to load service details.';
+      _initSchedulingFromExistingSelection(); // keep valid cached data
     } finally {
       isLoadingDetail.value = false;
     }
@@ -280,6 +286,8 @@ class CondoServiceController extends GetxController {
     Map<String, dynamic> bookingDetails = const <String, dynamic>{},
     String notes = '',
   }) async {
+    // Guard against duplicate submissions when Confirm is tapped rapidly.
+    if (isSubmitting.value) return null;
     isSubmitting.value = true;
     errorMessage.value = null;
     try {
@@ -436,12 +444,14 @@ class CondoServiceController extends GetxController {
     _hasUsableData = false;
     isShowingCachedData.value = false;
     errorMessage.value = null;
+    clearScheduling();
   }
 
   void _refreshSelection() {
     final service = selectedService.value;
     if (service != null) {
       selectedService.value = _findService(service.id) ?? service;
+      initSchedulingForService(selectedService.value!);
     }
     final request = selectedRequest.value;
     if (request != null) {
@@ -486,6 +496,352 @@ class CondoServiceController extends GetxController {
     final hour = parts.isNotEmpty ? int.tryParse(parts.first) ?? 0 : 0;
     final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
     return DateTime(date.year, date.month, date.day, hour, minute);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Service request scheduling (date & time selection)
+  //
+  // Reactive state lives here on the existing controller; pure calendar/slot
+  // maths lives in `ServiceScheduling`. Availability is read from the service
+  // already loaded through `loadServiceDetail` (GET /services/:id); there is no
+  // separate per-date endpoint, so selecting a date reads from memory and a
+  // refresh re-uses the existing `getService` API flow with in-flight
+  // de-duplication. No duplicate controllers, API calls, or models.
+  // ---------------------------------------------------------------------------
+
+  /// Currently selected booking date (local, date-only).
+  final selectedDate = Rxn<DateTime>();
+
+  /// `yyyy-MM-dd` key of [selectedDate], matching `ServiceAvailableDate.date`.
+  final RxnString selectedDateKey = RxnString();
+
+  /// Original API date (`ServiceAvailableDate.sourceDate`) for the booking
+  /// payload; falls back to [selectedDateKey].
+  final RxnString selectedSourceDate = RxnString();
+
+  /// Currently selected available time slot id.
+  final Rxn<int> selectedSlotId = Rxn<int>();
+
+  /// The calendar month currently shown (first-of-month).
+  final Rx<DateTime> visibleMonth = ServiceScheduling.firstOfMonth(
+    ServiceScheduling.today(),
+  ).obs;
+
+  /// Active Morning/Afternoon/Evening tab. Never loses the selected date.
+  final Rx<ServiceTimePeriod> selectedTimePeriod =
+      ServiceTimePeriod.morning.obs;
+
+  /// "Hide booked times" display filter; never mutates availability data.
+  final hideBookedTimes = false.obs;
+
+  /// Availability refresh state (existing `getService` API flow).
+  final isAvailabilityLoading = false.obs;
+  final RxnString availabilityError = RxnString();
+
+  int _schedulingServiceId = -1;
+  bool _availabilityRefreshInFlight = false;
+  int _availabilityRefreshSeq = 0;
+
+  /// Whether the loaded service is closed on Sundays.
+  bool get closedOnSundays {
+    final service = selectedService.value;
+    if (service == null) return false;
+    return ServiceScheduling.closedOnSundays(service);
+  }
+
+  /// The selected available slot, re-read from current availability so a slot
+  /// that has since become unavailable is never treated as selected.
+  ServiceTimeSlot? get selectedSlot {
+    final service = selectedService.value;
+    final date = selectedDate.value;
+    if (service == null || date == null) return null;
+    final slot = ServiceScheduling.slotById(
+      service,
+      date,
+      selectedSlotId.value,
+    );
+    if (slot == null || !slot.isAvailable) return null;
+    return slot;
+  }
+
+  /// `scheduledDate` value for the booking payload: original API date when
+  /// known, else the local `yyyy-MM-dd` key. Always matches [selectedDate].
+  String? get scheduledDateForBooking {
+    final source = selectedSourceDate.value?.trim();
+    if (source != null && source.isNotEmpty) return source;
+    return selectedDateKey.value;
+  }
+
+  /// `scheduledSlot` value for the booking payload (original API times).
+  String? get bookingSlotValue {
+    final slot = selectedSlot;
+    if (slot == null) return null;
+    return ServiceScheduling.bookingSlotValue(slot);
+  }
+
+  /// Source-date + slot combination used for Confirm gating.
+  bool get canConfirm {
+    if (isSubmitting.value) return false;
+    if (selectedService.value == null) return false;
+    if (selectedDate.value == null || selectedDateKey.value == null) {
+      return false;
+    }
+    if (ServiceScheduling.isPast(selectedDate.value!)) return false;
+    if (closedOnSundays && ServiceScheduling.isSunday(selectedDate.value!)) {
+      return false;
+    }
+    final slot = selectedSlot;
+    return slot != null && slot.isAvailable;
+  }
+
+  /// All slots for the selected date (available + booked), time-ordered.
+  List<ServiceTimeSlot> get selectedDateSlots {
+    final service = selectedService.value;
+    final date = selectedDate.value;
+    if (service == null || date == null) return const <ServiceTimeSlot>[];
+    return ServiceScheduling.slotsForDate(service, date);
+  }
+
+  /// Total available (non-booked) slots on the selected date.
+  int get selectedDateAvailableCount =>
+      ServiceScheduling.availableSlotCount(selectedDateSlots);
+
+  /// Available count for a period on the selected date.
+  int availableCountForPeriod(ServiceTimePeriod period) =>
+      ServiceScheduling.availableCountForPeriod(selectedDateSlots, period);
+
+  /// Slots shown for the active period, honoring "Hide booked times".
+  /// Display filter only; underlying availability is unchanged.
+  List<ServiceTimeSlot> get visibleSlots => ServiceScheduling.slotsForPeriod(
+    selectedDateSlots,
+    selectedTimePeriod.value,
+    hideBooked: hideBookedTimes.value,
+  );
+
+  /// Human label for the selected visit, e.g. `Dec 1, 2026 · 9:00 AM – 11:00 AM`.
+  String? get selectedVisitLabel {
+    final slot = selectedSlot;
+    final date = selectedDate.value;
+    if (slot == null || date == null) return null;
+    return '${ServiceScheduling.formatDate(date)} · '
+        '${ServiceScheduling.slotLabel(slot)}';
+  }
+
+  /// Time-slot header right side: selected date + available count.
+  String? get timeSlotHeaderLabel {
+    final date = selectedDate.value;
+    if (date == null) return null;
+    return ServiceScheduling.formatDate(date);
+  }
+
+  // --- Scheduling actions --------------------------------------------------
+
+  /// (Re)builds scheduling state for a freshly loaded [service].
+  /// Keeps the current selection only when it is still valid.
+  void initSchedulingForService(CondoService service) {
+    final sameService = _schedulingServiceId == service.id;
+    _schedulingServiceId = service.id;
+    // Scheduling reads availability from the selected service; ensure it's set
+    // even when called directly (loadServiceDetail also sets it).
+    selectedService.value = service;
+    availabilityError.value = null;
+
+    final closed = ServiceScheduling.closedOnSundays(service);
+
+    // Preserve selection across reloads when it is still valid.
+    if (sameService &&
+        selectedDate.value != null &&
+        ServiceScheduling.isDateSelectable(
+          service,
+          selectedDate.value!,
+          closedOnSundays: closed,
+        )) {
+      // keep selectedDate; refresh derived source date + slot validity
+      _syncSourceDate(service);
+    } else {
+      final first = ServiceScheduling.firstSelectableDate(
+        service,
+        closedOnSundays: closed,
+      );
+      selectedDate.value = first;
+      selectedDateKey.value = first == null
+          ? null
+          : ServiceScheduling.dateKey(first);
+      _syncSourceDate(service);
+    }
+
+    if (!sameService) {
+      // A new service starts on the month of its first bookable date.
+      visibleMonth.value = ServiceScheduling.firstOfMonth(
+        selectedDate.value ?? ServiceScheduling.today(),
+      );
+      selectedTimePeriod.value = ServiceTimePeriod.morning;
+      hideBookedTimes.value = false;
+    }
+
+    _revalidateSelectedSlot(service);
+  }
+
+  /// Clears all scheduling state (e.g. on account reset).
+  void clearScheduling() {
+    _schedulingServiceId = -1;
+    selectedDate.value = null;
+    selectedDateKey.value = null;
+    selectedSourceDate.value = null;
+    selectedSlotId.value = null;
+    selectedTimePeriod.value = ServiceTimePeriod.morning;
+    hideBookedTimes.value = false;
+    availabilityError.value = null;
+    isAvailabilityLoading.value = false;
+    _availabilityRefreshInFlight = false;
+    _availabilityRefreshSeq++;
+    visibleMonth.value = ServiceScheduling.firstOfMonth(
+      ServiceScheduling.today(),
+    );
+  }
+
+  /// Selects a booking date. Ignores past/closed/unavailable days. Re-reads
+  /// availability from the loaded service (no per-date network call) and
+  /// resets the selected time if it is no longer valid for the new date.
+  void onDateSelected(DateTime date) {
+    final service = selectedService.value;
+    final day = ServiceScheduling.dateOnly(date);
+    if (service == null) return;
+    if (!ServiceScheduling.isDateSelectable(
+      service,
+      day,
+      closedOnSundays: closedOnSundays,
+    )) {
+      return;
+    }
+    selectedDate.value = day;
+    selectedDateKey.value = ServiceScheduling.dateKey(day);
+    _syncSourceDate(service);
+    _revalidateSelectedSlot(service);
+  }
+
+  /// Month navigation; never clears the selected date.
+  void goToPreviousMonth() {
+    visibleMonth.value = ServiceScheduling.addMonths(visibleMonth.value, -1);
+  }
+
+  void goToNextMonth() {
+    visibleMonth.value = ServiceScheduling.addMonths(visibleMonth.value, 1);
+  }
+
+  void setTimePeriod(ServiceTimePeriod period) {
+    selectedTimePeriod.value = period; // selected date is untouched
+  }
+
+  void setHideBookedTimes(bool value) {
+    hideBookedTimes.value = value; // display filter only
+  }
+
+  /// Selects an available slot. Booked/unavailable slots are ignored, and the
+  /// slot must still exist in current availability.
+  void selectSlot(ServiceTimeSlot slot) {
+    final service = selectedService.value;
+    final date = selectedDate.value;
+    if (service == null || date == null) return;
+    if (!slot.isAvailable) return; // can't pick booked/unavailable
+    if (!ServiceScheduling.isSlotStillAvailable(service, date, slot.id)) {
+      return;
+    }
+    selectedSlotId.value = slot.id;
+  }
+
+  /// Refreshes availability through the existing `getService` API flow.
+  /// Coalesces concurrent calls, discards stale responses, and on error keeps
+  /// whatever is already loaded (valid cached data is not cleared).
+  Future<void> refreshAvailability() async {
+    final service = selectedService.value;
+    if (service == null) return;
+    if (_availabilityRefreshInFlight) return; // no duplicate requests
+
+    _availabilityRefreshInFlight = true;
+    isAvailabilityLoading.value = true;
+    availabilityError.value = null;
+    final seq = ++_availabilityRefreshSeq;
+    final serviceId = service.id;
+
+    try {
+      final refreshed = await useCases.getService(serviceId);
+      // Ignore a stale response if a newer request started or the service
+      // changed while this one was in flight.
+      if (seq != _availabilityRefreshSeq) return;
+      if (selectedService.value?.id != serviceId) return;
+
+      selectedService.value = refreshed;
+      _syncSourceDate(refreshed);
+      _revalidateSelectedSlot(refreshed);
+    } on AppException catch (error) {
+      if (seq == _availabilityRefreshSeq) {
+        availabilityError.value = error.message;
+      }
+    } catch (_) {
+      if (seq == _availabilityRefreshSeq) {
+        availabilityError.value = 'Unable to refresh availability.';
+      }
+    } finally {
+      if (seq == _availabilityRefreshSeq) {
+        _availabilityRefreshInFlight = false;
+        isAvailabilityLoading.value = false;
+      }
+    }
+  }
+
+  void _syncSourceDate(CondoService service) {
+    final date = selectedDate.value;
+    if (date == null) {
+      selectedSourceDate.value = null;
+      return;
+    }
+    final availability = ServiceScheduling.availabilityForDate(service, date);
+    selectedSourceDate.value =
+        (availability?.sourceDate?.trim().isNotEmpty ?? false)
+        ? availability!.sourceDate!.trim()
+        : selectedDateKey.value;
+  }
+
+  /// Initializes scheduling from whatever service is already selected (cached
+  /// or previously loaded) without clearing valid data.
+  void _initSchedulingFromExistingSelection() {
+    final service = selectedService.value;
+    if (service != null) initSchedulingForService(service);
+  }
+
+  /// Clears the selected slot when it is no longer available/valid, and moves
+  /// off a date that is no longer selectable after an availability refresh.
+  void _revalidateSelectedSlot(CondoService service) {
+    final date = selectedDate.value;
+    if (date != null &&
+        !ServiceScheduling.isDateSelectable(
+          service,
+          date,
+          closedOnSundays: ServiceScheduling.closedOnSundays(service),
+        )) {
+      // The currently selected day lost all availability; fall back.
+      final first = ServiceScheduling.firstSelectableDate(
+        service,
+        closedOnSundays: ServiceScheduling.closedOnSundays(service),
+      );
+      selectedDate.value = first;
+      selectedDateKey.value = first == null
+          ? null
+          : ServiceScheduling.dateKey(first);
+      selectedSlotId.value = null;
+      _syncSourceDate(service);
+      return;
+    }
+
+    final slotId = selectedSlotId.value;
+    if (slotId == null) return;
+    final stillValid =
+        date != null &&
+        ServiceScheduling.isSlotStillAvailable(service, date, slotId);
+    if (!stillValid) {
+      selectedSlotId.value = null;
+    }
   }
 
   CondoService? _findService(int id) {

@@ -30,7 +30,15 @@ import '../../../../core/widgets/app_status_pill.dart';
 
 import '../../domain/entities/condo_service.dart';
 
+import '../../domain/services/service_scheduling.dart';
+
 import '../controllers/condo_service_controller.dart';
+
+import '../widgets/service_date_picker.dart';
+
+import '../widgets/service_selected_visit_bar.dart';
+
+import '../widgets/service_time_slot_section.dart';
 
 import '../widgets/service_widgets.dart';
 
@@ -59,16 +67,14 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
 
   final TextEditingController _notesController = TextEditingController();
 
-  List<String> _dates = <String>[];
-  String? _selectedDate;
-  String? _selectedSourceDate;
-  int? _selectedSlotId;
-  String _selectedSlotLabel = '';
-  String _selectedSlotDisplayLabel = '';
   final Map<String, dynamic> _bookingValues = <String, dynamic>{};
   final Map<String, String> _fieldErrors = <String, String>{};
   String _error = '';
   String? _initializedServiceId;
+
+  /// True while a confirmation dialog is open or a submission is in flight,
+  /// so duplicate submissions can't be triggered.
+  bool _submittingLocally = false;
 
   @override
   void dispose() {
@@ -76,22 +82,9 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
     super.dispose();
   }
 
-  void _initializeForService(CondoService service) {
+  void _initializeBookingForService(CondoService service) {
     if (_initializedServiceId == service.id.toString()) return;
     _initializedServiceId = service.id.toString();
-    _dates = service.availableDates
-        .where((d) => d.slots.any((s) => s.isAvailable))
-        .map((d) => d.displayDate)
-        .toList();
-    _selectedDate = _dates.isNotEmpty ? _dates.first : null;
-    _selectedSourceDate = _selectedDate == null
-        ? null
-        : service.availableDates
-              .firstWhereOrNull((d) => d.date == _selectedDate)
-              ?.sourceDate;
-    _selectedSlotId = null;
-    _selectedSlotLabel = '';
-    _selectedSlotDisplayLabel = '';
     _bookingValues.clear();
     _fieldErrors.clear();
     for (final field in service.bookingFields) {
@@ -99,36 +92,6 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
         _bookingValues[field.key] = field.defaultValue;
       }
     }
-    _selectFirstAvailableSlot(service);
-  }
-
-  void _selectFirstAvailableSlot(CondoService service) {
-    final date = _selectedDate;
-    if (date == null) return;
-    final availableDate = service.availableDates.firstWhereOrNull(
-      (d) => d.date == date,
-    );
-    final slots =
-        availableDate?.slots.where((s) => s.isAvailable).toList() ??
-        const <ServiceTimeSlot>[];
-    if (slots.isNotEmpty) {
-      _selectedSlotId = slots.first.id;
-      _selectedSlotLabel = ' - ';
-      _selectedSlotDisplayLabel =
-          '${slots.first.displayStartTime} - ${slots.first.displayEndTime} ';
-    } else {
-      _selectedSlotId = null;
-      _selectedSlotLabel = '';
-      _selectedSlotDisplayLabel = '';
-    }
-  }
-
-  List<ServiceTimeSlot> _slotsFor(CondoService service, String? date) {
-    if (date == null) return const <ServiceTimeSlot>[];
-    final availableDate = service.availableDates.firstWhereOrNull(
-      (d) => d.date == date,
-    );
-    return availableDate?.slots ?? const <ServiceTimeSlot>[];
   }
 
   String? _validateField(ServiceBookingField field) {
@@ -162,7 +125,18 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
         _fieldErrors.remove(field.key);
       }
     }
-    if (_selectedDate == null || _selectedSlotId == null) {
+
+    // Confirm requires a valid date + an available time slot that is still
+    // valid for the newly selected date. Re-read from current availability so
+    // a slot that has just become unavailable can't slip through.
+    final date = controller.selectedDate.value;
+    final slot = controller.selectedSlot;
+    final hasValidSchedule =
+        controller.canConfirm &&
+        date != null &&
+        slot != null &&
+        slot.isAvailable;
+    if (!hasValidSchedule) {
       _error = 'Choose a preferred date and time slot.';
       valid = false;
     } else {
@@ -172,6 +146,9 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
   }
 
   Future<void> _submit() async {
+    // Prevent duplicate submissions.
+    if (_submittingLocally || controller.isSubmitting.value) return;
+
     _error = '';
     final service = controller.selectedService.value;
     if (service == null) return;
@@ -179,37 +156,69 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
       setState(() {});
       return;
     }
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: 'Confirm booking?',
-      message: '${service.name} on $_selectedDate, $_selectedSlotDisplayLabel.',
-      confirmLabel: 'Confirm booking',
-    );
-    if (!confirmed || !mounted) return;
-    final request = await controller.bookService(
-      service: service,
-      date: _selectedSourceDate ?? _selectedDate!,
-      slot: _selectedSlotLabel,
-      slotId: _selectedSlotId,
-      bookingDetails: Map<String, dynamic>.from(_bookingValues),
-      notes: _notesController.text.trim(),
-    );
-    if (!mounted) return;
-    if (request == null) {
-      final message = controller.errorMessage.value ?? 'Booking failed.';
-      vibrateNow();
+
+    // Re-check the slot is still available right before confirming.
+    final slot = controller.selectedSlot;
+    if (slot == null || !slot.isAvailable) {
       setState(() {
-        _error = message;
+        _error = 'That time slot is no longer available. Pick another.';
       });
-      showAppFeedback(
-        context,
-        title: 'Booking failed',
-        message: message,
-        isError: true,
-      );
       return;
     }
-    Get.offNamed(AppRoutes.serviceRequestDetail, arguments: request);
+
+    _submittingLocally = true;
+    if (mounted) setState(() {});
+    try {
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: 'Confirm booking?',
+        message:
+            '${service.name} on '
+            '${controller.selectedVisitLabel ?? controller.selectedDateKey.value}.',
+        confirmLabel: 'Confirm booking',
+      );
+      if (!confirmed || !mounted) return;
+
+      // A slot could have become unavailable while the dialog was open.
+      final stillSlot = controller.selectedSlot;
+      if (stillSlot == null || !stillSlot.isAvailable) {
+        setState(() {
+          _error = 'That time slot is no longer available. Pick another.';
+        });
+        return;
+      }
+
+      final request = await controller.bookService(
+        service: service,
+        // Consistent with the calendar selection and the submission payload.
+        date:
+            controller.scheduledDateForBooking ??
+            controller.selectedDateKey.value!,
+        slot: controller.bookingSlotValue ?? '',
+        slotId: controller.selectedSlotId.value,
+        bookingDetails: Map<String, dynamic>.from(_bookingValues),
+        notes: _notesController.text.trim(),
+      );
+      if (!mounted) return;
+      if (request == null) {
+        final message = controller.errorMessage.value ?? 'Booking failed.';
+        vibrateNow();
+        setState(() {
+          _error = message;
+        });
+        showAppFeedback(
+          context,
+          title: 'Booking failed',
+          message: message,
+          isError: true,
+        );
+        return;
+      }
+      Get.offNamed(AppRoutes.serviceRequestDetail, arguments: request);
+    } finally {
+      _submittingLocally = false;
+      if (mounted) setState(() {});
+    }
   }
 
   Widget _buildBookingField(CondoService service, ServiceBookingField field) {
@@ -346,11 +355,21 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
           ),
         );
       }
-      _initializeForService(service);
-      final tokens = AppThemeTokens.of(context);
+      _initializeBookingForService(service);
       final styles = AppTextStyles.of(context);
       final error = _error.isNotEmpty ? _error : controller.errorMessage.value;
-      final slots = _slotsFor(service, _selectedDate);
+
+      final selectedDate = controller.selectedDate.value;
+      final visibleMonth = controller.visibleMonth.value;
+      final selectedSlotId = controller.selectedSlotId.value;
+      final closedOnSundays = controller.closedOnSundays;
+      final period = controller.selectedTimePeriod.value;
+      final hideBooked = controller.hideBookedTimes.value;
+
+      final selectedTimeLabel = controller.selectedSlot == null
+          ? ''
+          : ServiceScheduling.slotLabel(controller.selectedSlot!);
+
       return Scaffold(
         appBar: AppDetailAppBar(title: 'Book a service'),
         body: ListView(
@@ -383,74 +402,38 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
               ),
               18.h.heightBox(),
             ],
-            AppSectionCard(
-              title: 'Schedule',
-              subtitle: 'Choose a preferred date and time for the visit.',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _FieldHeading(
-                    icon: Icons.calendar_today_rounded,
-                    label: 'Preferred date',
-                  ),
-                  8.h.heightBox(),
-                  if (_dates.isEmpty)
-                    Text(
-                      'No available dates',
-                      style: TextStyle(color: tokens.muted),
-                    )
-                  else
-                    _DateGrid(
-                      dates: _dates,
-                      selected: _selectedDate ?? '',
-                      onSelected: (date) => setState(() {
-                        _selectedDate = date;
-                        _selectedSourceDate = service.availableDates
-                            .firstWhereOrNull((d) => d.date == date)
-                            ?.sourceDate;
-                        _selectFirstAvailableSlot(service);
 
-                        _error = '';
-                      }),
-                    ),
-                  18.h.heightBox(),
-                  _FieldHeading(
-                    icon: Icons.schedule_rounded,
-                    label: 'Time slot',
-                  ),
-                  8.h.heightBox(),
-                  if (slots.isEmpty)
-                    Text(
-                      'No available slots',
-                      style: TextStyle(color: tokens.muted),
-                    )
-                  else
-                    Column(
-                      children: [
-                        for (final slot in slots)
-                          Padding(
-                            padding: EdgeInsets.only(bottom: 10),
-                            child: _SelectionTile(
-                              label:
-                                  '${slot.displayStartTime} - ${slot.displayEndTime} ',
-                              icon: Icons.schedule_rounded,
-                              selected: slot.id == _selectedSlotId,
-                              enabled: slot.isAvailable,
-                              onTap: slot.isAvailable
-                                  ? () => setState(() {
-                                      _selectedSlotId = slot.id;
-                                      _selectedSlotLabel = ' - ';
-                                      _selectedSlotDisplayLabel =
-                                          '${slot.displayStartTime} - ${slot.displayEndTime} ';
-                                      _error = '';
-                                    })
-                                  : () {},
-                            ),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
+            // --- Date & Time selection -------------------------------------
+            ServiceDatePicker(
+              key: const Key('service-date-picker'),
+              service: service,
+              selectedDate: selectedDate,
+              visibleMonth: visibleMonth,
+              closedOnSundays: closedOnSundays,
+              onPreviousMonth: controller.goToPreviousMonth,
+              onNextMonth: controller.goToNextMonth,
+              onDateSelected: (day) {
+                controller.onDateSelected(day);
+                setState(() => _error = '');
+              },
+            ),
+            16.h.heightBox(),
+            ServiceTimeSlotSection(
+              key: const Key('service-time-slot-section'),
+              isLoading: controller.isAvailabilityLoading.value,
+              error: controller.availabilityError.value,
+              selectedDateLabel: controller.timeSlotHeaderLabel,
+              allSlots: controller.selectedDateSlots,
+              period: period,
+              hideBooked: hideBooked,
+              selectedSlotId: selectedSlotId,
+              onPeriodChanged: controller.setTimePeriod,
+              onHideBookedChanged: controller.setHideBookedTimes,
+              onSlotSelected: (slot) {
+                controller.selectSlot(slot);
+                setState(() => _error = '');
+              },
+              onRetry: controller.refreshAvailability,
             ),
             18.h.heightBox(),
             AppSectionCard(
@@ -464,47 +447,21 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
                 maxLines: 3,
               ),
             ),
-            // 18.h.heightBox(),
-            // AppCard(
-            //   color: AppPalette.warning.withValues(
-            //     alpha: tokens.isDark ? 0.16 : 0.08,
-            //   ),
-            //   borderColor: AppPalette.warning.withValues(
-            //     alpha: tokens.isDark ? 0.35 : 0.22,
-            //   ),
-            //   child: Row(
-            //     crossAxisAlignment: CrossAxisAlignment.start,
-            //     children: [
-            //       Icon(
-            //         Icons.receipt_long_outlined,
-            //         color: AppPalette.warning,
-            //         size: 20,
-            //       ),
-            //       10.w.widthBox(),
-            //       Expanded(
-            //         child: Text(
-            //           'The service fee is billed as its own line on your next '
-            //           'statement. It is never added to the monthly condo fee.',
-            //           style: TextStyle( 
-            //             color: tokens.mutedStrong,
-            //             fontSize: 11.5.sp,
-            //             height: 1.4,
-            //           ),
-            //         ),
-            //       ),
-            //     ],
-            //   ),
-            // ),
             22.h.heightBox(),
             AppSectionCard(
               title: 'Booking summary',
               child: Column(
                 children: [
                   AppLabelValueRow(label: 'Service', value: service.name),
-                  AppLabelValueRow(label: 'Date', value: _selectedDate ?? ''),
+                  AppLabelValueRow(
+                    label: 'Date',
+                    value: selectedDate == null
+                        ? ''
+                        : ServiceScheduling.formatDate(selectedDate),
+                  ),
                   AppLabelValueRow(
                     label: 'Time slot',
-                    value: _selectedSlotDisplayLabel,
+                    value: selectedTimeLabel,
                   ),
                   AppLabelValueRow(
                     label: 'Service fee',
@@ -522,35 +479,18 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
                 ],
               ),
             ),
-            18.h.heightBox(),
-             if (error != null && error.isNotEmpty) ...[
+            if (error != null && error.isNotEmpty) ...[
               12.h.heightBox(),
               _InlineError(message: error),
             ],
             8.h.heightBox(),
-            FilledButton.icon(
-              key: Key('confirm-service-booking'),
-              onPressed: controller.isSubmitting.value ? null : _submit,
-              icon: controller.isSubmitting.value
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: tokens.onBrand,
-                      ),
-                    )
-                  : Icon(Icons.check_rounded, size: 18),
-              label: Text(
-                controller.isSubmitting.value
-                    ? 'Booking...'
-                    : 'Confirm booking',
-              ),
-              style: FilledButton.styleFrom(
-                minimumSize: Size.fromHeight(AppSpacing.buttonHeight),
-              ),
-            ),
           ],
+        ),
+        bottomNavigationBar: ServiceSelectedVisitBar(
+          selectedVisitLabel: controller.selectedVisitLabel,
+          canConfirm: controller.canConfirm,
+          isSubmitting: controller.isSubmitting.value || _submittingLocally,
+          onConfirm: _submit,
         ),
       );
     });
@@ -593,7 +533,7 @@ class _SelectedServiceCard extends StatelessWidget {
                     ),
                     4.h.heightBox(),
                     Text(
-                      '${service.category.label} \u00B7 ${service.provider}',
+                      '${service.category.label} · ${service.provider}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
@@ -615,169 +555,6 @@ class _SelectedServiceCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FieldHeading extends StatelessWidget {
-  const _FieldHeading({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Row(
-      children: [
-        Icon(icon, size: 15, color: tokens.muted),
-        6.w.widthBox(),
-        Flexible(
-          child: Text(
-            label,
-            style: TextStyle(
-              color: tokens.mutedStrong,
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DateGrid extends StatelessWidget {
-  const _DateGrid({
-    required this.dates,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final List<String> dates;
-  final String selected;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final itemWidth = (constraints.maxWidth - 10) / 2;
-        return Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final date in dates)
-              SizedBox(
-                width: itemWidth,
-                child: _SelectionTile(
-                  label: date,
-                  icon: Icons.calendar_today_rounded,
-                  selected: date == selected,
-                  onTap: () => onSelected(date),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _SelectionTile extends StatelessWidget {
-  const _SelectionTile({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final radius = BorderRadius.circular(AppRadius.lg);
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        height: 54,
-        decoration: BoxDecoration(
-          color: selected ? tokens.brandTint : tokens.surface,
-          borderRadius: radius,
-          border: Border.all(
-            color: selected ? tokens.brandBorder : tokens.border,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: enabled ? onTap : null,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                children: [
-                  Icon(
-                    icon,
-                    size: 15,
-                    color: selected ? tokens.brand : tokens.muted,
-                  ),
-                  6.w.widthBox(),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: selected ? tokens.brand : tokens.mutedStrong,
-                        fontSize: 12.5.sp,
-                        fontWeight: selected
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  6.w.widthBox(),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected ? tokens.brand : Colors.transparent,
-                      border: Border.all(
-                        color: selected ? tokens.brand : tokens.border,
-                        width: 1.4,
-                      ),
-                    ),
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 160),
-                      opacity: selected ? 1 : 0,
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 12,
-                        color: tokens.onBrand,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
