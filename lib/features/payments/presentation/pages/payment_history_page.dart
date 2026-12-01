@@ -1,3 +1,5 @@
+import 'package:test/core/utils/app_enum.dart';
+import 'package:test/core/utils/app_extensions.dart';
 import 'package:test/core/utils/haptics.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
@@ -150,9 +152,7 @@ class _PaymentHistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final parsed = payment.paymentStatus;
-    final failed = parsed == PaymentStatus.failed;
-    final color = failed ? AppPalette.danger : AppPalette.success;
+    final failed = payment.status == PaymentStatus.failed;
     final amount = payment.currency.trim().isEmpty
         ? AppFormatters.currency(payment.amount)
         : AppFormatters.money(payment.amount, payment.currency);
@@ -229,7 +229,7 @@ class _PaymentHistoryCard extends StatelessWidget {
                 //   PaymentRecordBadge(status: parsed)
                 // else
                   StatusPill(
-                    label: payment.statusLabel,
+                    label: payment.status.label,
                     color: tokens.muted,
                   ),
               ],

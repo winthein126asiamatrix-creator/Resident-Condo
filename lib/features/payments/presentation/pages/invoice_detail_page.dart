@@ -8,6 +8,7 @@ import '../../../../app/routes/app_routes.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
+import '../../../../core/utils/app_enum.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/widgets/app_detail_app_bar.dart';
 import '../../../../core/widgets/app_section.dart';
@@ -187,17 +188,15 @@ class _DetailScaffold extends StatelessWidget {
                   label: 'Invoice total',
                   value: view.money(view.totalAmount),
                 ),
-                AppLabelValueRow(
-                  label: 'Amount paid',
-                  value: view.money(view.paidAmount),
-                ),
+                
                 8.h.heightBox(),
                 Divider(color: tokens.brandTint,),
                 AppLabelValueRow(
-                  label: 'Remaining',
-                  value: view.money(view.remainingAmount),
+                  label: 'Amount paid',
+                  value: view.money(view.paidAmount),
                   emphasize: true,
                 ),
+              
               ],
             ),
           ),
@@ -208,10 +207,9 @@ class _DetailScaffold extends StatelessWidget {
               onPressed: () {
                 vibrateNow();
                 controller.selectInvoice(view.payableInvoice!);
-                Get.toNamed(AppRoutes.paymentSummary);
+                Get.toNamed(AppRoutes.paymentMethod);
               },
-              icon: Icon(Icons.lock_outline_rounded, size: 18),
-              label: const Text('Choose items to pay'),
+              label: const Text('Continue to Payment'),
               style: FilledButton.styleFrom(
                 backgroundColor: tokens.brand,
                 foregroundColor: tokens.onBrand,
@@ -397,67 +395,63 @@ class _ItemLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final tags = <Widget>[
-      if (item.isMandatory) _ItemTag(label: 'Mandatory', isPaid: item.isPaid),
-      if (!item.isPayable && !item.isPaid && !item.isZero)
-        _ItemTag(label: 'Not payable', isPaid: false),
-      if (item.statusLabel.isNotEmpty)
-        _ItemTag(
-          label: item.statusLabel,
-          isPaid: item.isPaid,
-        ),
-    ];
     final description = item.description.trim();
     final showDescription =
         description.isNotEmpty &&
         description.toLowerCase() != item.title.toLowerCase();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 16,horizontal: 10),
-        decoration: BoxDecoration(color:tokens.border.withValues(alpha: 0.4),borderRadius: .circular(16.r)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            10.w.widthBox(),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: item.isPaid ? tokens.muted : tokens.ink,
-                      decoration: item.isPaid ? TextDecoration.lineThrough : null,
-                    ),
-                  ),
-                  if (showDescription) ...[
-                    2.h.heightBox(),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+         
+          
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+            width: 10.w,
+            height: 10.h,
+            decoration: BoxDecoration(
+         shape:BoxShape.rectangle,
+        color: tokens.brand
+      ),
+          ),
+                          10.w.widthBox(),
+
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      item.isPaid && item.paidDateLabel.isNotEmpty
-                          ? '$description · paid ${item.paidDateLabel}'
-                          : description,
-                      style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                      item.title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: item.isPaid ? tokens.muted : tokens.ink,
+                        decoration: item.isPaid ? TextDecoration.lineThrough : null,
+                      ),
                     ),
+                    if (showDescription) ...[
+                      2.h.heightBox(),
+                      Text(
+                       description,
+                        style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                      ),
+                    ],
+                    
                   ],
-                  if (tags.isNotEmpty) ...[
-                    5.h.heightBox(),
-                    Wrap(spacing: 5, runSpacing: 4, children: tags),
-                  ],
-                ],
-              ),
+                ),
+              ],
             ),
-            10.w.widthBox(),
-            Text(
-              item.isZero ? 'No charge' : _money(item.amount, currency),
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: item.isPaid ? tokens.muted : tokens.ink,
-              ),
+          ),
+          10.w.widthBox(),
+          Text(
+            item.isZero ? 'No charge' : _money(item.amount, currency),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: item.isPaid ? tokens.muted : tokens.ink,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -467,32 +461,6 @@ class _ItemLine extends StatelessWidget {
       : AppFormatters.money(value, currency);
 }
 
-class _ItemTag extends StatelessWidget {
-  const _ItemTag({required this.label, required this.isPaid});
-  final String label;
-  final bool isPaid;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-       color: isPaid? Colors.white:Colors.black,
-       border: Border.all(color: tokens.border),
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: isPaid? Colors.black:Colors.white,
-          fontSize: 9.sp,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
 
 class _PaidCard extends StatelessWidget {
   const _PaidCard({required this.view});

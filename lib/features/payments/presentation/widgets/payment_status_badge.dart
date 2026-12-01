@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:test/core/theme/app_theme_tokens.dart';
 
+import '../../../../core/utils/app_enum.dart';
 import '../../domain/entities/invoice.dart';
 
 class PaymentStatusBadge extends StatelessWidget {

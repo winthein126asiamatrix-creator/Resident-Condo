@@ -1,3 +1,4 @@
+import 'package:test/core/utils/app_enum.dart';
 import 'package:test/features/payments/domain/entities/payment.dart';
 
 import '../../domain/entities/payment_dashboard.dart';
@@ -23,12 +24,7 @@ class PaymentDashboardModel extends PaymentDashboard {
           lastPayment: 0,
           paidThisYear: 0,
         ),
-        invoiceSummary: InvoiceSummaryModel(
-          total: 0,
-          unpaid: 0,
-          partial: 0,
-          paid: 0,
-        ),
+        invoiceSummary: InvoiceSummaryModel(total: 0, unpaid: 0, paid: 0),
         recentInvoices: <RecentInvoiceModel>[],
         recentPayments: <RecentPaymentModel>[],
       );
@@ -70,7 +66,7 @@ class PaymentDashboardModel extends PaymentDashboard {
           ? InvoiceSummaryModel.fromJson(
               Map<String, dynamic>.from(invoiceSummaryJson),
             )
-          : const InvoiceSummaryModel(total: 0, unpaid: 0, partial: 0, paid: 0),
+          : const InvoiceSummaryModel(total: 0, unpaid: 0, paid: 0),
       recentInvoices: _maps(json['recent_invoices'])
           .map(RecentInvoiceModel.fromJson)
           .toList(growable: false),
@@ -110,7 +106,6 @@ class PaymentDashboardModel extends PaymentDashboard {
       invoiceSummary: InvoiceSummaryModel(
         total: dashboard.invoiceSummary.total,
         unpaid: dashboard.invoiceSummary.unpaid,
-        partial: dashboard.invoiceSummary.partial,
         paid: dashboard.invoiceSummary.paid,
       ),
       recentInvoices: dashboard.recentInvoices
@@ -120,11 +115,11 @@ class PaymentDashboardModel extends PaymentDashboard {
               invoiceNumber: invoice.invoiceNumber,
               billingPeriod: invoice.billingPeriod,
               totalAmount: invoice.totalAmount,
-              paidAmount: invoice.paidAmount,
-              remainingAmount: invoice.remainingAmount,
               status: invoice.status,
               invoiceDate: invoice.invoiceDate,
               dueDate: invoice.dueDate,
+              hasPendingPayment: invoice.hasPendingPayment,
+              pendingPaymentReference: invoice.pendingPaymentReference, invoiceLabel: invoice.invoiceLabel,
             ),
           )
           .toList(growable: false),
@@ -166,7 +161,6 @@ class PaymentDashboardModel extends PaymentDashboard {
     'invoice_summary': <String, dynamic>{
       'total': invoiceSummary.total,
       'unpaid': invoiceSummary.unpaid,
-      'partial': invoiceSummary.partial,
       'paid': invoiceSummary.paid,
     },
     'recent_invoices': recentInvoices
@@ -176,8 +170,6 @@ class PaymentDashboardModel extends PaymentDashboard {
             'invoice_number': invoice.invoiceNumber,
             'billing_period': invoice.billingPeriod,
             'total_amount': invoice.totalAmount,
-            'paid_amount': invoice.paidAmount,
-            'remaining_amount': invoice.remainingAmount,
             'status': invoice.status,
             'invoice_date': invoice.invoiceDate?.toIso8601String(),
             'due_date': invoice.dueDate?.toIso8601String(),
@@ -267,7 +259,6 @@ class InvoiceSummaryModel extends InvoiceSummary {
   const InvoiceSummaryModel({
     required super.total,
     required super.unpaid,
-    required super.partial,
     required super.paid,
   });
 
@@ -275,7 +266,6 @@ class InvoiceSummaryModel extends InvoiceSummary {
     return InvoiceSummaryModel(
       total: _asInt(json['total']),
       unpaid: _asInt(json['unpaid']),
-      partial: _asInt(json['partial']),
       paid: _asInt(json['paid']),
     );
   }
@@ -283,7 +273,6 @@ class InvoiceSummaryModel extends InvoiceSummary {
   Map<String, dynamic> toJson() => <String, dynamic>{
     'total': total,
     'unpaid': unpaid,
-    'partial': partial,
     'paid': paid,
   };
 }
@@ -294,11 +283,12 @@ class RecentInvoiceModel extends RecentInvoice {
     required super.invoiceNumber,
     required super.billingPeriod,
     required super.totalAmount,
-    required super.paidAmount,
-    required super.remainingAmount,
     required super.status,
     super.invoiceDate,
     super.dueDate,
+    required super.hasPendingPayment,
+    super.pendingPaymentReference,
+    required super.invoiceLabel,
   });
 
   factory RecentInvoiceModel.fromJson(Map<String, dynamic> json) {
@@ -307,13 +297,14 @@ class RecentInvoiceModel extends RecentInvoice {
       invoiceNumber: _asString(json['invoice_number']),
       billingPeriod: _asString(json['billing_period']),
       totalAmount: _asDouble(json['total_amount']),
-      paidAmount: _asDouble(json['paid_amount']),
-      remainingAmount: _asDouble(json['remaining_amount']),
-      status: _asString(json['status']),
+      status: InvoiceStatus.fromApi(json['status']),
       invoiceDate: _asDate(
         json['invoice_date'] ?? json['issued_at'] ?? json['date'],
       ),
       dueDate: _asDate(json['due_date']),
+      hasPendingPayment: json['has_pending_payment'] ?? false,
+      pendingPaymentReference: json['pending_payment_reference'],
+      invoiceLabel: json['invoice_type']['label'],
     );
   }
 
@@ -322,8 +313,6 @@ class RecentInvoiceModel extends RecentInvoice {
     'invoice_number': invoiceNumber,
     'billing_period': billingPeriod,
     'total_amount': totalAmount,
-    'paid_amount': paidAmount,
-    'remaining_amount': remainingAmount,
     'status': status,
     'invoice_date': invoiceDate?.toIso8601String(),
     'due_date': dueDate?.toIso8601String(),
@@ -349,9 +338,7 @@ class RecentPaymentModel extends RecentPayment {
       amount: _asDouble(json['amount']),
       currency: _asString(json['currency']),
       paidAt: _asDate(json['paid_at']),
-      status: PaymentStatus.fromApi(
-  _asString(json['status']),
-),
+      status: PaymentStatus.fromApi(_asString(json['status'])),
     );
   }
 

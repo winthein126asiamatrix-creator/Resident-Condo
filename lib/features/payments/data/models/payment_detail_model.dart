@@ -1,4 +1,4 @@
-import 'package:test/features/payments/domain/entities/payment.dart';
+import 'package:test/core/utils/app_enum.dart';
 
 import '../../domain/entities/payment_detail.dart';
 
@@ -30,7 +30,7 @@ class PaymentDetailModel extends PaymentDetail {
         currency: '',
         paymentMethod: '',
         transactionReference: '',
-        status: .unknown,
+        status: .unknown ,
       );
     }
     return PaymentDetailModel.fromJson(map);

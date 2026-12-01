@@ -653,7 +653,7 @@ class _BalanceCard extends StatelessWidget {
     final invoices = dashboard?.recentInvoices ?? const <RecentInvoice>[];
     RecentInvoice? open;
     for (final invoice in invoices) {
-      if (invoice.remainingAmount > 0 && invoice.dueDateLabel.isNotEmpty) {
+      if ( invoice.dueDateLabel.isNotEmpty) {
         open = invoice;
         break;
       }

@@ -1,3 +1,5 @@
+import 'package:test/core/utils/app_enum.dart';
+
 import '../../../../core/utils/app_dates.dart';
 import 'payment.dart';
 
@@ -23,12 +25,10 @@ class PaymentListItem {
   final String currency;
   final String paymentMethod;
   final String transactionReference;
-  final String status;
+  final PaymentStatus status;
   final DateTime? paidAt;
 
-  PaymentStatus? get paymentStatus => paymentStatusFromApi(status);
 
-  String get statusLabel => paymentStatusLabelFromApi(status);
 
   String get paymentMethodLabel => paymentMethodLabelFromApi(paymentMethod);
 

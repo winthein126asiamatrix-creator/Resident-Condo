@@ -1,3 +1,5 @@
+import 'package:test/core/utils/app_enum.dart';
+import 'package:test/core/utils/app_extensions.dart';
 import 'package:test/core/utils/haptics.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
@@ -213,7 +215,7 @@ class _BalanceSummary extends StatelessWidget {
     final currency = dashboard?.outstandingBalance.currency ?? '';
     final statistics = controller.paymentStatistics;
     final summary = controller.invoiceSummary;
-    final openCount = summary?.open ?? 0;
+    final openCount = summary?.unpaid ?? 0;
 
     String money(double value) => dashboard == null
         ? AppFormatters.currency(value)
@@ -498,34 +500,22 @@ class _InvoiceSummaryCard extends StatelessWidget {
           ),
           12.h.heightBox(),
           Row(
+            mainAxisAlignment: .spaceAround,
             children: [
-              Expanded(
-                child: _InvoiceCount(
-                  label: 'Total',
-                  value: summary.total,
-                  color: tokens.ink,
-                ),
+              _InvoiceCount(
+                label: 'Total',
+                value: summary.total,
+                color: tokens.ink,
               ),
-              Expanded(
-                child: _InvoiceCount(
-                  label: 'Unpaid',
-                  value: summary.unpaid,
-                  color: tokens.ink,
-                ),
+              _InvoiceCount(
+                label: 'Unpaid',
+                value: summary.unpaid,
+                color: tokens.ink,
               ),
-              Expanded(
-                child: _InvoiceCount(
-                  label: 'Partial',
-                  value: summary.partial,
-                  color: tokens.ink,
-                ),
-              ),
-              Expanded(
-                child: _InvoiceCount(
-                  label: 'Paid',
-                  value: summary.paid,
-                  color: tokens.ink,
-                ),
+              _InvoiceCount(
+                label: 'Paid',
+                value: summary.paid,
+                color: tokens.ink,
               ),
             ],
           ),
@@ -549,7 +539,7 @@ class _InvoiceCount extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           '$value',
@@ -587,9 +577,9 @@ class _SummaryMetric extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(color: tokens.brandOnDark, fontSize: 10.sp),
+          style: TextStyle(color: tokens.brandOnDark, fontSize: 11.sp),
         ),
-        4.h.heightBox(),
+        8.h.heightBox(),
         Text(
           value,
           style: TextStyle(
@@ -603,7 +593,7 @@ class _SummaryMetric extends StatelessWidget {
           detail,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: tokens.brandOnDark, fontSize: 9.sp),
+          style: TextStyle(color: tokens.brandOnDark, fontSize: 10.sp),
         ),
       ],
     );
@@ -804,7 +794,6 @@ class _RecentPaymentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     final failed = payment.status == PaymentStatus.failed;
-    final color = failed ? AppPalette.danger : AppPalette.success;
     final amount = payment.currency.trim().isEmpty
         ? AppFormatters.currency(payment.amount)
         : AppFormatters.money(payment.amount, payment.currency);

@@ -4,6 +4,7 @@ import 'package:test/core/utils/sized_box_extensions.dart';
 
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
+import '../../../../core/utils/app_enum.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/invoice.dart';
@@ -37,7 +38,7 @@ class InvoiceCard extends StatelessWidget {
   }) {
     return InvoiceCard(
       key: key,
-      invoice: invoice.toRecentInvoice(),
+      invoice: RecentInvoice(id: invoice.id, invoiceNumber: invoice.invoiceNumber, billingPeriod: invoice.billingPeriod, totalAmount: invoice.totalAmount, status: invoice.status, hasPendingPayment: false,invoiceLabel: ""),
       currency: invoice.currency,
       onTap: onTap,
       selectionControl: selectionControl,
@@ -62,12 +63,10 @@ class InvoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final settled = invoice.invoiceStatus == InvoiceStatus.paid;
+    final settled = invoice.status == InvoiceStatus.paid;
     final total = _money(invoice.totalAmount);
-    final paid = _money(invoice.paidAmount);
-    final remaining = _money(invoice.remainingAmount);
     //final dateProgress = invoice.dateProgress;
-    final label = invoice.invoiceStatus.label;
+    final label = invoice.status.label;
 
     return InkWell(
       onTap: enabled ? onTap : null,
@@ -158,21 +157,39 @@ class InvoiceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                10.w.widthBox(),
+               if (invoice.status == .unpaid && invoice.hasPendingPayment)...[
+                  10.w.widthBox(),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: tokens.border),
+                  ),
+                  child: Text(
+                    'In Progress',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w800,
+                      color: tokens.brand
+                    ),
+                  ),
+                ),
+                ],
+                 if (invoice.invoiceLabel.isNotEmpty)...[
+                  10.w.widthBox(),
                 Expanded(
                   child: Text(
-                    invoice.invoiceStatus == InvoiceStatus.paid
-                        ? 'Paid $paid'
-                        : 'Paid $paid . $remaining Left',
+                   "${invoice.invoiceLabel} Fee",
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,
                     style: TextStyle(
-                      color: tokens.mutedStrong,
                       fontSize: 11.sp,
+                      fontWeight: .bold
                     ),
                   ),
                 ),
+               ] 
               ],
             ),
           ],
@@ -190,29 +207,4 @@ class InvoiceCard extends StatelessWidget {
 ///
 /// This is deliberately separate from the payment completion percentage: a
 /// fully paid invoice can still be early in its billing window.
-class _InvoiceDateProgress extends StatelessWidget {
-  const _InvoiceDateProgress({required this.progress});
-  final double progress;
 
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final value = progress.clamp(0.0, 1.0);
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: value),
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
-      builder: (context, animated, child) {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(4.r),
-          child: LinearProgressIndicator(
-            value: animated,
-            minHeight: 5.h,
-            backgroundColor: tokens.surfaceMuted,
-            valueColor: AlwaysStoppedAnimation<Color>(tokens.brand),
-          ),
-        );
-      },
-    );
-  }
-}

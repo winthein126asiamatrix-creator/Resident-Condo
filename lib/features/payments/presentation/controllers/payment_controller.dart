@@ -5,6 +5,7 @@ import 'package:gal/gal.dart';
 import 'package:get/get.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:test/core/utils/app_enum.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_exception.dart';
@@ -216,17 +217,17 @@ class PaymentController extends GetxController {
   int get openInvoiceCount {
     final summary = invoiceSummary;
     if (summary != null) {
-      return summary.open;
+      return summary.unpaid;
     }
     return recentInvoices
-        .where((invoice) => invoice.id > 0 && invoice.remainingAmount > 0)
+        .where((invoice) => invoice.id > 0)
         .length;
   }
 
   /// The single open invoice on the dashboard, when exactly one is visible.
   RecentInvoice? get singleOpenInvoice {
     final open = recentInvoices
-        .where((invoice) => invoice.id > 0 && invoice.remainingAmount > 0)
+        .where((invoice) => invoice.id > 0)
         .toList(growable: false);
     return open.length == 1 ? open.first : null;
   }
@@ -1460,7 +1461,7 @@ class PaymentController extends GetxController {
         !_hasMoreInvoicePages(allState);
     if (!refresh && canReuseAllState) {
       _publishPayableInvoices(
-        allState.items.where((invoice) => invoice.isPayable).toList(),
+        allState.items,
         userId,
         showingCached: allState.showingCached,
         updatedAt: allState.updatedAt,
@@ -1480,7 +1481,7 @@ class PaymentController extends GetxController {
         allState != null &&
         allState.loaded &&
         allState.ownerUserId == userId) {
-      collected = allState.items.where((invoice) => invoice.isPayable).toList();
+      collected = allState.items;
       nextPage = allState.page + 1;
       showingCached = allState.showingCached;
       updatedAt = allState.updatedAt;
@@ -1494,9 +1495,7 @@ class PaymentController extends GetxController {
             return;
           }
           if (cached != null) {
-            collected = cached.response.items
-                .where((invoice) => invoice.isPayable)
-                .toList();
+            collected = cached.response.items;
             showingCached = true;
             updatedAt = cached.updatedAt;
           }
@@ -1549,7 +1548,7 @@ class PaymentController extends GetxController {
         final knownIds = collected.map((invoice) => invoice.id).toSet();
         collected.addAll(
           response.items.where(
-            (invoice) => invoice.isPayable && !knownIds.contains(invoice.id),
+            (invoice) => !knownIds.contains(invoice.id),
           ),
         );
 

@@ -1,3 +1,5 @@
+import 'package:test/core/utils/app_enum.dart';
+
 import 'invoice.dart';
 
 enum PaymentMethod { card, bankTransfer, digitalWallet, other }
@@ -26,61 +28,13 @@ PaymentMethod paymentMethodFromCode(String code) {
   };
 }
 
-enum PaymentStatus { successful, failed, pendingVerification, unknown;
- static PaymentStatus fromApi(String? value) {
-    return switch (value?.trim().toLowerCase()) {
-      'successful'|| 'paid' => PaymentStatus.successful,
-      'failed' => PaymentStatus.failed,
-      'pending_verification' => PaymentStatus.pendingVerification,
-      _ => PaymentStatus.unknown,
-    };
-  }
- }
 
-extension PaymentStatusLabel on PaymentStatus {
-  String get label {
-    switch (this) {
-      case PaymentStatus.successful:
-        return 'Paid';
-      case PaymentStatus.failed:
-        return 'Failed';
-      case PaymentStatus.pendingVerification:
-        return 'Pending';
-      case PaymentStatus.unknown:
-        return 'Unknown';
-    }
-  }
-}
 
-PaymentStatus? paymentStatusFromApi(String value) {
-  return switch (value.trim().toLowerCase()) {
-    'paid' ||
-    'successful' ||
-    'succeeded' ||
-    'completed' ||
-    'settled' => PaymentStatus.successful,
-    'failed' || 'declined' || 'error' || 'rejected' => PaymentStatus.failed,
-    'pending' ||
-    'pending_verification' ||
-    'processing' ||
-    'submitted' ||
-    'received' => PaymentStatus.pendingVerification,
-    _ => null,
-  };
-}
 
-String paymentStatusLabelFromApi(String value) {
-  final parsed = paymentStatusFromApi(value);
-  if (parsed != null) {
-    return parsed.label;
-  }
-  final raw = value.trim();
-  if (raw.isEmpty) {
-    return 'Unknown';
-  }
-  final normalized = raw.replaceAll(RegExp(r'[_-]+'), ' ');
-  return '${normalized[0].toUpperCase()}${normalized.substring(1)}';
-}
+
+
+
+
 
 String paymentMethodLabelFromApi(String value) {
   final raw = value.trim();

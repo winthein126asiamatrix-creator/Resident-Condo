@@ -1,3 +1,5 @@
+import 'package:test/core/utils/app_enum.dart';
+
 import '../../domain/entities/payment_list.dart';
 
 class PaymentListResponseModel extends PaymentListResponse {
@@ -144,7 +146,7 @@ class PaymentListItemModel extends PaymentListItem {
             json['transaction_id'] ??
             json['reference'],
       ),
-      status: _asString(json['status']),
+      status: PaymentStatus.fromApi(json['status']),
       paidAt: _asDate(
         json['paid_at'] ??
             json['paid_date'] ??

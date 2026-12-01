@@ -1,3 +1,5 @@
+import 'package:test/core/utils/app_enum.dart';
+
 import '../../../../core/utils/app_dates.dart';
 import '../../domain/entities/payment.dart';
 
@@ -88,7 +90,7 @@ class PaymentSubmissionResponseModel {
           : AppDates.format(submittedAt!),
       method: request.method,
       transactionId: request.transactionId,
-      status: paymentStatusFromApi(status) ?? PaymentStatus.unknown,
+      status: PaymentStatus.fromApi(status),
       failureReason: null,
       paymentMethodCode: request.paymentMethodCode,
       paymentMethodName: paymentMethodName.isNotEmpty

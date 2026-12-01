@@ -1,3 +1,5 @@
+import 'package:test/core/utils/app_enum.dart';
+
 import '../../domain/entities/invoice_list.dart';
 
 /// Parsed first page of `GET /api/v1/payments/invoices`.
@@ -117,7 +119,7 @@ class InvoiceListItemModel extends InvoiceListItem {
       paidAmount: paid,
       remainingAmount: remaining < 0 ? 0 : remaining,
       currency: _asString(json['currency']),
-      status: _asString(json['status']),
+      status: InvoiceStatus.fromApi(json['status']),
     );
   }
 

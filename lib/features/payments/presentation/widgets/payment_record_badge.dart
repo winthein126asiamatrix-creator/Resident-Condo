@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:test/core/utils/app_enum.dart';
 
-import '../../domain/entities/payment.dart';
 
 /// Status pill for a settled payment record (used in history and receipts).
 class PaymentRecordBadge extends StatelessWidget {

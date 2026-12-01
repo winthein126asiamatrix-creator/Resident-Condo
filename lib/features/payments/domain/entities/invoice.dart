@@ -1,22 +1,17 @@
-import '../../../../core/utils/app_dates.dart';
 
-enum InvoiceStatus { paid, partiallyPaid, pending, overdue, unpaid, cancelled }
+import '../../../../core/utils/app_dates.dart';
+import '../../../../core/utils/app_enum.dart';
+
 
 extension InvoiceStatusLabel on InvoiceStatus {
   String get label {
     switch (this) {
       case InvoiceStatus.paid:
         return 'Paid';
-      case InvoiceStatus.partiallyPaid:
-        return 'Partial';
-      case InvoiceStatus.pending:
-        return 'Pending';
       case InvoiceStatus.overdue:
         return 'Overdue';
       case InvoiceStatus.unpaid:
         return 'Unpaid';
-      case InvoiceStatus.cancelled:
-        return 'Cancelled';
     }
   }
 }
@@ -103,35 +98,25 @@ InvoiceStatus invoiceStatusFromApi(Object? value) {
     case 'paid':
     case 'settled':
       return InvoiceStatus.paid;
-    case 'partial':
-    case 'partially_paid':
-      return InvoiceStatus.partiallyPaid;
     case 'unpaid':
     case 'open':
       return InvoiceStatus.unpaid;
     case 'overdue':
       return InvoiceStatus.overdue;
-    case 'pending':
-      return InvoiceStatus.pending;
-    case 'cancelled':
-    case 'canceled':
-    case 'void':
-      return InvoiceStatus.cancelled;
     default:
-      return InvoiceStatus.pending;
+      return InvoiceStatus.paid;
   }
 }
 
 
 bool isInvoiceOverdue({
   required DateTime? dueDate,
-  required double remainingAmount,
   required InvoiceStatus status,
 }) {
-  if (dueDate == null || remainingAmount <= 0) {
+  if (dueDate == null) {
     return false;
   }
-  if (status == InvoiceStatus.paid || status == InvoiceStatus.cancelled) {
+  if (status == InvoiceStatus.paid) {
     return false;
   }
   return AppDates.dateOnly(dueDate).isBefore(AppDates.dateOnly(DateTime.now()));
