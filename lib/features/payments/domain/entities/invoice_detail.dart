@@ -100,14 +100,13 @@ class InvoiceDetail {
     required this.billingPeriod,
     required this.totalAmount,
     required this.paidAmount,
-    required this.remainingAmount,
     required this.currency,
     required this.status,
     required this.items,
     this.unit,
     this.invoiceDate,
     this.dueDate,
-    this.paidDate,
+    this.paidDate,required this.hasPendingPayment,  this.pendingPaymentReference,
   });
 
   final int id;
@@ -119,10 +118,11 @@ class InvoiceDetail {
   final DateTime? paidDate;
   final double totalAmount;
   final double paidAmount;
-  final double remainingAmount;
   final String currency;
   final String status;
   final List<InvoiceDetailItem> items;
+  final bool hasPendingPayment;
+  final String? pendingPaymentReference;
 
   InvoiceStatus get invoiceStatus => invoiceStatusFromApi(status);
 
@@ -165,7 +165,7 @@ class InvoiceDetail {
       paidDate: paidDateLabel.isEmpty ? null : paidDateLabel,
       sourceTotalAmount: totalAmount,
       sourcePaidAmount: paidAmount,
-      sourceRemainingAmount: remainingAmount,
+      
     );
   }
 }

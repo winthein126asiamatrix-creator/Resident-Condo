@@ -1,3 +1,5 @@
+import 'package:test/core/utils/app_dates.dart';
+
 import '../../../../core/utils/app_timezone.dart';
 
 
@@ -979,6 +981,7 @@ class ServiceRequestCategory {
   };
 }
 
+
 class ServiceRequest {
   const ServiceRequest({
     required this.id,
@@ -1158,7 +1161,15 @@ class ServiceRequest {
         : asString(map['scheduled_slot'] ?? map['slot']) ??
               fallback?.scheduledSlot ??
               '';
-
+    String? formatTimestamp(String? value) {
+  final text = value?.trim() ?? '';
+  if (text.isEmpty) return null;
+  final parsed = DateTime.tryParse(text);
+  if (parsed == null) return null;
+  final local = parsed.toLocal();
+  final hasTime = RegExp(r'\d{1,2}:\d{2}').hasMatch(text);
+  return hasTime ? AppDates.formatDateTime(local) : AppDates.format(local);
+}
     String? resolvedTimezone;
     if (map['timezone'] != null) {
       resolvedTimezone = asString(map['timezone']);
@@ -1212,10 +1223,10 @@ class ServiceRequest {
       price: price,
       currency: currency,
       qty: asInt(map['qty'] ?? map['quantity']) ?? fallback?.qty ?? 1,
-      requestedOn:
-          asString(map['requested_on'] ?? map['created_at']) ??
+      requestedOn: formatTimestamp( asString(map['requested_on'] ?? map['submitted_at'] ?? map['created_at']) ??
           fallback?.requestedOn ??
-          '',
+          '') ??""
+         ,
       provider: provider,
       notes: asString(map['note'] ?? map['notes']) ?? fallback?.notes ?? '',
       feedback: asString(map['feedback']) ?? fallback?.feedback,
@@ -1225,7 +1236,10 @@ class ServiceRequest {
       timezone: resolvedTimezone ?? 'UTC',
       categoryInfo: categoryInfo,
     );
+
+    
   }
+
 
   /// The shape written to the device cache.
   ///

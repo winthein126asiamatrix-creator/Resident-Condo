@@ -38,11 +38,6 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
       icon: Icons.schedule_rounded,
     ),
     AppSegmentedTab(
-      name: 'partial',
-      label: 'Partial',
-      icon: Icons.timelapse_rounded,
-    ),
-    AppSegmentedTab(
       name: 'paid',
       label: 'Paid',
       icon: Icons.check_circle_outline,

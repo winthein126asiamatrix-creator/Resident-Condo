@@ -8,14 +8,13 @@ class InvoiceDetailModel extends InvoiceDetail {
     required super.billingPeriod,
     required super.totalAmount,
     required super.paidAmount,
-    required super.remainingAmount,
     required super.currency,
     required super.status,
     required super.items,
     super.unit,
     super.invoiceDate,
     super.dueDate,
-    super.paidDate,
+    super.paidDate,  super.pendingPaymentReference,required super.hasPendingPayment
   });
 
   static InvoiceDetailModel parse(Object? json) {
@@ -27,10 +26,9 @@ class InvoiceDetailModel extends InvoiceDetail {
         billingPeriod: '',
         totalAmount: 0,
         paidAmount: 0,
-        remainingAmount: 0,
         currency: '',
         status: '',
-        items: <InvoiceItemModel>[],
+        items: <InvoiceItemModel>[], pendingPaymentReference: '',hasPendingPayment: false,
       );
     }
     return InvoiceDetailModel.fromJson(map);
@@ -45,17 +43,9 @@ class InvoiceDetailModel extends InvoiceDetail {
       0,
       (sum, item) => sum + item.paidAmount,
     );
-    final itemRemaining = items.fold<double>(
-      0,
-      (sum, item) => sum + item.remainingAmount,
-    );
+
     final total = _asDouble(json['total_amount'] ?? json['total'] ?? itemTotal);
     final paid = _asDouble(json['paid_amount'] ?? json['paid'] ?? itemPaid);
-    final remaining = _asDouble(
-      json['remaining_amount'] ??
-          json['balance'] ??
-          (total - paid > 0 ? total - paid : itemRemaining),
-    );
     return InvoiceDetailModel(
       id: _asInt(json['id']) ?? 0,
       invoiceNumber: _asString(
@@ -72,10 +62,9 @@ class InvoiceDetailModel extends InvoiceDetail {
       paidDate: _asDate(json['paid_at'] ?? json['paid_date']),
       totalAmount: total,
       paidAmount: paid,
-      remainingAmount: remaining < 0 ? 0 : remaining,
       currency: _asString(json['currency']),
       status: _asString(json['status']),
-      items: items,
+      items: items, pendingPaymentReference: _asString(json['pending_payment_reference']),hasPendingPayment: json['has_pending_payment'],
     );
   }
 
@@ -96,7 +85,6 @@ class InvoiceDetailModel extends InvoiceDetail {
     'paid_date': paidDate?.toIso8601String(),
     'total_amount': totalAmount,
     'paid_amount': paidAmount,
-    'remaining_amount': remainingAmount,
     'currency': currency,
     'status': status,
     'items': items

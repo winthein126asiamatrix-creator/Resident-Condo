@@ -1,6 +1,7 @@
 import 'package:expandable_text/expandable_text.dart';
 import 'package:test/core/utils/haptics.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
+import 'package:test/features/session/presentation/controllers/session_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -364,6 +365,19 @@ class _PartyTile extends StatelessWidget {
   const _PartyTile({required this.party});
   final LeaseParty party;
 
+  /// Whether [party] is the currently signed-in resident.
+  ///
+  /// Compared by stable user id, never by name or phone number. When no
+  /// session is available, the party is treated as someone else.
+  bool get _isCurrentUser {
+    if (!Get.isRegistered<SessionController>()) return false;
+    final currentUserId = Get.find<SessionController>().currentUser?.id;
+    if (currentUserId == null || currentUserId <= 0) return false;
+    final partyId = party.id?.trim();
+    if (partyId == null || partyId.isEmpty) return false;
+    return int.tryParse(partyId) == currentUserId;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
@@ -396,7 +410,7 @@ class _PartyTile extends StatelessWidget {
             ],
           ),
         ),
-        if (party.phone.isNotEmpty)
+        if (party.phone.isNotEmpty && !_isCurrentUser)
           IconButton(
             tooltip: 'Call ${party.name}',
             onPressed: () => _call(context),

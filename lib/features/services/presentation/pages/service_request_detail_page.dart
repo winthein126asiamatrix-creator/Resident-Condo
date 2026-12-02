@@ -86,7 +86,7 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                     child: Divider(color: tokens.border,height: 2,),
                   ),
                   AppLabelValueRow(
-                    label: 'Slot',
+                    label: 'Time',
                     value: current.displayScheduledSlot,
                   ),
                   Padding(
@@ -118,38 +118,10 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                 ),
               ),
             ],
-            18.h.heightBox(),
+            20.h.heightBox(),
             AppSectionHeader(title: 'Progress'),
             10.h.heightBox(),
             _Timeline(status: current.status),
-            if (current.rating != null) ...[
-              18.h.heightBox(),
-              AppSectionCard(
-                title: 'Your rating',
-                child: Row(
-                  children: [
-                    for (var i = 1; i <= 5; i++)
-                      Icon(
-                        i <= current.rating!
-                            ? Icons.star_rounded
-                            : Icons.star_outline_rounded,
-                        color: AppPalette.warning,
-                        size: 22,
-                      ),
-                    10.w.widthBox(),
-                    Expanded(
-                      child: Text(
-                        current.feedback ?? '',
-                        style: TextStyle(
-                          color: tokens.mutedStrong,
-                          fontSize: 12.sp,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
             20.h.heightBox(),
             if (current.canCancel)
               OutlinedButton.icon(

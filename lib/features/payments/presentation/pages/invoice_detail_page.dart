@@ -193,7 +193,7 @@ class _DetailScaffold extends StatelessWidget {
             ),
           ),
           18.h.heightBox(),
-          if (view.payableInvoice != null)
+          if (view.payableInvoice != null && !view.hasPendingPayment)
             FilledButton.icon(
               key: const Key('invoice-pay-selected'),
               onPressed: () {
@@ -231,10 +231,9 @@ class _InvoiceView {
     required this.currency,
     required this.totalAmount,
     required this.paidAmount,
-    required this.remainingAmount,
     required this.items,
     required this.payableInvoice,
-    this.paidDateLabel,
+    this.paidDateLabel, required this.hasPendingPayment, this.pendingPaymentReference,
   });
 
   factory _InvoiceView.fromApi(InvoiceDetail detail) {
@@ -249,7 +248,6 @@ class _InvoiceView {
       currency: detail.currency,
       totalAmount: detail.totalAmount,
       paidAmount: detail.paidAmount,
-      remainingAmount: detail.remainingAmount,
       paidDateLabel: detail.paidDateLabel.isEmpty ? null : detail.paidDateLabel,
       payableInvoice: payable.isPayable ? payable : null,
       items: detail.items
@@ -268,7 +266,7 @@ class _InvoiceView {
               paidDateLabel: item.paidDateLabel,
             ),
           )
-          .toList(growable: false),
+          .toList(growable: false), hasPendingPayment: detail.hasPendingPayment,
     );
   }
 
@@ -282,9 +280,10 @@ class _InvoiceView {
   final String currency;
   final double totalAmount;
   final double paidAmount;
-  final double remainingAmount;
   final List<_ItemView> items;
   final Invoice? payableInvoice;
+  final bool hasPendingPayment;
+  final String? pendingPaymentReference;
 
   String money(double value) => currency.trim().isEmpty
       ? AppFormatters.currency(value)
@@ -480,13 +479,15 @@ class _PaidCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
+                   view.hasPendingPayment? "Payment In Progress":
                   'Paid in full',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 4.h.heightBox(),
-                Text(
+              if(!view.hasPendingPayment)  Text(
+                 
                   view.paidDateLabel == null || view.paidDateLabel!.isEmpty
                       ? 'Payment complete'
                       : 'Paid on ${view.paidDateLabel}',

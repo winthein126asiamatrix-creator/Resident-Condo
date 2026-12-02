@@ -71,15 +71,9 @@ class ServicesPage extends GetView<CondoServiceController> {
             padding: EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
               _ServicesHero(controller: controller),
-              if (controller.isShowingCachedData.value) ...[
-                12.h.heightBox(),
-                const _OfflineNotice(),
-              ],
               18.h.heightBox(),
               _TabRow(controller: controller),
               18.h.heightBox(),
-              // The pill slides into the next tab, so the panel that follows it
-              // across rather than swapping the instant the tap lands.
               AnimatedSwitcher(
                 duration: AppSegmentedTabs.slideDuration,
                 switchInCurve: AppSegmentedTabs.slideCurve,
@@ -114,34 +108,6 @@ class ServicesPage extends GetView<CondoServiceController> {
 /// Same tokens as the cards below so it reads as part of the page rather than
 /// an alert. The reconnect worker refreshes the data when the API is reachable
 /// again; pulling down also retries.
-class _OfflineNotice extends StatelessWidget {
-  const _OfflineNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: tokens.border),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.cloud_off_rounded, size: 18.r, color: tokens.muted),
-          10.w.widthBox(),
-          Expanded(
-            child: Text(
-              'Showing your saved services and requests. Pull down to try again.',
-              style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _ServicesHero extends StatelessWidget {
   const _ServicesHero({required this.controller});
@@ -282,11 +248,11 @@ class _ServiceCard extends StatelessWidget {
                       fontSize: 16.sp,
                     ),
                   ),
-                  2.h.heightBox(),
-                  Text(
-                    "per ${service.productUom?.displayName ?? ""}",
-                    style: TextStyle(color: tokens.faint, fontSize: 10.5.sp),
-                  ),
+                  // 2.h.heightBox(),
+                  // Text(
+                  //   "per ${service.productUom?.displayName ?? ""}",
+                  //   style: TextStyle(color: tokens.faint, fontSize: 10.5.sp),
+                  // ),
                 ],
               ),
             ],
