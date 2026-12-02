@@ -63,7 +63,7 @@ class ServiceSelectedVisitBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Selected visit',
+                    'Selected date',
                     style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
                   ),
                   3.h.heightBox(),
@@ -83,7 +83,7 @@ class ServiceSelectedVisitBar extends StatelessWidget {
             ),
             12.w.widthBox(),
             SizedBox(
-              height: AppSpacing.buttonHeight,
+              height: AppSpacing.buttonHeight -10,
               child: FilledButton(
                 key: const Key('confirm-service-booking'),
                 onPressed: enabled ? onConfirm : null,

@@ -167,7 +167,6 @@ class PaymentRepositoryImpl implements PaymentRepository {
   @override
   Future<PaymentQuote> getPaymentQuote({
     required int invoiceId,
-    required List<int> selectedItemIds,
   }) {
     final remote = invoiceDataSource;
     if (remote == null) {
@@ -175,7 +174,6 @@ class PaymentRepositoryImpl implements PaymentRepository {
     }
     return remote.createQuote(
       invoiceId: invoiceId,
-      selectedItemIds: selectedItemIds,
     );
   }
 

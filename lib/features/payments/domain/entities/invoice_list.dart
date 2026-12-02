@@ -15,6 +15,9 @@ class InvoiceListItem {
     required this.status,
     this.invoiceDate,
     this.dueDate,
+    required this.hasPendingPayment,
+     this.pendingPaymentReference,
+    required this.invoiceLabel
   });
 
   final int id;
@@ -27,6 +30,12 @@ class InvoiceListItem {
   final double remainingAmount;
   final String currency;
   final InvoiceStatus status;
+  final bool hasPendingPayment;
+  final String? pendingPaymentReference;
+  final String invoiceLabel;
+  
+      
+
 
 
   String get billingPeriodLabel {

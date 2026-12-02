@@ -187,16 +187,8 @@ class _DetailScaffold extends StatelessWidget {
                 AppLabelValueRow(
                   label: 'Invoice total',
                   value: view.money(view.totalAmount),
-                ),
-                
-                8.h.heightBox(),
-                Divider(color: tokens.brandTint,),
-                AppLabelValueRow(
-                  label: 'Amount paid',
-                  value: view.money(view.paidAmount),
                   emphasize: true,
                 ),
-              
               ],
             ),
           ),

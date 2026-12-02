@@ -404,8 +404,29 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
             ],
 
             // --- Date & Time selection -------------------------------------
-            ServiceDatePicker(
-              key: const Key('service-date-picker'),
+            // ============================================================
+            // DATE PICKER UI - VARIANT A: EXISTING CALENDAR
+            // ============================================================
+            // ServiceDatePicker(
+            //   key: const Key('service-date-picker'),
+            //   service: service,
+            //   selectedDate: selectedDate,
+            //   visibleMonth: visibleMonth,
+            //   closedOnSundays: closedOnSundays,
+            //   onPreviousMonth: controller.goToPreviousMonth,
+            //   onNextMonth: controller.goToNextMonth,
+            //   onDateSelected: (day) {
+            //     controller.onDateSelected(day);
+            //     setState(() => _error = '');
+            //   },
+            // ),
+
+            // ============================================================
+            // DATE PICKER UI - VARIANT B: HORIZONTAL DATE CARDS
+            // ============================================================
+
+            HorizontalDateCardPicker(
+              key: const Key('service-date-picker-horizontal'),
               service: service,
               selectedDate: selectedDate,
               visibleMonth: visibleMonth,

@@ -94,7 +94,7 @@ class InvoiceListItemModel extends InvoiceListItem {
     required super.currency,
     required super.status,
     super.invoiceDate,
-    super.dueDate,
+    super.dueDate, required super.hasPendingPayment,  super.pendingPaymentReference, required super.invoiceLabel,
   });
 
   factory InvoiceListItemModel.fromJson(Map<String, dynamic> json) {
@@ -119,7 +119,10 @@ class InvoiceListItemModel extends InvoiceListItem {
       paidAmount: paid,
       remainingAmount: remaining < 0 ? 0 : remaining,
       currency: _asString(json['currency']),
-      status: InvoiceStatus.fromApi(json['status']),
+      status: InvoiceStatus.fromApi(json['status']), 
+      hasPendingPayment: json['has_pending_payment'] ?? false,
+      pendingPaymentReference: json['pending_payment_reference'],
+      invoiceLabel: json['invoice_type']['label'],
     );
   }
 
@@ -134,7 +137,7 @@ class InvoiceListItemModel extends InvoiceListItem {
       paidAmount: item.paidAmount,
       remainingAmount: item.remainingAmount,
       currency: item.currency,
-      status: item.status,
+      status: item.status, hasPendingPayment: item.hasPendingPayment, pendingPaymentReference: item.pendingPaymentReference, invoiceLabel: item.invoiceLabel,
     );
   }
 

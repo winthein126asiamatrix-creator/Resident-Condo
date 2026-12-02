@@ -1539,7 +1539,7 @@ class PaymentController extends GetxController {
         final response = await useCases.getInvoiceList(
           page: page,
           limit: invoicePageSize,
-          status: 'all',
+          status: 'unpaid',
         );
         if (!_isPayableInvoicesCurrent(seq, userId)) {
           return;
@@ -1632,13 +1632,47 @@ class PaymentController extends GetxController {
     return seq == _payableInvoicesSeq && userId == _currentUserId;
   }
 
+  /// Only unpaid invoices with an outstanding balance are payable. Fully paid,
+  /// zero-outstanding, or otherwise non-payable invoices are excluded.
+  static bool isPayableInvoiceListItem(InvoiceListItem invoice) {
+    return invoice.status != InvoiceStatus.paid && invoice.remainingAmount > 0;
+  }
+
+  /// Overdue-first, then earliest-due-first. Reuses `isInvoiceOverdue`.
+  static List<InvoiceListItem> sortedPayableInvoices(
+    List<InvoiceListItem> items,
+  ) {
+    final payable = items.where(isPayableInvoiceListItem).toList();
+    payable.sort((a, b) {
+      final aOverdue = isInvoiceOverdue(dueDate: a.dueDate, status: a.status);
+      final bOverdue = isInvoiceOverdue(dueDate: b.dueDate, status: b.status);
+      if (aOverdue != bOverdue) return aOverdue ? -1 : 1; // overdue first
+      return compareDueDate(a.dueDate, b.dueDate); // earliest due first
+    });
+    return payable;
+  }
+
+  /// Date-only ascending; invoices without a due date sort last.
+  static int compareDueDate(DateTime? a, DateTime? b) {
+    if (a == null && b == null) return 0;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    return AppDates.dateOnly(a).compareTo(AppDates.dateOnly(b));
+  }
+
   void _publishPayableInvoices(
     List<InvoiceListItem> items,
     int? userId, {
     required bool showingCached,
     required DateTime? updatedAt,
   }) {
-    payableInvoices.assignAll(items);
+    // Single filter + sort for BOTH API and Drift-cached data, applied after
+    // every page is collected so pagination/refresh are preserved. Only unpaid
+    // invoices with outstanding balance are shown; overdue first, then
+    // not-overdue; earliest due date first within each group. Reuses
+    // `isInvoiceOverdue` (date-only; today is NOT overdue); no conflicting
+    // status calc. Paid / zero-outstanding / non-payable invoices excluded.
+    payableInvoices.assignAll(sortedPayableInvoices(items));
     isLoadingPayableInvoices.value = false;
     payableInvoicesError.value = null;
     isShowingCachedPayableInvoices.value = showingCached;
@@ -1886,19 +1920,7 @@ class PaymentController extends GetxController {
       errorMessage.value = 'Select an unpaid invoice first.';
       return null;
     }
-    if (!hasPayableItems) {
-      errorMessage.value = noPayableItemsMessage;
-      return null;
-    }
-    final itemsToPay = payableSelectedItems;
-    if (itemsToPay.isEmpty) {
-      errorMessage.value = 'Select at least one fee to pay.';
-      return null;
-    }
-    if (missingMandatoryItems.isNotEmpty) {
-      errorMessage.value = mandatoryValidationMessage;
-      return null;
-    }
+    
 
     final method = selectedPaymentMethod;
     if (method == null || !method.isActive || method.id <= 0) {
@@ -1921,17 +1943,8 @@ class PaymentController extends GetxController {
       errorMessage.value = 'This invoice cannot be paid right now.';
       return null;
     }
-    final selectedItemIds = itemsToPay
-        .map((item) => item.id)
-        .whereType<int>()
-        .where((id) => id > 0)
-        .toList(growable: false);
-    if (selectedItemIds.length != itemsToPay.length ||
-        selectedItemIds.toSet().length != selectedItemIds.length) {
-      errorMessage.value =
-          'Some selected fees cannot be paid right now. Please choose again.';
-      return null;
-    }
+    
+    
 
     isPaymentProcessing.value = true;
     errorMessage.value = null;
@@ -1941,11 +1954,9 @@ class PaymentController extends GetxController {
     try {
       final quote = await useCases.getPaymentQuote(
         invoiceId: invoiceId,
-        selectedItemIds: selectedItemIds,
       );
       final quoteError = quote.validationError(
         invoiceId: invoiceId,
-        selectedItemIds: selectedItemIds.toSet(),
       );
       if (quoteError != null) {
         errorMessage.value = quoteError;
@@ -1957,7 +1968,7 @@ class PaymentController extends GetxController {
         invoiceNumber: invoice.number,
         residentName: _session?.name ?? '',
         unitLabel: invoice.unitLabel,
-        items: List<InvoiceItem>.unmodifiable(itemsToPay),
+        items: invoice.items,
         amount: quote.totalAmount,
         date: AppDates.format(DateTime.now()),
         method: paymentMethodFromCode(method.code),

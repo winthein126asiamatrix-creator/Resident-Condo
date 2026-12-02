@@ -66,10 +66,6 @@ class _InvoiceSelectionPageState extends State<InvoiceSelectionPage> {
               32,
             ),
             children: [
-              if (controller.isShowingCachedPayableInvoices.value) ...[
-                _CacheNotice(updatedAt: controller.payableInvoicesUpdatedLabel),
-                10.h.heightBox(),
-              ],
               if (loading && items.isEmpty)
                 SizedBox(
                   height: 220,

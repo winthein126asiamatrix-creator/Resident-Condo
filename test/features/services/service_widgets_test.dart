@@ -246,4 +246,205 @@ void main() {
       expect(find.text('Retry'), findsOneWidget);
     });
   });
+
+  group('HorizontalDateCardPicker (Variant B)', () {
+    CondoService svc(List<ServiceAvailableDate> dates) => CondoService(
+      id: 1,
+      category: ServiceCategory.other,
+      name: 'x',
+      availableDates: dates,
+    );
+
+    testWidgets('horizontal cards, weekday + number + month, month nav', (
+      tester,
+    ) async {
+      var prev = 0, next = 0;
+      await tester.pumpWidget(
+        wrap(
+          HorizontalDateCardPicker(
+            service: svc(<ServiceAvailableDate>[
+              ServiceAvailableDate(
+                date: '2999-12-02',
+                slots: <ServiceTimeSlot>[
+                  ServiceTimeSlot(
+                    id: 1,
+                    startTime: '09:00',
+                    endTime: '11:00',
+                    status: 'available',
+                    sourceDate: '2999-12-02',
+                    sourceStartTime: '09:00',
+                    sourceEndTime: '11:00',
+                  ),
+                ],
+              ),
+            ]),
+            selectedDate: DateTime(2999, 12, 2),
+            visibleMonth: DateTime(2999, 12, 1),
+            closedOnSundays: false,
+            onPreviousMonth: () => prev++,
+            onNextMonth: () => next++,
+            onDateSelected: (_) {},
+            today: DateTime(2999, 12, 1),
+          ),
+        ),
+      );
+      expect(find.text('December 2999'), findsOneWidget);
+      expect(find.text('WED'), findsWidgets); // weekday
+      expect(find.text('Dec'), findsWidgets); // abbreviated month
+      expect(find.text('2'), findsWidgets); // prominent number
+      expect(
+        find.byKey(const Key('service-horizontal-prev-month')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('service-horizontal-next-month')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('service-horizontal-prev-month')));
+      await tester.tap(find.byKey(const Key('service-horizontal-next-month')));
+      expect(prev, 1);
+      expect(next, 1);
+    });
+
+    testWidgets('selecting available date uses same onDateSelected callback', (
+      tester,
+    ) async {
+      DateTime? picked;
+      await tester.pumpWidget(
+        wrap(
+          HorizontalDateCardPicker(
+            service: svc(<ServiceAvailableDate>[
+              ServiceAvailableDate(
+                date: '2999-12-02',
+                slots: <ServiceTimeSlot>[
+                  ServiceTimeSlot(
+                    id: 1,
+                    startTime: '09:00',
+                    endTime: '11:00',
+                    status: 'available',
+                    sourceDate: '2999-12-02',
+                    sourceStartTime: '09:00',
+                    sourceEndTime: '11:00',
+                  ),
+                ],
+              ),
+            ]),
+            selectedDate: null,
+            visibleMonth: DateTime(2999, 12, 1),
+            closedOnSundays: false,
+            onPreviousMonth: () {},
+            onNextMonth: () {},
+            onDateSelected: (d) => picked = d,
+            today: DateTime(2999, 12, 1),
+          ),
+        ),
+      );
+      await tester.tap(
+        find.byKey(const Key('service-horizontal-day-2999-12-02')),
+      );
+      expect(picked, DateTime(2999, 12, 2));
+    });
+
+    testWidgets('past + closed Sunday + unavailable disabled', (tester) async {
+      DateTime? picked;
+      // 2999-12-06 is a Sunday; no slots => unavailable.
+      await tester.pumpWidget(
+        wrap(
+          HorizontalDateCardPicker(
+            service: svc(<ServiceAvailableDate>[
+              ServiceAvailableDate(
+                date: '2999-12-02',
+                slots: <ServiceTimeSlot>[
+                  ServiceTimeSlot(
+                    id: 1,
+                    startTime: '09:00',
+                    endTime: '11:00',
+                    status: 'available',
+                    sourceDate: '2999-12-02',
+                    sourceStartTime: '09:00',
+                    sourceEndTime: '11:00',
+                  ),
+                ],
+              ),
+              ServiceAvailableDate(
+                date: '2999-12-06',
+                slots: const <ServiceTimeSlot>[],
+              ),
+            ]),
+            selectedDate: null,
+            visibleMonth: DateTime(2999, 12, 1),
+            closedOnSundays: true,
+            onPreviousMonth: () {},
+            onNextMonth: () {},
+            onDateSelected: (d) => picked = d,
+            today: DateTime(2999, 12, 1),
+          ),
+        ),
+      );
+      // Sunday (closed) not selectable
+      await tester.tap(
+        find.byKey(const Key('service-horizontal-day-2999-12-06')),
+      );
+      expect(picked, isNull);
+      // past day not present in current month grid navigation; ensure no crash
+      expect(tester.takeException(), isNull);
+    });
+  });
+  testWidgets('_DateCard _DateChip layout, no overflow, any width', (
+    tester,
+  ) async {
+    CondoService svc() => CondoService(
+      id: 1,
+      category: ServiceCategory.other,
+      name: 'x',
+      availableDates: <ServiceAvailableDate>[
+        ServiceAvailableDate(
+          date: '2999-12-02',
+          slots: <ServiceTimeSlot>[
+            ServiceTimeSlot(
+              id: 1,
+              startTime: '09:00',
+              endTime: '11:00',
+              status: 'available',
+              sourceDate: '2999-12-02',
+              sourceStartTime: '09:00',
+              sourceEndTime: '11:00',
+            ),
+          ],
+        ),
+      ],
+    );
+
+    for (final size in <Size>[
+      const Size(320, 640),
+      const Size(390, 844),
+      const Size(800, 600),
+      const Size(1024, 768),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(
+        wrap(
+          HorizontalDateCardPicker(
+            service: svc(),
+            selectedDate: DateTime(2999, 12, 2),
+            visibleMonth: DateTime(2999, 12, 1),
+            closedOnSundays: false,
+            onPreviousMonth: () {},
+            onNextMonth: () {},
+            onDateSelected: (_) {},
+            today: DateTime(2999, 12, 1),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final rendered = tester.getSize(
+        find.byKey(const Key('service-horizontal-day-2999-12-02')),
+      );
+      expect(rendered.height, greaterThan(0)); // natural height, no forced 50
+      expect(rendered.width, closeTo(62, 1)); // width 62, preserved
+      expect(tester.takeException(), isNull); // no RenderFlex overflow
+    }
+    tester.view.reset();
+  });
 }

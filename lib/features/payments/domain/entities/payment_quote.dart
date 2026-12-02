@@ -40,7 +40,6 @@ class PaymentQuote {
   /// every required condition holds.
   String? validationError({
     required int invoiceId,
-    required Set<int> selectedItemIds,
   }) {
     if (quoteId.trim().isEmpty) {
       return 'The payment quote is incomplete. Please try again.';
@@ -62,9 +61,7 @@ class PaymentQuote {
     // }
     final quotedIds = items.map((item) => item.id).toSet();
     if (items.isEmpty ||
-        items.length != quotedIds.length ||
-        quotedIds.length != selectedItemIds.length ||
-        !quotedIds.containsAll(selectedItemIds)) {
+        items.length != quotedIds.length) {
       return 'The payment quote does not match the selected fees. '
           'Please try again.';
     }

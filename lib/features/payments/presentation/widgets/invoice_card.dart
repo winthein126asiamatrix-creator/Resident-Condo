@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:test/core/utils/app_dates.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 
 import '../../../../core/theme/app_palette.dart';
@@ -38,7 +39,7 @@ class InvoiceCard extends StatelessWidget {
   }) {
     return InvoiceCard(
       key: key,
-      invoice: RecentInvoice(id: invoice.id, invoiceNumber: invoice.invoiceNumber, billingPeriod: invoice.billingPeriod, totalAmount: invoice.totalAmount, status: invoice.status, hasPendingPayment: false,invoiceLabel: ""),
+      invoice: RecentInvoice(id: invoice.id, invoiceNumber: invoice.invoiceNumber, billingPeriod: invoice.billingPeriod, totalAmount: invoice.totalAmount, status: invoice.status, hasPendingPayment: false,invoiceLabel: invoice.invoiceLabel,pendingPaymentReference: invoice.pendingPaymentReference,dueDate: invoice.dueDate,invoiceDate: invoice.invoiceDate),
       currency: invoice.currency,
       onTap: onTap,
       selectionControl: selectionControl,
@@ -102,7 +103,7 @@ class InvoiceCard extends StatelessWidget {
                       ),
                       4.h.heightBox(),
                       Text(
-                        invoice.billingPeriodLabel,
+                        AppDates.format(invoice.invoiceDate??.now()),
                         style: TextStyle(color: tokens.muted, fontSize: 12.sp),
                       ),
                     ],
@@ -179,7 +180,7 @@ class InvoiceCard extends StatelessWidget {
                   10.w.widthBox(),
                 Expanded(
                   child: Text(
-                   "${invoice.invoiceLabel} Fee",
+                   invoice.invoiceLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.end,

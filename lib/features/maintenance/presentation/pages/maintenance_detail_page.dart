@@ -258,7 +258,7 @@ class _DetailHero extends StatelessWidget {
           ),
           6.h.heightBox(),
           Text(
-            '${request.categoryDisplay}  ${request.priority.label}',
+            '${request.categoryDisplay} : ${request.priority.label}',
             style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 13.sp),
           ),
         ],

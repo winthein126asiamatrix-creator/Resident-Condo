@@ -103,11 +103,9 @@ class PaymentUseCases {
 
   Future<PaymentQuote> getPaymentQuote({
     required int invoiceId,
-    required List<int> selectedItemIds,
   }) {
     return repository.getPaymentQuote(
       invoiceId: invoiceId,
-      selectedItemIds: selectedItemIds,
     );
   }
 

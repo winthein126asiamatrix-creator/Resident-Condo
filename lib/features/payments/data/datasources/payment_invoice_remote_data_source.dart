@@ -19,13 +19,11 @@ class PaymentInvoiceRemoteDataSource {
 
   Future<PaymentQuoteModel> createQuote({
     required int invoiceId,
-    required List<int> selectedItemIds,
   }) {
     return _service.post<PaymentQuoteModel>(
       ApiEndPoints.paymentQuote,
       data: <String, dynamic>{
-        'invoice_id': invoiceId,
-        'selected_item_ids': selectedItemIds,
+        'invoice_id': invoiceId
       },
       parse: PaymentQuoteModel.parse,
     );

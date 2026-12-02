@@ -81,7 +81,6 @@ abstract interface class PaymentRepository {
   /// Prices the selected invoice lines before the payment is submitted.
   Future<PaymentQuote> getPaymentQuote({
     required int invoiceId,
-    required List<int> selectedItemIds,
   });
 
   /// Submits the payment to the API and returns the backend payment record.

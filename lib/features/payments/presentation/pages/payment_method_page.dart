@@ -338,16 +338,10 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             ),
             3.h.heightBox(),
             Text(
-              AppFormatters.money(controller.selectedTotal,controller.invoiceDetail.value?.currency??""),
+              AppFormatters.money(controller.invoiceDetail.value?.totalAmount??0,controller.invoiceDetail.value?.currency??""),
               style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.w800),
             ),
             6.h.heightBox(),
-            Text(
-              '${controller.selectedCount} selected item'
-              '${controller.selectedCount == 1 ? '' : 's'}',
-              style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
-            ),
-            Divider(height: 24),
             for (final item in controller.selectedItems)
               Padding(
                 padding: EdgeInsets.only(bottom: 4),
@@ -467,60 +461,54 @@ class _ReviewCard extends StatelessWidget {
           6.h.heightBox(),
           Text(
            // AppFormatters.currency(controller.selectedTotal),
-            AppFormatters.money(controller.selectedTotal, controller.invoiceDetail.value?.currency??""),
+            AppFormatters.money(controller.invoiceDetail.value?.totalAmount ?? 0, controller.invoiceDetail.value?.currency??""),
             style: TextStyle(
               color: tokens.onBrand,
               fontSize: 27.sp,
               fontWeight: FontWeight.w800,
             ),
           ),
-          6.h.heightBox(),
-          Text(
-            '${controller.selectedCount} of '
-            '${controller.selectedInvoice.value?.unpaidItems.length ?? 0} unpaid items selected',
-            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 12.sp),
-          ),
         ],
       ),
     );
   }
 }
 
-class _CachedMethodsNotice extends StatelessWidget {
-  const _CachedMethodsNotice({required this.updatedAt});
+// class _CachedMethodsNotice extends StatelessWidget {
+//   const _CachedMethodsNotice({required this.updatedAt});
 
-  final String updatedAt;
+//   final String updatedAt;
 
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final suffix = updatedAt.isEmpty ? '' : ' Last updated $updatedAt.';
-    return Container(
-      padding: EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppPalette.amberSoft,
-        borderRadius: BorderRadius.circular(14.r),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.offline_pin_outlined, size: 18, color: AppPalette.warning),
-          8.w.widthBox(),
-          Expanded(
-            child: Text(
-              'Showing saved payment methods.$suffix',
-              style: TextStyle(
-                color: tokens.mutedStrong,
-                fontSize: 11.sp,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+//   @override
+//   Widget build(BuildContext context) {
+//     final tokens = AppThemeTokens.of(context);
+//     final suffix = updatedAt.isEmpty ? '' : ' Last updated $updatedAt.';
+//     return Container(
+//       padding: EdgeInsets.all(12),
+//       decoration: BoxDecoration(
+//         color: AppPalette.amberSoft,
+//         borderRadius: BorderRadius.circular(14.r),
+//       ),
+//       child: Row(
+//         crossAxisAlignment: CrossAxisAlignment.start,
+//         children: [
+//           Icon(Icons.offline_pin_outlined, size: 18, color: AppPalette.warning),
+//           8.w.widthBox(),
+//           Expanded(
+//             child: Text(
+//               'Showing saved payment methods.$suffix',
+//               style: TextStyle(
+//                 color: tokens.mutedStrong,
+//                 fontSize: 11.sp,
+//                 height: 1.35,
+//               ),
+//             ),
+//           ),
+//         ],
+//       ),
+//     );
+//   }
+// }
 
 class _MethodSelector extends StatelessWidget {
   const _MethodSelector({

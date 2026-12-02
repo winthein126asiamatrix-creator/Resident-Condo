@@ -65,6 +65,20 @@ class ServiceDatePicker extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header: calendar icon + "Date" + month/year + prev/next.
+          Text(
+            'Schedule',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 15.sp,
+              color: tokens.ink,
+            ),
+          ),
+          4.h.heightBox(),
+          Text(
+            'Choose a preferred date and time',
+            style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+          ),
+          10.h.heightBox(),
           Row(
             children: [
               Icon(Icons.calendar_today_rounded, size: 16, color: tokens.brand),
@@ -144,7 +158,7 @@ class ServiceDatePicker extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _LegendItem(
-                label: 'Has open times',
+                label: 'Has available times',
                 dotColor: AppPalette.success,
               ),
               if (closedOnSundays)
@@ -236,7 +250,7 @@ class _DayCell extends StatelessWidget {
       enabled: selectable,
       label:
           '${day.date.day} ${ServiceScheduling.formatMonthYear(day.date)}'
-          '${day.hasAvailableSlots ? ', has open times' : ''}'
+          '${day.hasAvailableSlots ? ', has available times' : ''}'
           '${!selectable ? ', unavailable' : ''}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -315,6 +329,279 @@ class _LegendItem extends StatelessWidget {
           style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
         ),
       ],
+    );
+  }
+}
+
+/// Uppercase 3-letter weekday labels (Monday-first indexing, Dart weekday=1).
+const List<String> _weekdayShort = <String>[
+  'MON',
+  'TUE',
+  'WED',
+  'THU',
+  'FRI',
+  'SAT',
+  'SUN',
+];
+
+/// Abbreviated month names, matching the app's own style.
+const List<String> _monthShort = <String>[
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/// Variant B: horizontal date-card picker.
+///
+/// A separate presentation-only implementation placed at the same location as
+/// [ServiceDatePicker]. It reuses the exact same state, callbacks and
+/// availability rules ([ServiceScheduling]) -- no new controller, no duplicate
+/// date-selection logic, no extra API calls. Switchable by commenting out one
+/// variant and uncommenting the other at the call site.
+class HorizontalDateCardPicker extends StatelessWidget {
+  const HorizontalDateCardPicker({
+    required this.service,
+    required this.selectedDate,
+    required this.visibleMonth,
+    required this.closedOnSundays,
+    required this.onPreviousMonth,
+    required this.onNextMonth,
+    required this.onDateSelected,
+    this.today,
+    super.key,
+  });
+
+  final CondoService service;
+  final DateTime? selectedDate;
+
+  /// Month currently shown (any day in the month; normalized internally).
+  final DateTime visibleMonth;
+
+  /// Whether the service is closed on Sundays (disables Sundays).
+  final bool closedOnSundays;
+
+  final VoidCallback onPreviousMonth;
+  final VoidCallback onNextMonth;
+  final ValueChanged<DateTime> onDateSelected;
+
+  /// Injectable "today" for testing; defaults to the real current date.
+  final DateTime? today;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final month = ServiceScheduling.firstOfMonth(visibleMonth);
+    final days = ServiceScheduling.buildMonthCalendar(
+      service,
+      month,
+      selectedDate: selectedDate,
+      now: today,
+      closedOnSundays: closedOnSundays,
+    ).where((d) => d.inCurrentMonth).toList();
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+           Text(
+            'Schedule',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 15.sp,
+              color: tokens.ink,
+            ),
+          ),
+          4.h.heightBox(),
+          Text(
+            'Choose a preferred date and time',
+            style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+          ),
+          10.h.heightBox(),
+          // Previous / Next month navigation + current month/year.
+          Row(
+            children: [
+              _NavButton(
+                key: const Key('service-horizontal-prev-month'),
+                icon: Icons.chevron_left_rounded,
+                tooltip: 'Previous month',
+                onPressed: onPreviousMonth,
+              ),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    ServiceScheduling.formatMonthYear(month),
+                    style: TextStyle(
+                      color: tokens.ink,
+                      fontSize: 13.5.sp,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              _NavButton(
+                key: const Key('service-horizontal-next-month'),
+                icon: Icons.chevron_right_rounded,
+                tooltip: 'Next month',
+                onPressed: onNextMonth,
+              ),
+            ],
+          ),
+          12.h.heightBox(),
+          // Horizontally scrollable date cards; auto-rebuilds when the visible
+          // month changes. A horizontal ListView applies a *tight* cross-axis
+          // constraint equal to this height to every child, so this bound must
+          // fit `_DateCard`'s natural height (no per-card `height`).
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              itemCount: days.length,
+              separatorBuilder: (_, _) => SizedBox(width: 8.w),
+              itemBuilder: (context, index) {
+                final day = days[index];
+                return _DateCard(
+                  key: Key('service-horizontal-day-${day.key}'),
+                  day: day,
+                  weekdayLabel: _weekdayShort[day.date.weekday - 1],
+                  monthLabel: _monthShort[day.date.month - 1],
+                  onTap: onDateSelected,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `_DateChip`-style horizontal date card.
+///
+/// Visual design: width 62, rounded `18.r`, selected `tokens.brand` /
+/// unselected `tokens.surface`, border 1.5 brand / 1 border, vertical padding
+/// 10, `Material` + `InkWell`. Three vertically arranged labels (weekday /
+/// day / month) plus the preserved availability dot. Presentation only; reuses
+/// [ServiceCalendarDay], keeps `Semantics`, disabled-date behavior and the
+/// existing `onDateSelected` callback. No fixed height is forced.
+class _DateCard extends StatelessWidget {
+  const _DateCard({
+    required this.day,
+    required this.weekdayLabel,
+    required this.monthLabel,
+    required this.onTap,
+    super.key,
+  });
+
+  final ServiceCalendarDay day;
+  final String weekdayLabel;
+  final String monthLabel;
+  final ValueChanged<DateTime> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final selectable = day.isSelectable; // not past / not closed / has slots
+    final selected = day.isSelected;
+
+    final weekdayColor = selected ? tokens.onBrand : tokens.muted;
+    final dayColor = selected ? tokens.onBrand : tokens.ink;
+    final monthColor = selected
+        ? tokens.onBrand.withValues(alpha: 0.85)
+        : tokens.muted;
+
+    final radius = BorderRadius.circular(18.r);
+
+    return Semantics(
+      button: selectable,
+      selected: selected,
+      enabled: selectable,
+      label:
+          '${weekdayLabel.toUpperCase()} ${day.date.day} $monthLabel'
+          '${day.hasAvailableSlots ? ', has open times' : ''}'
+          '${!selectable ? ', unavailable' : ''}',
+      child: Opacity(
+        // Disabled / unavailable dates are muted + not tappable.
+        opacity: selectable ? 1.0 : 0.45,
+        child: Material(
+          color: selected ? tokens.brand : tokens.surface,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: selectable ? () => onTap(day.date) : null,
+            borderRadius: radius,
+            child: Container(
+              width: 62,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(
+                  color: selected ? tokens.brand : tokens.border,
+                  width: selected ? 1.5 : 1,
+                ),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      weekdayLabel.toUpperCase(),
+                      style: TextStyle(
+                        color: weekdayColor,
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      '${day.date.day}',
+                      style: TextStyle(
+                        color: dayColor,
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.w900,
+                        height: 1,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      monthLabel,
+                      style: TextStyle(
+                        color: monthColor,
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    // Preserved availability indicator.
+                    SizedBox(height: 4.h),
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: (day.hasAvailableSlots && !selected)
+                            ? _openGreen
+                            : Colors.transparent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

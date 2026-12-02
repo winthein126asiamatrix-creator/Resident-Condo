@@ -222,7 +222,7 @@ class _PeriodTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 32),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
@@ -376,9 +376,9 @@ class _SlotButton extends StatelessWidget {
           child: InkWell(
             onTap: enabled ? onTap : null,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: 32),
                 child: Center(
                   child: Text(
                     label,

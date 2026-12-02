@@ -306,7 +306,8 @@ class _BalanceSummary extends StatelessWidget {
             width: double.infinity,
             child: FilledButton.icon(
               key: Key('payments-pay-now'),
-              onPressed: outstanding <= 0 || controller.openInvoiceCount <= 0
+              onPressed:
+              outstanding <= 0 || controller.openInvoiceCount <= 0
                   ? null
                   : () {
                       vibrateNow();
@@ -318,13 +319,14 @@ class _BalanceSummary extends StatelessWidget {
                 //  color: tokens.brandOnDark,
               ),
               label: Text(
-                'Pay Now',
+               outstanding <= 0 || controller.openInvoiceCount <= 0? 'No Invoice' : 'Pay Now',
                 // style: TextStyle(color: tokens.brandOnDark),
               ),
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: tokens.brand,
                 minimumSize: Size.fromHeight(48),
+               // disabledBackgroundColor: Colors.red,
               ),
             ),
           ),
