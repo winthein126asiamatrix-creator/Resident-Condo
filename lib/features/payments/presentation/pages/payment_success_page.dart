@@ -1,4 +1,5 @@
 import 'package:test/core/utils/app_enum.dart';
+import 'package:test/core/utils/app_extensions.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';

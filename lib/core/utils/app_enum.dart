@@ -19,4 +19,20 @@ enum PaymentStatus { successful, failed, pendingVerification, unknown;
     };
   }
  }
+ enum ReceiptFileFormat { pdf, image }
+
+ enum PaymentMethod { card, bankTransfer, digitalWallet, other }
+
  
+enum InvoiceItemType {
+  rent,
+  condoFee,
+  parking,
+  utility,
+  facility,
+  service,
+  storeFee,
+  violation,
+  lateFee,
+  other,
+}

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:test/core/theme/app_theme_tokens.dart';
+import 'package:test/core/utils/app_extensions.dart';
 
 import '../../../../core/utils/app_enum.dart';
-import '../../domain/entities/invoice.dart';
 
 class PaymentStatusBadge extends StatelessWidget {
   const PaymentStatusBadge({required this.status, super.key, this.backgroundColor});
@@ -32,11 +32,7 @@ class PaymentStatusBadge extends StatelessWidget {
   }
 }
 
-/// The original payment status badge followed by an extra Overdue badge.
-///
-/// The API status is never replaced: an unpaid invoice past due shows both
-/// `Unpaid` and `Overdue`, and a partially paid one shows `Partial` and
-/// `Overdue`. Paid and cancelled invoices only ever show their own status.
+
 class PaymentStatusBadges extends StatelessWidget {
   const PaymentStatusBadges({
     required this.status,
@@ -48,6 +44,5 @@ class PaymentStatusBadges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
       return PaymentStatusBadge(status: status);
-    
   }
 }

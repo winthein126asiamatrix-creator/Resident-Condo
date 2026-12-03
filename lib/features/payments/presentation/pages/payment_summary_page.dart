@@ -1,3 +1,4 @@
+import 'package:test/core/utils/app_extensions.dart';
 import 'package:test/core/utils/haptics.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
@@ -291,54 +292,8 @@ class _SelectableItem extends StatelessWidget {
   }
 }
 
-class _MandatoryBadge extends StatelessWidget {
-  const _MandatoryBadge();
 
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-      key: Key('mandatory-badge'),
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: tokens.brandTint,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Text(
-        'Mandatory',
-        style: TextStyle(
-          color: tokens.brand,
-          fontSize: 10.sp,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
 
-class _PaidBadge extends StatelessWidget {
-  const _PaidBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: Key('paid-badge'),
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppPalette.success.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Text(
-        'Paid',
-        style: TextStyle(
-          color: AppPalette.success,
-          fontSize: 10.sp,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
 
 class _MandatoryWarning extends StatelessWidget {
   const _MandatoryWarning({required this.message});

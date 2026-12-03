@@ -2111,7 +2111,6 @@ const MethodChannel _receiptStorageChannel = MethodChannel(
   'com.asiamatrix.matrixcondo/receipts',
 );
 
-enum ReceiptFileFormat { pdf, image }
 
 /// Where a downloaded receipt ended up, so the UI can name the real location.
 class ReceiptSaveResult {

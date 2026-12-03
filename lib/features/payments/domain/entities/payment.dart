@@ -1,23 +1,7 @@
 import 'package:test/core/utils/app_enum.dart';
+import 'package:test/core/utils/app_extensions.dart';
 
 import 'invoice.dart';
-
-enum PaymentMethod { card, bankTransfer, digitalWallet, other }
-
-extension PaymentMethodLabel on PaymentMethod {
-  String get label {
-    switch (this) {
-      case PaymentMethod.card:
-        return 'Credit / Debit Card';
-      case PaymentMethod.bankTransfer:
-        return 'Bank Transfer';
-      case PaymentMethod.digitalWallet:
-        return 'Digital Wallet';
-      case PaymentMethod.other:
-        return 'Other';
-    }
-  }
-}
 
 PaymentMethod paymentMethodFromCode(String code) {
   return switch (code.trim().toLowerCase()) {
@@ -27,14 +11,6 @@ PaymentMethod paymentMethodFromCode(String code) {
     _ => PaymentMethod.other,
   };
 }
-
-
-
-
-
-
-
-
 
 String paymentMethodLabelFromApi(String value) {
   final raw = value.trim();

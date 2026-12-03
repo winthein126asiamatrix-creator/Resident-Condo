@@ -1,89 +1,7 @@
+import 'package:test/core/utils/app_extensions.dart';
 
 import '../../../../core/utils/app_dates.dart';
 import '../../../../core/utils/app_enum.dart';
-
-
-extension InvoiceStatusLabel on InvoiceStatus {
-  String get label {
-    switch (this) {
-      case InvoiceStatus.paid:
-        return 'Paid';
-      case InvoiceStatus.overdue:
-        return 'Overdue';
-      case InvoiceStatus.unpaid:
-        return 'Unpaid';
-    }
-  }
-}
-
-
-enum InvoiceItemType {
-  rent,
-  condoFee,
-  parking,
-  utility,
-  facility,
-  service,
-  storeFee,
-  violation,
-  lateFee,
-  other,
-}
-
-extension InvoiceItemTypeLabel on InvoiceItemType {
-  String get label {
-    switch (this) {
-      case InvoiceItemType.rent:
-        return 'Monthly Rent';
-      case InvoiceItemType.condoFee:
-        return 'Monthly Condo Fee';
-      case InvoiceItemType.parking:
-        return 'Parking Fee';
-      case InvoiceItemType.utility:
-        return 'Utility Fee';
-      case InvoiceItemType.facility:
-        return 'Facility Fee';
-      case InvoiceItemType.service:
-        return 'Service Fee';
-      case InvoiceItemType.storeFee:
-        return 'Store Fee';
-      case InvoiceItemType.violation:
-        return 'Violation Fine';
-      case InvoiceItemType.lateFee:
-        return 'Late Fee';
-      case InvoiceItemType.other:
-        return 'Other Fee';
-    }
-  }
-
-  String get shortLabel {
-    switch (this) {
-      case InvoiceItemType.rent:
-        return 'Rent';
-      case InvoiceItemType.condoFee:
-        return 'Condo fee';
-      case InvoiceItemType.parking:
-        return 'Parking';
-      case InvoiceItemType.utility:
-        return 'Utilities';
-      case InvoiceItemType.facility:
-        return 'Facility';
-      case InvoiceItemType.service:
-        return 'Service';
-      case InvoiceItemType.storeFee:
-        return 'Store';
-      case InvoiceItemType.violation:
-        return 'Fine';
-      case InvoiceItemType.lateFee:
-        return 'Late fee';
-      case InvoiceItemType.other:
-        return 'Other';
-    }
-  }
-
-  /// Fee types that belong to the management company rather than the landlord.
-  bool get isManagementCharge => this != InvoiceItemType.rent;
-}
 
 /// Maps the backend's invoice status vocabulary onto the app's enum.
 ///
@@ -107,7 +25,6 @@ InvoiceStatus invoiceStatusFromApi(Object? value) {
       return InvoiceStatus.paid;
   }
 }
-
 
 bool isInvoiceOverdue({
   required DateTime? dueDate,
