@@ -94,7 +94,8 @@ class InvoiceListItemModel extends InvoiceListItem {
     required super.currency,
     required super.status,
     super.invoiceDate,
-    super.dueDate, required super.hasPendingPayment,  super.pendingPaymentReference, required super.invoiceLabel,
+    super.dueDate,
+    super.createdAt, required super.hasPendingPayment,  super.pendingPaymentReference, required super.invoiceLabel,
   });
 
   factory InvoiceListItemModel.fromJson(Map<String, dynamic> json) {
@@ -115,6 +116,7 @@ class InvoiceListItemModel extends InvoiceListItem {
         json['invoice_date'] ?? json['issued_at'] ?? json['date'],
       ),
       dueDate: _asDate(json['due_date']),
+      createdAt: _asDate(json['created_at']),
       totalAmount: total,
       paidAmount: paid,
       remainingAmount: remaining < 0 ? 0 : remaining,
@@ -133,6 +135,7 @@ class InvoiceListItemModel extends InvoiceListItem {
       billingPeriod: item.billingPeriod,
       invoiceDate: item.invoiceDate,
       dueDate: item.dueDate,
+      createdAt: item.createdAt,
       totalAmount: item.totalAmount,
       paidAmount: item.paidAmount,
       remainingAmount: item.remainingAmount,
@@ -147,6 +150,7 @@ class InvoiceListItemModel extends InvoiceListItem {
     'billing_period': billingPeriod,
     'invoice_date': invoiceDate?.toIso8601String(),
     'due_date': dueDate?.toIso8601String(),
+    'created_at': createdAt?.toIso8601String(),
     'total_amount': totalAmount,
     'paid_amount': paidAmount,
     'remaining_amount': remainingAmount,

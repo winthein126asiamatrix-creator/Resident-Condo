@@ -1377,7 +1377,7 @@ class PaymentController extends GetxController {
   }
 
   void _publishInvoiceListState(_InvoiceListFilterState state) {
-    invoiceList.assignAll(state.items);
+    invoiceList.assignAll(sortedInvoiceList(state.items));
     invoiceListPage.value = state.page;
     invoiceListLimit.value = state.limit;
     invoiceListTotal.value = state.total;
@@ -1636,6 +1636,53 @@ class PaymentController extends GetxController {
   /// zero-outstanding, or otherwise non-payable invoices are excluded.
   static bool isPayableInvoiceListItem(InvoiceListItem invoice) {
     return invoice.status != InvoiceStatus.paid && invoice.remainingAmount > 0;
+  }
+
+  /// Invoice List ordering. Three priority groups, `created_at` descending
+  /// within each group (newest first):
+  ///
+  /// 1. Overdue invoices (unpaid only; calculated Overdue status).
+  /// 2. Unpaid invoices.
+  /// 3. Paid invoices.
+  ///
+  /// Overdue is the existing calculated status (`isInvoiceOverdue`, reusing
+  /// `InvoiceStatus.overdue`); `due_date` is never used for ordering within a
+  /// group. Applied for every filter and across paginated pages.
+  static List<InvoiceListItem> sortedInvoiceList(List<InvoiceListItem> items) {
+    final sorted = List<InvoiceListItem>.of(items);
+    sorted.sort(compareInvoiceListItems);
+    return sorted;
+  }
+
+  /// Priority-group ordering reused by [sortedInvoiceList]; does not mutate.
+  static int compareInvoiceListItems(InvoiceListItem a, InvoiceListItem b) {
+    final rank = _invoiceListPriority(a).compareTo(_invoiceListPriority(b));
+    if (rank != 0) return rank;
+    return _compareCreatedAtDescending(a, b);
+  }
+
+  /// 0 = overdue (unpaid), 1 = unpaid, 2 = paid.
+  static int _invoiceListPriority(InvoiceListItem invoice) {
+    if (_isOverdueInvoiceListItem(invoice)) return 0;
+    if (invoice.status == InvoiceStatus.paid) return 2;
+    return 1;
+  }
+
+  /// Only unpaid invoices can be overdue; reuses the existing calculation.
+  static bool _isOverdueInvoiceListItem(InvoiceListItem invoice) {
+    if (invoice.status == InvoiceStatus.paid) return false;
+    return invoice.status == InvoiceStatus.overdue ||
+        isInvoiceOverdue(dueDate: invoice.dueDate, status: invoice.status);
+  }
+
+  /// `created_at` descending (newest first); invoices without a date sort last.
+  static int _compareCreatedAtDescending(InvoiceListItem a, InvoiceListItem b) {
+    final aDate = a.createdAt ?? a.invoiceDate;
+    final bDate = b.createdAt ?? b.invoiceDate;
+    if (aDate == null && bDate == null) return 0;
+    if (aDate == null) return 1;
+    if (bDate == null) return -1;
+    return bDate.compareTo(aDate);
   }
 
   /// Overdue-first, then earliest-due-first. Reuses `isInvoiceOverdue`.

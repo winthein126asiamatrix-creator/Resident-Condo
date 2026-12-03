@@ -150,7 +150,7 @@ class _TabRow extends StatelessWidget {
       tabs: [
         AppSegmentedTab(
           name: 'catalogue',
-          label: 'Catalogue',
+          label: 'Explore Services',
           icon: Icons.grid_view_rounded,
         ),
         AppSegmentedTab(

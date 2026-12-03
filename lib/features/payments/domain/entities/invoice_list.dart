@@ -15,6 +15,7 @@ class InvoiceListItem {
     required this.status,
     this.invoiceDate,
     this.dueDate,
+    this.createdAt,
     required this.hasPendingPayment,
      this.pendingPaymentReference,
     required this.invoiceLabel
@@ -25,6 +26,7 @@ class InvoiceListItem {
   final String billingPeriod;
   final DateTime? invoiceDate;
   final DateTime? dueDate;
+  final DateTime? createdAt;
   final double totalAmount;
   final double paidAmount;
   final double remainingAmount;
