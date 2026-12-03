@@ -532,7 +532,7 @@ class _DateCard extends StatelessWidget {
           '${!selectable ? ', unavailable' : ''}',
       child: Opacity(
         // Disabled / unavailable dates are muted + not tappable.
-        opacity: selectable ? 1.0 : 0.45,
+        opacity: selectable ? 1.0 : 0.6,
         child: Material(
           color: selected ? tokens.brand : tokens.surface,
           borderRadius: radius,

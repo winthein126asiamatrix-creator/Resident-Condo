@@ -11,6 +11,7 @@ import '../../../../app/routes/app_routes.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
+import '../../../../core/utils/app_dates.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/widgets/app_detail_app_bar.dart';
 import '../../../../core/widgets/app_state_message.dart';
@@ -98,26 +99,27 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
                 32,
               ),
               children: [
-                if (controller.isShowingCachedPayments.value) ...[
-                  _CacheNotice(updatedAt: controller.paymentListUpdatedLabel),
+                for (final group in _groupPaymentsByMonth(items)) ...[
+                  _PaymentMonthHeader(title: group.label, count: group.count),
                   10.h.heightBox(),
-                ],
-                for (final payment in items)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: _PaymentHistoryCard(
-                      payment: payment,
-                      onTap: payment.hasValidId
-                          ? () {
-                              vibrateNow();
-                              Get.toNamed(
-                                AppRoutes.paymentDetails,
-                                arguments: payment.id,
-                              );
-                            }
-                          : null,
+                  for (final payment in group.payments)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: _PaymentHistoryCard(
+                        payment: payment,
+                        onTap: payment.hasValidId
+                            ? () {
+                                vibrateNow();
+                                Get.toNamed(
+                                  AppRoutes.paymentDetails,
+                                  arguments: payment.id,
+                                );
+                              }
+                            : null,
+                      ),
                     ),
-                  ),
+                  8.h.heightBox(),
+                ],
                 if (controller.isLoadingMorePayments.value) ...[
                   8.h.heightBox(),
                   Center(
@@ -141,6 +143,139 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
       }),
     );
   }
+}
+
+/// A month-year bucket of payment records for the grouped payment list.
+class _PaymentMonthGroup {
+  _PaymentMonthGroup({
+    required this.label,
+    required this.year,
+    required this.month,
+    required this.payments,
+  });
+
+  final String label;
+  final int year;
+  final int month;
+
+
+  final List<PaymentListItem> payments;
+
+  int get count => payments.length;
+}
+
+/// Section header for one month group: "December 2026" + "3 Payments".
+class _PaymentMonthHeader extends StatelessWidget {
+  const _PaymentMonthHeader({required this.title, required this.count});
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return Row(
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            color: tokens.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 16.sp,
+          ),
+        ),
+        10.w.widthBox(),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          decoration: BoxDecoration(
+            color: tokens.brandTint,
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+          child: Text(
+            '$count',
+            style: TextStyle(
+              color: tokens.brand,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Groups payments by month + year.
+///
+/// Groups are sorted newest first; records within each group are sorted by
+/// payment date descending. Missing/invalid dates are kept in a trailing
+/// "Unknown date" group instead of being dropped. Order within equal dates is
+/// preserved.
+List<_PaymentMonthGroup> _groupPaymentsByMonth(List<PaymentListItem> items) {
+  const undatedKey = '__undated__';
+  final byKey = <String, _PaymentMonthGroup>{};
+
+  for (final payment in items) {
+    final paidAt = payment.paidAt;
+    final key = paidAt == null ? undatedKey : '${paidAt.year}-${paidAt.month}';
+    final existing = byKey[key];
+    if (existing != null) {
+      existing.payments.add(payment);
+    } else {
+      byKey[key] = _PaymentMonthGroup(
+        label: paidAt == null
+            ? AppDates.formatMonthYear(payment.submittedAt)
+            : AppDates.formatMonthYear(paidAt),
+        year: paidAt?.year ?? payment.submittedAt.year,
+        month: paidAt?.month ?? payment.submittedAt.month,
+        payments: <PaymentListItem>[payment],
+      );
+    }
+  }
+
+  for (final group in byKey.values) {
+    _sortPaymentsByDateDescending(group.payments);
+  }
+
+  final groups = byKey.values.toList();
+  groups.sort((a, b) {
+    if (a.year != b.year) return b.year.compareTo(a.year);
+    return b.month.compareTo(a.month);
+  });
+  return groups;
+}
+
+/// Stable sort: newest [PaymentListItem.paidAt] first; nulls last; original
+/// order kept for equal dates.
+void _sortPaymentsByDateDescending(List<PaymentListItem> payments) {
+  final indexed = <_IndexedPayment>[
+    for (var i = 0; i < payments.length; i++)
+      _IndexedPayment(index: i, payment: payments[i]),
+  ];
+  indexed.sort((a, b) {
+    final cmp = _comparePaymentsByDateDescending(a.payment, b.payment);
+    if (cmp != 0) return cmp;
+    return a.index.compareTo(b.index);
+  });
+  payments
+    ..clear()
+    ..addAll(indexed.map((entry) => entry.payment));
+}
+
+int _comparePaymentsByDateDescending(PaymentListItem a, PaymentListItem b) {
+  final aDate = a.paidAt;
+  final bDate = b.paidAt;
+  if (aDate == null && bDate == null) return 0;
+  if (aDate == null) return 1; // nulls last
+  if (bDate == null) return -1;
+  return bDate.compareTo(aDate); // newest first
+}
+
+class _IndexedPayment {
+  const _IndexedPayment({required this.index, required this.payment});
+
+  final int index;
+  final PaymentListItem payment;
 }
 
 class _PaymentHistoryCard extends StatelessWidget {

@@ -124,6 +124,7 @@ class PaymentListItemModel extends PaymentListItem {
     required super.paymentMethod,
     required super.transactionReference,
     required super.status,
+    required super.submittedAt,
     super.invoiceId,
     super.paidAt,
   });
@@ -147,6 +148,7 @@ class PaymentListItemModel extends PaymentListItem {
             json['reference'],
       ),
       status: PaymentStatus.fromApi(json['status']),
+      submittedAt: _asDate(json['submitted_at']) ?? DateTime.now(),
       paidAt: _asDate(
         json['paid_at'] ??
             json['paid_date'] ??
@@ -168,6 +170,7 @@ class PaymentListItemModel extends PaymentListItem {
       transactionReference: item.transactionReference,
       status: item.status,
       paidAt: item.paidAt,
+      submittedAt: item.submittedAt
     );
   }
 
@@ -182,6 +185,7 @@ class PaymentListItemModel extends PaymentListItem {
     'transaction_reference': transactionReference,
     'status': status,
     'paid_at': paidAt?.toIso8601String(),
+    'submitted_at': submittedAt.toIso8601String()
   };
 }
 

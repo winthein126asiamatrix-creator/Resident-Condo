@@ -15,6 +15,7 @@ class PaymentListItem {
     required this.status,
     this.invoiceId,
     this.paidAt,
+    required this.submittedAt
   });
 
   final int id;
@@ -27,6 +28,7 @@ class PaymentListItem {
   final String transactionReference;
   final PaymentStatus status;
   final DateTime? paidAt;
+  final DateTime submittedAt;
 
 
 
