@@ -5,25 +5,36 @@ import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/condo_service.dart';
 
-IconData serviceIcon(ServiceCategory category) {
-  switch (category) {
-    case ServiceCategory.cleaning:
+/// Presentation-only icon mapping for API-driven categories.
+///
+/// Category *definitions* live in the backend; this only chooses an icon. Keyed
+/// on the API category `code` (falling back to `label` by callers), normalized
+/// `trim().toLowerCase()`. Known codes get a specific icon; **unknown, new, or
+/// missing categories fall back to [Icons.handyman_outlined].** Nothing is
+/// dropped — unknown categories keep their API id/code/label elsewhere.
+IconData serviceIcon(String? categoryKey) {
+  switch (_normalizeCategoryKey(categoryKey)) {
+    case 'cleaning':
       return Icons.cleaning_services_outlined;
-    case ServiceCategory.laundry:
+    case 'laundry':
       return Icons.local_laundry_service_outlined;
-    case ServiceCategory.pestControl:
+    case 'pestcontrol':
       return Icons.pest_control_outlined;
-    case ServiceCategory.waste:
+    case 'waste':
       return Icons.delete_outline_rounded;
-    case ServiceCategory.aircon:
+    case 'aircon':
       return Icons.ac_unit_rounded;
-    case ServiceCategory.catering:
+    case 'catering':
       return Icons.restaurant_outlined;
-    case ServiceCategory.moving:
+    case 'moving':
       return Icons.local_shipping_outlined;
-    case ServiceCategory.other:
+    default:
       return Icons.handyman_outlined;
   }
+}
+
+String _normalizeCategoryKey(String? value) {
+  return (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'[\s_\-]+'), '');
 }
 
 Color serviceStatusColor(ServiceRequestStatus status, AppThemeTokens tokens) {
@@ -52,7 +63,6 @@ class ServiceStatusPill extends StatelessWidget {
   final ServiceRequestStatus status;
   final String? label;
   final bool dense;
-  
 
   @override
   Widget build(BuildContext context) {

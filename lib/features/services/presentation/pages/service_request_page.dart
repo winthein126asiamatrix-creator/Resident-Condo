@@ -424,7 +424,6 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
             // ============================================================
             // DATE PICKER UI - VARIANT B: HORIZONTAL DATE CARDS
             // ============================================================
-
             HorizontalDateCardPicker(
               key: const Key('service-date-picker-horizontal'),
               service: service,
@@ -537,7 +536,7 @@ class _SelectedServiceCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppIconTile(
-                icon: serviceIcon(service.category),
+                icon: serviceIcon(service.categoryKey),
                 color: tokens.brandOnDark,
                 size: 46,
               ),
@@ -554,7 +553,7 @@ class _SelectedServiceCard extends StatelessWidget {
                     ),
                     4.h.heightBox(),
                     Text(
-                      '${service.category.label} · ${service.provider}',
+                      '${service.categoryDisplay} · ${service.provider}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),

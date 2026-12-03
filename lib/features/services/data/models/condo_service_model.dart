@@ -3,7 +3,6 @@ import '../../domain/entities/condo_service.dart';
 class CondoServiceModel extends CondoService {
   const CondoServiceModel({
     required super.id,
-    required super.category,
     required super.name,
     required super.providerName,
     required super.description,
@@ -13,6 +12,13 @@ class CondoServiceModel extends CondoService {
     super.bookingFields,
     super.availableDates,
     super.isActive,
+    // API-driven category identity preserved end-to-end (no local enum).
+    super.categoryId,
+    super.categoryCode,
+    super.categoryLabel,
+    super.icon,
+    super.noticeDays,
+    super.timezone,
   });
 }
 
@@ -22,7 +28,6 @@ class ServiceRequestModel extends ServiceRequest {
       id: request.id,
       serviceId: request.serviceId,
       serviceName: request.serviceName,
-      category: request.category,
       scheduledDate: request.scheduledDate,
       scheduledSlot: request.scheduledSlot,
       status: request.status,
@@ -46,7 +51,6 @@ class ServiceRequestModel extends ServiceRequest {
     required super.id,
     required super.serviceId,
     required super.serviceName,
-    required super.category,
     required super.scheduledDate,
     required super.scheduledSlot,
     required super.status,

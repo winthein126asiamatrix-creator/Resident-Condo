@@ -102,7 +102,6 @@ void main() {
     testWidgets('renders header, month, weekdays Monday-first', (tester) async {
       final service = CondoService(
         id: 1,
-        category: ServiceCategory.other,
         name: 'x',
         availableDates: <ServiceAvailableDate>[
           ServiceAvailableDate(
@@ -144,7 +143,6 @@ void main() {
       var prev = 0, next = 0;
       final service = CondoService(
         id: 1,
-        category: ServiceCategory.other,
         name: 'x',
       );
       await tester.pumpWidget(
@@ -250,7 +248,6 @@ void main() {
   group('HorizontalDateCardPicker (Variant B)', () {
     CondoService svc(List<ServiceAvailableDate> dates) => CondoService(
       id: 1,
-      category: ServiceCategory.other,
       name: 'x',
       availableDates: dates,
     );
@@ -395,7 +392,6 @@ void main() {
   ) async {
     CondoService svc() => CondoService(
       id: 1,
-      category: ServiceCategory.other,
       name: 'x',
       availableDates: <ServiceAvailableDate>[
         ServiceAvailableDate(
@@ -448,3 +444,4 @@ void main() {
     tester.view.reset();
   });
 }
+

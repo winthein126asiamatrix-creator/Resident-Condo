@@ -38,7 +38,6 @@ String _local12(String hhmm) {
 CondoService service(List<ServiceAvailableDate> availableDates) {
   return CondoService(
     id: 1,
-    category: ServiceCategory.other,
     name: 'Deep clean',
     availableDates: availableDates,
   );
@@ -476,3 +475,4 @@ void main() {
     });
   });
 }
+

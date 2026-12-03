@@ -294,7 +294,12 @@ class CondoServiceController extends GetxController {
           id: 'local-service-request',
           serviceId: service.id,
           serviceName: service.name,
-          category: service.category,
+          // API-driven category; carry id/code/label through, null-safe.
+          categoryInfo: ServiceRequestCategory(
+            id: service.categoryId ?? 0,
+            code: service.categoryCode,
+            label: service.categoryLabel ?? '',
+          ),
           scheduledDate: date,
           scheduledSlot: slot,
           status: ServiceRequestStatus.requested,

@@ -211,7 +211,7 @@ class _ServiceCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppIconTile(
-                icon: serviceIcon(service.category),
+                icon: serviceIcon(service.categoryKey),
                 color: tokens.brandOnDark,
                 size: 46,
               ),
@@ -228,7 +228,7 @@ class _ServiceCard extends StatelessWidget {
                     ),
                     3.h.heightBox(),
                     Text(
-                      '${service.category.label} \u00B7 ${service.provider}',
+                      '${service.categoryDisplay} \u00B7 ${service.provider}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
@@ -259,18 +259,18 @@ class _ServiceCard extends StatelessWidget {
           ),
           10.h.heightBox(),
           ExpandableText(
-              service.description,
-              maxLines: 3,
-              expandText: 'See more',
-              collapseText: 'See less',
-              animation: true,
-              linkColor: tokens.seed,
-              style: TextStyle(
-                color: tokens.mutedStrong,
-                fontSize: 12.5.sp,
-                height: 1.4,
-              ),
+            service.description,
+            maxLines: 3,
+            expandText: 'See more',
+            collapseText: 'See less',
+            animation: true,
+            linkColor: tokens.seed,
+            style: TextStyle(
+              color: tokens.mutedStrong,
+              fontSize: 12.5.sp,
+              height: 1.4,
             ),
+          ),
           12.h.heightBox(),
           Row(
             children: [
@@ -437,11 +437,7 @@ class _ActiveRequestsEmpty extends StatelessWidget {
           Text(
             "You don't have any ongoing service requests at the moment.",
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: tokens.muted,
-              fontSize: 12.sp,
-              height: 1.4,
-            ),
+            style: TextStyle(color: tokens.muted, fontSize: 12.sp, height: 1.4),
           ),
         ],
       ),
@@ -453,7 +449,7 @@ List<({String label, List<ServiceRequest> requests})> _groupHistory(
   List<ServiceRequest> requests,
 ) {
   final groups = <String, ({String label, List<ServiceRequest> requests})>{};
-    for (final request in requests) {
+  for (final request in requests) {
     final date = AppDates.parse(request.displayScheduledDate);
     final key = '${date.year}-${date.month}';
     final group = groups[key];
@@ -522,7 +518,7 @@ class _RequestCard extends StatelessWidget {
       child: Row(
         children: [
           AppIconTile(
-            icon: serviceIcon(request.category),
+            icon: serviceIcon(request.categoryKey),
             color: tokens.brandOnDark,
             size: 42,
           ),
@@ -542,7 +538,7 @@ class _RequestCard extends StatelessWidget {
                       mainAxisAlignment: .end,
                       children: [
                         Text(
-                          AppFormatters.money(request.price,request.currency),
+                          AppFormatters.money(request.price, request.currency),
                           style: TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ],
@@ -551,7 +547,7 @@ class _RequestCard extends StatelessWidget {
                 ),
                 4.h.heightBox(),
                 Text(
-                   '${request.displayScheduledDate} · ${request.displayScheduledSlot}',
+                  '${request.displayScheduledDate} · ${request.displayScheduledSlot}',
                   style: TextStyle(color: tokens.muted, fontSize: 11.sp),
                 ),
                 6.h.heightBox(),
@@ -561,7 +557,6 @@ class _RequestCard extends StatelessWidget {
                     ServiceStatusPill(
                       status: request.status,
                       label: request.status.label,
-                      
                     ),
                     Icon(Icons.chevron_right_rounded, color: tokens.faint),
                   ],
@@ -582,7 +577,7 @@ String _pricingLabel(CondoService service) {
     case ServicePricingType.free:
       return 'Free';
     default:
-      return AppFormatters.money(service.price,service.pricing.currency??"");
+      return AppFormatters.money(service.price, service.pricing.currency ?? "");
   }
 }
 

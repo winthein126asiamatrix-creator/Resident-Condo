@@ -2,65 +2,6 @@ import 'package:test/core/utils/app_dates.dart';
 
 import '../../../../core/utils/app_timezone.dart';
 
-
-enum ServiceCategory {
-  cleaning,
-  laundry,
-  pestControl,
-  waste,
-  aircon,
-  catering,
-  moving,
-  other;
-
-  static ServiceCategory fromApiCategory(Map<String, dynamic> json) {
-   // final code = json['code'];
-    final label = json['label'] ?? json['name'];
-    return fromApiName( label?.toString());
-  }
-
-  static ServiceCategory fromApiName(String? name) {
-    final normalized = (name ?? '').trim().toLowerCase();
-    return switch (normalized) {
-      'cleaning' => ServiceCategory.cleaning,
-      'laundry' || 'laundary' => ServiceCategory.laundry,
-      'pest control' ||
-      'pest_control' ||
-      'pestcontrol' => ServiceCategory.pestControl,
-      'waste' || 'waste & bulky items' => ServiceCategory.waste,
-      'aircon' || 'air con serviceing' ||
-      'aircon servicing' ||
-      'air conditioning' => ServiceCategory.aircon,
-      'catering' => ServiceCategory.catering,
-      'moving' || 'moving help' => ServiceCategory.moving,
-      _ => ServiceCategory.other,
-    };
-  }
-}
-
-extension ServiceCategoryLabel on ServiceCategory {
-  String get label {
-    switch (this) {
-      case ServiceCategory.cleaning:
-        return 'Cleaning';
-      case ServiceCategory.laundry:
-        return 'Laundry';
-      case ServiceCategory.pestControl:
-        return 'Pest control';
-      case ServiceCategory.waste:
-        return 'Waste & bulky items';
-      case ServiceCategory.aircon:
-        return 'Aircon servicing';
-      case ServiceCategory.catering:
-        return 'Catering';
-      case ServiceCategory.moving:
-        return 'Moving help';
-      case ServiceCategory.other:
-        return 'Other';
-    }
-  }
-}
-
 enum ServiceRequestStatus {
   requested,
   scheduled,
@@ -275,12 +216,12 @@ class ServicePricing {
         );
         final localDate = sourceDate.isEmpty
             ? (slot.startTime.isEmpty
-                ? ''
-                : AppTimezone.localDate(
-                    date: '1970-01-01',
-                    time: slot.startTime,
-                    timeZone: timezone,
-                  ))
+                  ? ''
+                  : AppTimezone.localDate(
+                      date: '1970-01-01',
+                      time: slot.startTime,
+                      timeZone: timezone,
+                    ))
             : AppTimezone.localDate(
                 date: sourceDate,
                 time: slot.startTime,
@@ -288,7 +229,10 @@ class ServicePricing {
               );
         final bucket = grouped.putIfAbsent(
           localDate,
-          () => _LocalDateBucket(sourceDate: sourceDate, slots: <ServiceTimeSlot>[]),
+          () => _LocalDateBucket(
+            sourceDate: sourceDate,
+            slots: <ServiceTimeSlot>[],
+          ),
         );
         bucket.slots.add(slot);
       }
@@ -304,6 +248,7 @@ class ServicePricing {
         )
         .toList();
   }
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'type': type.apiValue,
     'price': price,
@@ -399,12 +344,12 @@ class ServiceBookingField {
         );
         final localDate = sourceDate.isEmpty
             ? (slot.startTime.isEmpty
-                ? ''
-                : AppTimezone.localDate(
-                    date: '1970-01-01',
-                    time: slot.startTime,
-                    timeZone: timezone,
-                  ))
+                  ? ''
+                  : AppTimezone.localDate(
+                      date: '1970-01-01',
+                      time: slot.startTime,
+                      timeZone: timezone,
+                    ))
             : AppTimezone.localDate(
                 date: sourceDate,
                 time: slot.startTime,
@@ -412,7 +357,10 @@ class ServiceBookingField {
               );
         final bucket = grouped.putIfAbsent(
           localDate,
-          () => _LocalDateBucket(sourceDate: sourceDate, slots: <ServiceTimeSlot>[]),
+          () => _LocalDateBucket(
+            sourceDate: sourceDate,
+            slots: <ServiceTimeSlot>[],
+          ),
         );
         bucket.slots.add(slot);
       }
@@ -428,6 +376,7 @@ class ServiceBookingField {
         )
         .toList();
   }
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'key': key,
     'label': label,
@@ -505,7 +454,8 @@ class ServiceTimeSlot {
       sourceDate: resolvedDate,
       sourceStartTime: sourceStart,
       sourceEndTime: sourceEnd,
-      displayStartTime: json['display_start_time']?.toString() ??
+      displayStartTime:
+          json['display_start_time']?.toString() ??
           (sourceStart.isEmpty
               ? null
               : AppTimezone.formatLocalTime(
@@ -513,7 +463,8 @@ class ServiceTimeSlot {
                   time: sourceStart,
                   timeZone: resolvedTimezone,
                 )),
-      displayEndTime: json['display_end_time']?.toString() ??
+      displayEndTime:
+          json['display_end_time']?.toString() ??
           (sourceEnd.isEmpty
               ? null
               : AppTimezone.formatLocalTime(
@@ -544,12 +495,12 @@ class ServiceTimeSlot {
         );
         final localDate = sourceDate.isEmpty
             ? (slot.startTime.isEmpty
-                ? ''
-                : AppTimezone.localDate(
-                    date: '1970-01-01',
-                    time: slot.startTime,
-                    timeZone: timezone,
-                  ))
+                  ? ''
+                  : AppTimezone.localDate(
+                      date: '1970-01-01',
+                      time: slot.startTime,
+                      timeZone: timezone,
+                    ))
             : AppTimezone.localDate(
                 date: sourceDate,
                 time: slot.startTime,
@@ -557,7 +508,10 @@ class ServiceTimeSlot {
               );
         final bucket = grouped.putIfAbsent(
           localDate,
-          () => _LocalDateBucket(sourceDate: sourceDate, slots: <ServiceTimeSlot>[]),
+          () => _LocalDateBucket(
+            sourceDate: sourceDate,
+            slots: <ServiceTimeSlot>[],
+          ),
         );
         bucket.slots.add(slot);
       }
@@ -573,6 +527,7 @@ class ServiceTimeSlot {
         )
         .toList();
   }
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     'start_time': sourceStart,
@@ -584,6 +539,7 @@ class ServiceTimeSlot {
     'timezone': timezone,
   };
 }
+
 class ServiceAvailableDate {
   const ServiceAvailableDate({
     required this.date,
@@ -609,8 +565,8 @@ class ServiceAvailableDate {
     Map<String, dynamic> json, {
     String? timezone,
   }) {
-    final resolvedTimezone = timezone ??
-        (json['timezone']?.toString() ?? 'UTC');
+    final resolvedTimezone =
+        timezone ?? (json['timezone']?.toString() ?? 'UTC');
     final slotsJson = json['slots'];
     return ServiceAvailableDate(
       date: json['date']?.toString() ?? '',
@@ -650,12 +606,12 @@ class ServiceAvailableDate {
         );
         final localDate = sourceDate.isEmpty
             ? (slot.startTime.isEmpty
-                ? ''
-                : AppTimezone.localDate(
-                    date: '1970-01-01',
-                    time: slot.startTime,
-                    timeZone: timezone,
-                  ))
+                  ? ''
+                  : AppTimezone.localDate(
+                      date: '1970-01-01',
+                      time: slot.startTime,
+                      timeZone: timezone,
+                    ))
             : AppTimezone.localDate(
                 date: sourceDate,
                 time: slot.startTime,
@@ -663,7 +619,10 @@ class ServiceAvailableDate {
               );
         final bucket = grouped.putIfAbsent(
           localDate,
-          () => _LocalDateBucket(sourceDate: sourceDate, slots: <ServiceTimeSlot>[]),
+          () => _LocalDateBucket(
+            sourceDate: sourceDate,
+            slots: <ServiceTimeSlot>[],
+          ),
         );
         bucket.slots.add(slot);
       }
@@ -679,18 +638,19 @@ class ServiceAvailableDate {
         )
         .toList();
   }
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'date': sourceDate ?? date,
     'slots': slots.map((s) => s.toJson()).toList(),
     'timezone': timezone,
   };
 }
+
 /// Bookable condo service. Service fees are billed on their own invoice line
 /// and never merged with the monthly condo fee.
 class CondoService {
   const CondoService({
     required this.id,
-    required this.category,
     required this.name,
     this.providerName = '',
     this.description = '',
@@ -709,7 +669,6 @@ class CondoService {
   });
 
   final int id;
-  final ServiceCategory category;
   final String name;
   final String providerName;
   final String description;
@@ -725,6 +684,24 @@ class CondoService {
   final Object? icon;
   final int? noticeDays;
   final String timezone;
+
+  /// Category label for display: API `categoryLabel`, else `categoryCode`,
+  /// else empty. Nothing is synthesized; unknown categories keep API values.
+  String get categoryDisplay {
+    final label = categoryLabel?.trim();
+    if (label != null && label.isNotEmpty) return label;
+    return categoryCode?.trim() ?? '';
+  }
+
+  /// Stable category identity for icon/color presentation mapping:
+  /// `categoryCode`, else `categoryLabel`. Unknown categories keep their value.
+  String? get categoryKey {
+    final code = categoryCode?.trim();
+    if (code != null && code.isNotEmpty) return code;
+    final label = categoryLabel?.trim();
+    return (label != null && label.isNotEmpty) ? label : null;
+  }
+
   String get provider => providerName;
   double get price => (pricing.price ?? 0).toDouble();
   String get unit => pricing.unit ?? pricing.type.apiValue;
@@ -734,11 +711,7 @@ class CondoService {
 
   static CondoService parse(Object? json) {
     if (json is! Map) {
-      return const CondoService(
-        id: 0,
-        category: ServiceCategory.other,
-        name: '',
-      );
+      return const CondoService(id: 0, name: '');
     }
     return CondoService.fromJson(Map<String, dynamic>.from(json));
   }
@@ -756,16 +729,13 @@ class CondoService {
               : int.tryParse('${categoryMap['id']}'));
     final categoryCode = categoryMap == null
         ? null
-        : (categoryMap['code'] is String
-              ? categoryMap['code'] as String
-              : null);
-    final categoryLabel = categoryMap == null
-        ? null
-        : (categoryMap['label'] is String
-              ? categoryMap['label'] as String
-              : (categoryMap['name'] is String
-                    ? categoryMap['name'] as String
-                    : null));
+        : _nonEmptyString(categoryMap['code']);
+    // Category label/name is preserved exactly as the API sends it; nothing is
+    // synthesized. A bare string `category` is kept as the label.
+    final categoryLabel = categoryMap != null
+        ? (_nonEmptyString(categoryMap['label']) ??
+              _nonEmptyString(categoryMap['name']))
+        : _nonEmptyString(categoryJson);
 
     final pricingJson = json['pricing'];
     ServicePricing pricing;
@@ -826,9 +796,6 @@ class CondoService {
       id: json['id'] is int
           ? json['id'] as int
           : int.tryParse('${json['id']}') ?? 0,
-      category: categoryMap != null
-          ? ServiceCategory.fromApiCategory(categoryMap)
-          : ServiceCategory.fromApiName(json['category']?.toString()),
       name: json['name']?.toString() ?? '',
       providerName: providerName,
       description: description is String ? description : '',
@@ -847,10 +814,7 @@ class CondoService {
                 )
                 .toList()
           : const <ServiceBookingField>[],
-      availableDates: _localAvailableDates(
-        availableDatesJson,
-        timezone,
-      ),
+      availableDates: _localAvailableDates(availableDatesJson, timezone),
       isActive: json['is_active'] != false,
       categoryId: categoryId,
       categoryCode: categoryCode,
@@ -891,12 +855,12 @@ class CondoService {
         );
         final localDate = sourceDate.isEmpty
             ? (slot.startTime.isEmpty
-                ? ''
-                : AppTimezone.localDate(
-                    date: '1970-01-01',
-                    time: slot.startTime,
-                    timeZone: timezone,
-                  ))
+                  ? ''
+                  : AppTimezone.localDate(
+                      date: '1970-01-01',
+                      time: slot.startTime,
+                      timeZone: timezone,
+                    ))
             : AppTimezone.localDate(
                 date: sourceDate,
                 time: slot.startTime,
@@ -904,7 +868,10 @@ class CondoService {
               );
         final bucket = grouped.putIfAbsent(
           localDate,
-          () => _LocalDateBucket(sourceDate: sourceDate, slots: <ServiceTimeSlot>[]),
+          () => _LocalDateBucket(
+            sourceDate: sourceDate,
+            slots: <ServiceTimeSlot>[],
+          ),
         );
         bucket.slots.add(slot);
       }
@@ -921,13 +888,15 @@ class CondoService {
     }
     return result;
   }
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     'category': <String, dynamic>{
       'id': categoryId,
       'code': categoryCode,
-      'name': categoryLabel ?? category.label,
-      'label': categoryLabel ?? category.label,
+      // Preserve API label verbatim; no synthesized category label.
+      'name': categoryLabel,
+      'label': categoryLabel,
     },
     'name': name,
     'provider_name': providerName,
@@ -944,17 +913,18 @@ class CondoService {
 }
 
 class ServiceRequestCategory {
-  const ServiceRequestCategory({
-    this.id = 0,
-    this.code,
-    required this.label,
-  });
+  const ServiceRequestCategory({this.id = 0, this.code, required this.label});
 
   final int id;
   final String? code;
   final String label;
 
   static const ServiceRequestCategory empty = ServiceRequestCategory(label: '');
+
+  /// Whether this carries no category identity at all (nothing to display or
+  /// match). Unknown categories keep their API `id`/`code`/`label`.
+  bool get isEmpty =>
+      id == 0 && (code == null || code!.trim().isEmpty) && label.trim().isEmpty;
 
   factory ServiceRequestCategory.fromJson(Object? json) {
     if (json is! Map) return empty;
@@ -981,13 +951,11 @@ class ServiceRequestCategory {
   };
 }
 
-
 class ServiceRequest {
   const ServiceRequest({
     required this.id,
     required this.serviceId,
     required this.serviceName,
-    required this.category,
     required this.scheduledDate,
     required this.scheduledSlot,
     required this.status,
@@ -1011,7 +979,6 @@ class ServiceRequest {
   final String code;
   final int serviceId;
   final String serviceName;
-  final ServiceCategory category;
   final String scheduledDate;
   final String scheduledSlot;
   final ServiceRequestStatus status;
@@ -1031,11 +998,24 @@ class ServiceRequest {
 
   String get displayStatus => statusLabel ?? status.label;
 
+  /// Category label for display from API `categoryInfo`; falls back to `code`.
+  /// Null-safe and empty-safe; unknown categories keep their API values.
+  String get categoryDisplay {
+    final label = categoryInfo?.label.trim();
+    if (label != null && label.isNotEmpty) return label;
+    return categoryInfo?.code?.trim() ?? '';
+  }
+
+  /// Stable category identity for icon/color mapping: `code`, else `label`.
+  String? get categoryKey {
+    final code = categoryInfo?.code?.trim();
+    if (code != null && code.isNotEmpty) return code;
+    final label = categoryInfo?.label.trim();
+    return (label != null && label.isNotEmpty) ? label : null;
+  }
+
   String get displayScheduledDate {
-    final start = scheduledSlot
-        .split(RegExp(r'\s*[-–]\s*'))
-        .first
-        .trim();
+    final start = scheduledSlot.split(RegExp(r'\s*[-–]\s*')).first.trim();
     if (start.isEmpty || scheduledDate.trim().isEmpty) {
       return scheduledDate;
     }
@@ -1115,16 +1095,19 @@ class ServiceRequest {
       return null;
     }
 
+    // Category is API-driven; no local enum. `categoryInfo` stays null-safe
+    // and empty-safe, and unknown categories keep their original id/code/label.
     final categoryJson = map['category'] ?? serviceJson?['category'];
-    var category = fallback?.category ?? ServiceCategory.other;
     ServiceRequestCategory? categoryInfo;
     if (categoryJson is Map) {
       categoryInfo = ServiceRequestCategory.fromJson(categoryJson);
-      category = ServiceCategory.fromApiCategory(
-        Map<String, dynamic>.from(categoryJson),
-      );
     } else if (categoryJson is String) {
-      category = ServiceCategory.fromApiName(categoryJson);
+      final raw = categoryJson.trim();
+      if (raw.isNotEmpty && raw != 'false') {
+        // A bare string category carries no separate id/code; keep it as the
+        // label (and code) so nothing is dropped. No synonym mapping.
+        categoryInfo = ServiceRequestCategory(code: raw, label: raw);
+      }
     }
     categoryInfo ??= fallback?.categoryInfo;
 
@@ -1162,21 +1145,20 @@ class ServiceRequest {
               fallback?.scheduledSlot ??
               '';
     String? formatTimestamp(String? value) {
-  final text = value?.trim() ?? '';
-  if (text.isEmpty) return null;
-  final parsed = DateTime.tryParse(text);
-  if (parsed == null) return null;
-  final local = parsed.toLocal();
-  final hasTime = RegExp(r'\d{1,2}:\d{2}').hasMatch(text);
-  return hasTime ? AppDates.formatDateTime(local) : AppDates.format(local);
-}
+      final text = value?.trim() ?? '';
+      if (text.isEmpty) return null;
+      final parsed = DateTime.tryParse(text);
+      if (parsed == null) return null;
+      final local = parsed.toLocal();
+      final hasTime = RegExp(r'\d{1,2}:\d{2}').hasMatch(text);
+      return hasTime ? AppDates.formatDateTime(local) : AppDates.format(local);
+    }
+
     String? resolvedTimezone;
     if (map['timezone'] != null) {
       resolvedTimezone = asString(map['timezone']);
     } else if (map['booking_details'] is Map) {
-      resolvedTimezone = asString(
-        (map['booking_details'] as Map)['timezone'],
-      );
+      resolvedTimezone = asString((map['booking_details'] as Map)['timezone']);
     } else if (map['service'] is Map) {
       final serviceMap = Map<String, dynamic>.from(map['service'] as Map);
       if (serviceMap['availability'] is Map) {
@@ -1212,7 +1194,6 @@ class ServiceRequest {
           asString(map['service_name'] ?? serviceJson?['name']) ??
           fallback?.serviceName ??
           '',
-      category: category,
       scheduledDate:
           asString(map['date'] ?? map['scheduled_date']) ??
           fallback?.scheduledDate ??
@@ -1223,10 +1204,17 @@ class ServiceRequest {
       price: price,
       currency: currency,
       qty: asInt(map['qty'] ?? map['quantity']) ?? fallback?.qty ?? 1,
-      requestedOn: formatTimestamp( asString(map['requested_on'] ?? map['submitted_at'] ?? map['created_at']) ??
-          fallback?.requestedOn ??
-          '') ??""
-         ,
+      requestedOn:
+          formatTimestamp(
+            asString(
+                  map['requested_on'] ??
+                      map['submitted_at'] ??
+                      map['created_at'],
+                ) ??
+                fallback?.requestedOn ??
+                '',
+          ) ??
+          "",
       provider: provider,
       notes: asString(map['note'] ?? map['notes']) ?? fallback?.notes ?? '',
       feedback: asString(map['feedback']) ?? fallback?.feedback,
@@ -1236,10 +1224,7 @@ class ServiceRequest {
       timezone: resolvedTimezone ?? 'UTC',
       categoryInfo: categoryInfo,
     );
-
-    
   }
-
 
   /// The shape written to the device cache.
   ///
@@ -1264,12 +1249,12 @@ class ServiceRequest {
         );
         final localDate = sourceDate.isEmpty
             ? (slot.startTime.isEmpty
-                ? ''
-                : AppTimezone.localDate(
-                    date: '1970-01-01',
-                    time: slot.startTime,
-                    timeZone: timezone,
-                  ))
+                  ? ''
+                  : AppTimezone.localDate(
+                      date: '1970-01-01',
+                      time: slot.startTime,
+                      timeZone: timezone,
+                    ))
             : AppTimezone.localDate(
                 date: sourceDate,
                 time: slot.startTime,
@@ -1277,7 +1262,10 @@ class ServiceRequest {
               );
         final bucket = grouped.putIfAbsent(
           localDate,
-          () => _LocalDateBucket(sourceDate: sourceDate, slots: <ServiceTimeSlot>[]),
+          () => _LocalDateBucket(
+            sourceDate: sourceDate,
+            slots: <ServiceTimeSlot>[],
+          ),
         );
         bucket.slots.add(slot);
       }
@@ -1293,14 +1281,14 @@ class ServiceRequest {
         )
         .toList();
   }
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
     if (code.isNotEmpty) 'code': code,
     'service_id': serviceId,
     'service_name': serviceName,
-    'category': (categoryInfo ??
-            ServiceRequestCategory(label: category.label))
-        .toJson(),
+    // No synthesized label fallback; emit API category verbatim (null-safe).
+    'category': categoryInfo?.toJson(),
     'date': scheduledDate,
     'scheduled_slot': scheduledSlot,
     'status': status.apiValue,
@@ -1329,7 +1317,6 @@ class ServiceRequest {
       code: code,
       serviceId: serviceId,
       serviceName: serviceName,
-      category: category,
       scheduledDate: scheduledDate,
       scheduledSlot: scheduledSlot,
       status: status ?? this.status,
@@ -1377,4 +1364,12 @@ class _LocalDateBucket {
   _LocalDateBucket({required this.sourceDate, required this.slots});
   final String sourceDate;
   final List<ServiceTimeSlot> slots;
+}
+
+/// Trimmed non-empty string, treating `'false'` and non-strings as absent.
+String? _nonEmptyString(Object? value) {
+  if (value is! String) return null;
+  final text = value.trim();
+  if (text.isEmpty || text == 'false') return null;
+  return text;
 }

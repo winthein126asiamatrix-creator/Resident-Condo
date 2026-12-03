@@ -45,7 +45,7 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
           padding: EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             AppHeroPanel(
-              icon: serviceIcon(current.category),
+              icon: serviceIcon(current.categoryKey),
               title: current.serviceName,
               subtitle:
                   '${current.displayScheduledDate} · ${current.displayScheduledSlot}',
@@ -67,23 +67,23 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Divider(color: tokens.border,height: 2,),
+                    child: Divider(color: tokens.border, height: 2),
                   ),
                   if (hasProvider) ...[
                     AppLabelValueRow(label: 'Provider', value: provider),
-                     Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Divider(color: tokens.border,height: 2,),
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Divider(color: tokens.border, height: 2),
+                    ),
                   ],
 
                   AppLabelValueRow(
                     label: 'Scheduled',
                     value: current.displayScheduledDate,
                   ),
-                   Padding(
+                  Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Divider(color: tokens.border,height: 2,),
+                    child: Divider(color: tokens.border, height: 2),
                   ),
                   AppLabelValueRow(
                     label: 'Time',
@@ -91,7 +91,7 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Divider(color: tokens.border,height: 2,),
+                    child: Divider(color: tokens.border, height: 2),
                   ),
                   AppLabelValueRow(
                     label: 'Service fee',
@@ -99,7 +99,7 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Divider(color: tokens.border,height: 2,),
+                    child: Divider(color: tokens.border, height: 2),
                   ),
                   AppLabelValueRow(
                     label: 'Requested on',
@@ -185,8 +185,8 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
   }
 
   String _categoryLabel(ServiceRequest current) {
-    final label = current.categoryInfo?.label.trim();
-    return label == null || label.isEmpty ? current.category.label : label;
+    // API category label; null/empty-safe; falls back to code. No local enum.
+    return current.categoryDisplay;
   }
 
   Future<void> _cancel(BuildContext context, ServiceRequest current) async {

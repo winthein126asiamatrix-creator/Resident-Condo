@@ -80,7 +80,6 @@ void main() {
 
     final service = CondoService(
       id: 1,
-      category: ServiceCategory.cleaning,
       name: 'Deep clean',
       availableDates: <ServiceAvailableDate>[
         ServiceAvailableDate(
@@ -145,7 +144,6 @@ void main() {
 
     final service = CondoService(
       id: 1,
-      category: ServiceCategory.cleaning,
       name: 'Deep clean',
       availableDates: <ServiceAvailableDate>[
         ServiceAvailableDate(
@@ -185,3 +183,4 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
+

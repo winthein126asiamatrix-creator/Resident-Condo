@@ -42,7 +42,6 @@ CondoService buildService({
 }) {
   return CondoService(
     id: id,
-    category: ServiceCategory.other,
     name: 'Deep clean',
     availableDates: availableDates,
   );
@@ -446,3 +445,4 @@ void main() {
     });
   });
 }
+
