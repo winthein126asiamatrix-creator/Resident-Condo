@@ -105,15 +105,11 @@ class MaintenanceController extends GetxController {
 
   int get totalCount => summary.value?.totalRequests ?? total.value;
 
+  /// Categories come straight from `GET /maintenance/categories` (and its
+  /// cache); there is no local fallback list. Only active, non-empty entries.
   List<MaintenanceCategoryOption> get categoryOptions {
-    if (categories.isNotEmpty) return categories;
-    return MaintenanceCategory.values
-        .map(
-          (category) => MaintenanceCategoryOption(
-            code: category.defaultCode,
-            label: category.label,
-          ),
-        )
+    return categories
+        .where((category) => category.isActive && category.code.isNotEmpty)
         .toList();
   }
 

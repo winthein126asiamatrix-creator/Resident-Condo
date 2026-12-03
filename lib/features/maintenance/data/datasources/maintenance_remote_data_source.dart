@@ -105,7 +105,8 @@ class MaintenanceRemoteDataSource {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: title,
       categoryCode: categoryCode,
-      categoryLabel: MaintenanceCategory.fromCode(categoryCode).label,
+      // Category vocabulary is API-driven; no local label synthesis.
+      categoryLabel: categoryCode,
       description: description,
       location: location,
       priority: priority,

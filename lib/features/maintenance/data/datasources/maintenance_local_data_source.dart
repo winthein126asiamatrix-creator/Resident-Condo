@@ -30,6 +30,8 @@ class MaintenanceLocalDataSource {
             Map<String, dynamic>.from(item),
           ),
         )
+        // A cached snapshot must not revive inactive or codeless categories.
+        .where((option) => option.isActive && option.code.isNotEmpty)
         .toList();
   }
 

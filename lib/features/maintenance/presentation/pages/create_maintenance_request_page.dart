@@ -64,12 +64,19 @@ class _CreateMaintenanceRequestPageState
   DateTime _preferredDate = DateTime.now().add(const Duration(days: 1));
   TimeOfDay _preferredTime = TimeOfDay(hour: 10, minute: 0);
 
-  MaintenanceCategoryOption get _category {
+  /// The selected category resolved against the current API-driven options.
+  ///
+  /// Category vocabulary comes from `GET /maintenance/categories`; returns
+  /// `null` when no options are available (loading, offline without cache, or
+  /// empty) so callers can show an empty state and block submission.
+  MaintenanceCategoryOption? get _category {
     final options = controller.categoryOptions;
+    if (options.isEmpty) return null;
     final selected = _selectedCategory;
-    if (selected != null &&
-        options.any((option) => option.code == selected.code)) {
-      return options.firstWhere((option) => option.code == selected.code);
+    if (selected != null) {
+      for (final option in options) {
+        if (option.code == selected.code) return option;
+      }
     }
     return options.first;
   }
@@ -162,16 +169,47 @@ class _CreateMaintenanceRequestPageState
                   onSubmitted: (_) => _locationFocus.requestFocus(),
                 ),
                 18.h.heightBox(),
-                AppSelectField<MaintenanceCategoryOption>(
-                  fieldKey: Key('maintenance-category'),
-                  label: 'Category',
-                  icon: Icons.category_outlined,
-                  value: _category,
-                  items: controller.categoryOptions,
-                  itemBuilder: (category) => category.label,
-                  onChanged: (value) =>
-                      setState(() => _selectedCategory = value),
-                ),
+                if (controller.categoryOptions.isEmpty)
+                  // No API/cached categories: nothing to select, submission is
+                  // blocked in `_submit`. Nothing is fabricated client-side.
+                  Container(
+                    key: const Key('maintenance-category'),
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(
+                        color: AppThemeTokens.of(context).border,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.category_outlined,
+                          color: AppThemeTokens.of(context).muted,
+                        ),
+                        10.w.widthBox(),
+                        Expanded(
+                          child: Text(
+                            'No categories available',
+                            style: TextStyle(
+                              color: AppThemeTokens.of(context).muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  AppSelectField<MaintenanceCategoryOption>(
+                    fieldKey: const Key('maintenance-category'),
+                    label: 'Category',
+                    icon: Icons.category_outlined,
+                    value: _category ?? controller.categoryOptions.first,
+                    items: controller.categoryOptions,
+                    itemBuilder: (category) => category.label,
+                    onChanged: (value) =>
+                        setState(() => _selectedCategory = value),
+                  ),
                 18.h.heightBox(),
                 AppSegmentedControl<MaintenancePriority>(
                   label: 'Priority',
@@ -187,7 +225,8 @@ class _CreateMaintenanceRequestPageState
                   },
                   colors: {
                     MaintenancePriority.low: AppThemeTokens.of(context).brand,
-                    MaintenancePriority.medium: AppThemeTokens.of(context).brand,
+                    MaintenancePriority.medium: AppThemeTokens.of(context)
+                        .brand,
                     MaintenancePriority.high: AppThemeTokens.of(context).brand,
                   },
                   optionKey: (value) => 'priority-${value.name}',
@@ -464,9 +503,18 @@ class _CreateMaintenanceRequestPageState
       );
       return;
     }
+    final category = _category;
+    if (category == null) {
+      Get.snackbar(
+        'Category unavailable',
+        'No maintenance categories are available. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
     final request = await controller.createRequest(
       title: _titleController.text.trim(),
-      categoryCode: _category.code,
+      categoryCode: category.code,
       description: _descriptionController.text.trim(),
       location: _locationController.text.trim(),
       priority: _priority,

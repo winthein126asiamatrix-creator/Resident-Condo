@@ -1,73 +1,5 @@
 import '../../../../core/utils/app_dates.dart';
 
-enum MaintenanceCategory {
-  plumbing,
-  electrical,
-  airConditioning,
-  elevator,
-  commonArea,
-  internet,
-  other;
-
-  static MaintenanceCategory fromCode(String? code) {
-    final normalized = (code ?? '').trim().toLowerCase().replaceAll(
-      RegExp(r'[^a-z]'),
-      '',
-    );
-    return switch (normalized) {
-      'plumbing' => MaintenanceCategory.plumbing,
-      'electrical' || 'electric' => MaintenanceCategory.electrical,
-      'airconditioning' ||
-      'aircon' ||
-      'hvac' => MaintenanceCategory.airConditioning,
-      'elevator' || 'lift' => MaintenanceCategory.elevator,
-      'commonarea' || 'common' => MaintenanceCategory.commonArea,
-      'internet' || 'network' || 'wifi' => MaintenanceCategory.internet,
-      _ => MaintenanceCategory.other,
-    };
-  }
-
-  String get defaultCode {
-    switch (this) {
-      case MaintenanceCategory.plumbing:
-        return 'plumbing';
-      case MaintenanceCategory.electrical:
-        return 'electrical';
-      case MaintenanceCategory.airConditioning:
-        return 'air_conditioning';
-      case MaintenanceCategory.elevator:
-        return 'elevator';
-      case MaintenanceCategory.commonArea:
-        return 'common_area';
-      case MaintenanceCategory.internet:
-        return 'internet';
-      case MaintenanceCategory.other:
-        return 'other';
-    }
-  }
-}
-
-extension MaintenanceCategoryLabel on MaintenanceCategory {
-  String get label {
-    switch (this) {
-      case MaintenanceCategory.plumbing:
-        return 'Plumbing';
-      case MaintenanceCategory.electrical:
-        return 'Electrical';
-      case MaintenanceCategory.airConditioning:
-        return 'Air Conditioning';
-      case MaintenanceCategory.elevator:
-        return 'Elevator';
-      case MaintenanceCategory.commonArea:
-        return 'Common Area';
-      case MaintenanceCategory.internet:
-        return 'Internet';
-      case MaintenanceCategory.other:
-        return 'Other';
-    }
-  }
-}
-
 enum MaintenancePriority {
   low,
   medium,
@@ -368,12 +300,11 @@ class MaintenanceRequest {
   final List<MaintenancePhoto> photos;
   final List<MaintenanceProgressEntry> progressHistory;
 
-  MaintenanceCategory get category => MaintenanceCategory.fromCode(
-    categoryCode.isNotEmpty ? categoryCode : categoryLabel,
-  );
-
+  /// Display label for the category. API-provided `categoryLabel` wins; falls
+  /// back to the raw `categoryCode` when no label was supplied. Category
+  /// vocabulary is API-driven; there is no local category enum.
   String get categoryDisplay =>
-      categoryLabel.trim().isEmpty ? category.label : categoryLabel;
+      categoryLabel.trim().isEmpty ? categoryCode : categoryLabel;
 
   int get resolvedPhotoCount => photos.isNotEmpty ? photos.length : photoCount;
 
@@ -723,9 +654,9 @@ class MaintenanceRequestModelData {
       title: (json['title'] ?? json['subject'] ?? json['name'] ?? '')
           .toString(),
       categoryCode: categoryCode,
-      categoryLabel: categoryLabel.isEmpty
-          ? MaintenanceCategory.fromCode(categoryCode).label
-          : categoryLabel,
+      // Category vocabulary is API-driven; no local label synthesis. Fall back
+      // to the raw code; `categoryDisplay` handles empty labels.
+      categoryLabel: categoryLabel.isEmpty ? categoryCode : categoryLabel,
       description: (json['description'] ?? json['details'] ?? '').toString(),
       location: (json['location'] ?? '').toString(),
       unit: unit,
