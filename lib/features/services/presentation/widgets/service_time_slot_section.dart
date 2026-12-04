@@ -9,20 +9,18 @@ import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/condo_service.dart';
 import '../../domain/services/service_scheduling.dart';
 
-/// Morning / Afternoon / Evening icons for the period tabs.
+/// Morning / Afternoon icons for the period tabs.
 IconData serviceTimePeriodIcon(ServiceTimePeriod period) => switch (period) {
   ServiceTimePeriod.morning => Icons.wb_sunny_outlined,
   ServiceTimePeriod.afternoon => Icons.wb_cloudy_outlined,
-  ServiceTimePeriod.evening => Icons.nightlight_outlined,
 };
 
 /// Time slot picker shown below the calendar.
 ///
-/// Three period tabs (with per-period available counts) filter a responsive
+/// Two period tabs (with per-period available counts) filter a responsive
 /// 3-column grid of rounded pill slots. Available slots are white with a
 /// subtle border; the selected slot is brand-filled; booked/unavailable slots
-/// are muted, struck-through and not selectable. "Hide booked times" only
-/// filters display. Purely presentational.
+/// are muted, struck-through and not selectable. Purely presentational.
 class ServiceTimeSlotSection extends StatelessWidget {
   const ServiceTimeSlotSection({
     required this.isLoading,
@@ -30,10 +28,8 @@ class ServiceTimeSlotSection extends StatelessWidget {
     required this.selectedDateLabel,
     required this.allSlots,
     required this.period,
-    required this.hideBooked,
     required this.selectedSlotId,
     required this.onPeriodChanged,
-    required this.onHideBookedChanged,
     required this.onSlotSelected,
     required this.onRetry,
     super.key,
@@ -49,10 +45,8 @@ class ServiceTimeSlotSection extends StatelessWidget {
   final List<ServiceTimeSlot> allSlots;
 
   final ServiceTimePeriod period;
-  final bool hideBooked;
   final int? selectedSlotId;
   final ValueChanged<ServiceTimePeriod> onPeriodChanged;
-  final ValueChanged<bool> onHideBookedChanged;
   final ValueChanged<ServiceTimeSlot> onSlotSelected;
   final VoidCallback onRetry;
 
@@ -64,11 +58,7 @@ class ServiceTimeSlotSection extends StatelessWidget {
     // disabled view for a date on which no slot is available.
     final hasAvailableSlot = allSlots.any((slot) => slot.isAvailable);
     final visible = hasAvailableSlot
-        ? ServiceScheduling.slotsForPeriod(
-            allSlots,
-            period,
-            hideBooked: hideBooked,
-          )
+        ? ServiceScheduling.slotsForPeriod(allSlots, period)
         : ServiceScheduling.sortedSlots(allSlots);
 
     return AppCard(
@@ -141,13 +131,9 @@ class ServiceTimeSlotSection extends StatelessWidget {
               icon: Icons.event_busy_rounded,
               title: allSlots.isEmpty
                   ? 'No available time slots'
-                  : hideBooked
-                  ? 'No open times shown'
                   : 'No times in this period',
               message: allSlots.isEmpty
                   ? 'No available time slots in the next 120 days. You can choose any today-or-future date, but no slot can be confirmed.'
-                  : hideBooked && allSlots.isNotEmpty
-                  ? 'Turn off "Hide booked times" to see booked slots.'
                   : 'There are no slots in this period for the selected date.',
             )
           else
@@ -157,8 +143,6 @@ class ServiceTimeSlotSection extends StatelessWidget {
               onSlotSelected: onSlotSelected,
             ),
           10.h.heightBox(),
-          // Hide booked times.
-          _HideBookedToggle(value: hideBooked, onChanged: onHideBookedChanged),
         ],
       ),
     );
@@ -414,44 +398,7 @@ class _SlotButton extends StatelessWidget {
   }
 }
 
-class _HideBookedToggle extends StatelessWidget {
-  const _HideBookedToggle({required this.value, required this.onChanged});
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return InkWell(
-      onTap: () => onChanged(!value),
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: Checkbox(
-                value: value,
-                onChanged: (v) => onChanged(v ?? false),
-                activeColor: tokens.brand,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
-              ),
-            ),
-            8.w.widthBox(),
-            Text(
-              'Hide booked times',
-              style: TextStyle(color: tokens.mutedStrong, fontSize: 12.5.sp),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+// Unavailable slots remain visible and disabled.
 
 class _SlotMessage extends StatelessWidget {
   const _SlotMessage({

@@ -60,7 +60,7 @@ void main() {
   final today = DateTime.utc(2026, 12, 1);
 
   group('ServiceTimePeriod grouping (actual slot time, not index)', () {
-    test('morning < 12:00, afternoon 12:00-16:59, evening >= 17:00', () {
+    test('morning < 12:00, afternoon >= 12:00', () {
       expect(
         ServiceScheduling.periodForSlot(slot(start: '08:00')),
         ServiceTimePeriod.morning,
@@ -83,17 +83,17 @@ void main() {
       );
       expect(
         ServiceScheduling.periodForSlot(slot(start: '17:00')),
-        ServiceTimePeriod.evening,
+        ServiceTimePeriod.afternoon,
       );
       expect(
         ServiceScheduling.periodForSlot(slot(start: '19:30')),
-        ServiceTimePeriod.evening,
+        ServiceTimePeriod.afternoon,
       );
     });
 
     test('grouping reads actual slot time, not list order', () {
       final slots = <ServiceTimeSlot>[
-        slot(id: 1, start: '18:00'), // evening first in list
+        slot(id: 1, start: '18:00'), // later afternoon first in list
         slot(id: 2, start: '08:00'), // morning second
         slot(id: 3, start: '13:00'), // afternoon third
       ];
@@ -109,14 +109,7 @@ void main() {
           slots,
           ServiceTimePeriod.afternoon,
         ).map((s) => s.id),
-        <int>[3],
-      );
-      expect(
-        ServiceScheduling.slotsForPeriod(
-          slots,
-          ServiceTimePeriod.evening,
-        ).map((s) => s.id),
-        <int>[1],
+        <int>[3, 1],
       );
       // results are sorted by time
       expect(
@@ -148,27 +141,18 @@ void main() {
           slots,
           ServiceTimePeriod.afternoon,
         ),
-        1,
-      );
-      expect(
-        ServiceScheduling.availableCountForPeriod(
-          slots,
-          ServiceTimePeriod.evening,
-        ),
-        1,
+        2,
       );
       expect(ServiceScheduling.availableSlotCount(slots), 3);
     });
 
-    test('three ordered periods', () {
+    test('two ordered periods', () {
       expect(ServiceTimePeriod.ordered, <ServiceTimePeriod>[
         ServiceTimePeriod.morning,
         ServiceTimePeriod.afternoon,
-        ServiceTimePeriod.evening,
       ]);
       expect(ServiceTimePeriod.morning.label, 'Morning');
       expect(ServiceTimePeriod.afternoon.label, 'Afternoon');
-      expect(ServiceTimePeriod.evening.label, 'Evening');
     });
   });
 
@@ -188,7 +172,7 @@ void main() {
       expect(ServiceScheduling.slotIsBooked(slot(status: 'booked')), isTrue);
     });
 
-    test('booked slots are retained unless hideBooked filters display', () {
+    test('booked slots are retained for disabled display', () {
       final slots = <ServiceTimeSlot>[
         slot(id: 1, start: '09:00'),
         slot(id: 2, start: '10:00', status: 'booked'),
@@ -200,14 +184,6 @@ void main() {
         ).length,
         2,
       );
-      final hidden = ServiceScheduling.slotsForPeriod(
-        slots,
-        ServiceTimePeriod.morning,
-        hideBooked: true,
-      );
-      expect(hidden.length, 1);
-      expect(hidden.single.id, 1);
-      // underlying list untouched
       expect(slots.length, 2);
       expect(slots.any((s) => !s.isAvailable), isTrue);
     });

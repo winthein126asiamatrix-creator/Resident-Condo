@@ -231,9 +231,10 @@ class _DayCell extends StatelessWidget {
     final inMonth = day.inCurrentMonth;
     final selectable = day.isSelectable;
     final selected = day.isSelected;
+    final fullyUnavailable = inMonth && selectable && !day.hasAvailableSlots;
 
-    // Disabled / muted styling for past, out-of-month, unavailable and
-    // closed-Sunday cells. Availability dot only for real open slots.
+    // Disabled styling is only for past/out-of-month cells. A fully unavailable
+    // non-past day gets danger color but remains selectable.
     final Color textColor;
     if (!inMonth) {
       textColor = tokens.faint.withValues(alpha: 0.4);
@@ -241,6 +242,8 @@ class _DayCell extends StatelessWidget {
       textColor = tokens.onBrand;
     } else if (!selectable) {
       textColor = tokens.faint;
+    } else if (fullyUnavailable) {
+      textColor = AppPalette.danger;
     } else {
       textColor = tokens.ink;
     }
@@ -251,7 +254,7 @@ class _DayCell extends StatelessWidget {
       enabled: selectable,
       label:
           '${day.date.day} ${ServiceScheduling.formatMonthYear(day.date)}'
-          '${day.hasAvailableSlots ? ', has available times' : ''}'
+          '${day.hasAvailableSlots ? ', has available times' : ', no available times'}'
           '${!selectable ? ', unavailable' : ''}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -591,8 +594,10 @@ class _DateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final selectable = day.isSelectable; // not past / not closed / has slots
+    final selectable = day.isSelectable;
     final selected = day.isSelected;
+    // Availability is a visual hint, never a reason to disable the date.
+    final fullyUnavailable = selectable && !day.hasAvailableSlots;
 
     final weekdayColor = selected ? tokens.onBrand : tokens.muted;
     final dayColor = selected ? tokens.onBrand : tokens.ink;
@@ -608,13 +613,13 @@ class _DateCard extends StatelessWidget {
       enabled: selectable,
       label:
           '${weekdayLabel.toUpperCase()} ${day.date.day} $monthLabel'
-          '${day.hasAvailableSlots ? ', has open times' : ''}'
+          '${day.hasAvailableSlots ? ', has open times' : ', no available times'}'
           '${!selectable ? ', unavailable' : ''}',
       child: Opacity(
-        // Disabled / unavailable dates are muted + not tappable.
+        // Disabled is for past dates only; fully unavailable dates stay tappable.
         opacity: selectable ? 1.0 : 0.6,
         child: Material(
-          color: selected ? tokens.brand : tokens.surface,
+          color: selected ?!fullyUnavailable? tokens.brand :AppPalette.danger : tokens.surface,
           borderRadius: radius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -626,7 +631,7 @@ class _DateCard extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: radius,
                 border: Border.all(
-                  color: selected ? tokens.brand : tokens.border,
+                  color: selected ?!fullyUnavailable? tokens.brand :AppPalette.danger : tokens.border,
                   width: selected ? 1.5 : 1,
                 ),
               ),
@@ -672,6 +677,8 @@ class _DateCard extends StatelessWidget {
                         shape: BoxShape.circle,
                         color: (day.hasAvailableSlots && !selected)
                             ? _openGreen
+                            : fullyUnavailable
+                            ? AppPalette.danger
                             : Colors.transparent,
                       ),
                     ),

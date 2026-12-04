@@ -6,35 +6,29 @@ import '../../../../core/utils/app_times.dart';
 import '../../../../core/utils/app_timezone.dart';
 import '../entities/condo_service.dart';
 
-/// The three booking periods a time slot can fall into, derived from the
-/// slot's actual start time (never from its position in a list).
+/// The booking periods a time slot can fall into, derived from the slot's
+/// actual start time (never from its position in a list).
 enum ServiceTimePeriod {
   morning,
-  afternoon,
-  evening;
+  afternoon;
 
-  /// Ordered as shown in the UI: Morning, Afternoon, Evening.
+  /// Ordered as shown in the UI: Morning, Afternoon.
   static const List<ServiceTimePeriod> ordered = ServiceTimePeriod.values;
 
   String get label => switch (this) {
     ServiceTimePeriod.morning => 'Morning',
     ServiceTimePeriod.afternoon => 'Afternoon',
-    ServiceTimePeriod.evening => 'Evening',
   };
 
   /// Icon tint in the selected state stays with the caller; this is the glyph.
   static ServiceTimePeriod fromMinutes(int minutesOfDay) {
     if (minutesOfDay < _noonMinutes) return ServiceTimePeriod.morning;
-    if (minutesOfDay < _eveningStartMinutes) return ServiceTimePeriod.afternoon;
-    return ServiceTimePeriod.evening;
+    return ServiceTimePeriod.afternoon;
   }
 }
 
-/// Morning ends at 12:00 (noon).
+/// Morning ends at 12:00 (noon); all generated afternoon slots are 12:00-16:59.
 const int _noonMinutes = 12 * 60;
-
-/// Evening starts at 17:00 (5 PM); 12:00-16:59 is afternoon.
-const int _eveningStartMinutes = 17 * 60;
 
 /// One cell in a month grid. Pure data; rendering lives in the widget layer.
 @immutable
@@ -179,7 +173,7 @@ abstract final class ServiceScheduling {
   /// Booking hours: 08:00-17:00, 1-hour slots. Final slot ends exactly 17:00.
   static const int serviceOpenMinutes = 8 * 60;
   static const int serviceCloseMinutes = 17 * 60;
-  static const int serviceSlotMinutes = 60;
+  static const int serviceSlotMinutes = 60;  
 
   /// Number of generated slots per day (08:00-09:00 ... 16:00-17:00).
   static const int slotsPerDay =
@@ -588,16 +582,14 @@ abstract final class ServiceScheduling {
   /// Booked/unavailable slots (not pickable, shown muted with strikethrough).
   static bool slotIsBooked(ServiceTimeSlot slot) => !slot.isAvailable;
 
-  /// Slots for [period], ordered by time. Booked slots are retained so they
-  /// can be shown disabled; filtering by [hideBooked] only affects display.
+  /// Slots for [period], ordered by time. Booked/unavailable slots are retained
+  /// so they can be shown disabled.
   static List<ServiceTimeSlot> slotsForPeriod(
     Iterable<ServiceTimeSlot> slots,
-    ServiceTimePeriod period, {
-    bool hideBooked = false,
-  }) {
+    ServiceTimePeriod period,
+  ) {
     final result = sortedSlots(slots)
         .where((s) => periodForSlot(s) == period)
-        .where((s) => !(hideBooked && slotIsBooked(s)))
         .toList();
     return result;
   }

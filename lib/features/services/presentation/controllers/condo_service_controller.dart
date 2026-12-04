@@ -574,12 +574,9 @@ class CondoServiceController extends GetxController {
     ServiceScheduling.todayInTimezone('UTC'),
   ).obs;
 
-  /// Active Morning/Afternoon/Evening tab. Never loses the selected date.
+  /// Active Morning/Afternoon tab. Never loses the selected date.
   final Rx<ServiceTimePeriod> selectedTimePeriod =
       ServiceTimePeriod.morning.obs;
-
-  /// "Hide booked times" display filter; never mutates availability data.
-  final hideBookedTimes = false.obs;
 
   /// Availability refresh state (`GET /services/{id}/unavailable-periods`).
   final isAvailabilityLoading = false.obs;
@@ -688,12 +685,10 @@ class CondoServiceController extends GetxController {
   int availableCountForPeriod(ServiceTimePeriod period) =>
       ServiceScheduling.availableCountForPeriod(selectedDateSlots, period);
 
-  /// Slots shown for the active period, honoring "Hide booked times".
-  /// Display filter only; underlying availability is unchanged.
+  /// Slots shown for the active period; underlying availability is unchanged.
   List<ServiceTimeSlot> get visibleSlots => ServiceScheduling.slotsForPeriod(
     selectedDateSlots,
     selectedTimePeriod.value,
-    hideBooked: hideBookedTimes.value,
   );
 
   /// Human label for the selected visit, e.g. `Dec 1, 2026 ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· 9:00 AM ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ 11:00 AM`.
@@ -733,7 +728,6 @@ class CondoServiceController extends GetxController {
       selectedSourceDate.value = null;
       selectedSlotId.value = null;
       selectedTimePeriod.value = ServiceTimePeriod.morning;
-      hideBookedTimes.value = false;
       visibleMonth.value = ServiceScheduling.firstOfMonth(
         ServiceScheduling.todayInTimezone(
           unavailablePeriods.value?.timezone ?? service.timezone,
@@ -756,7 +750,6 @@ class CondoServiceController extends GetxController {
     selectedSourceDate.value = null;
     selectedSlotId.value = null;
     selectedTimePeriod.value = ServiceTimePeriod.morning;
-    hideBookedTimes.value = false;
     availabilityError.value = null;
     isAvailabilityLoading.value = false;
     unavailablePeriods.value = null;
@@ -800,10 +793,6 @@ class CondoServiceController extends GetxController {
 
   void setTimePeriod(ServiceTimePeriod period) {
     selectedTimePeriod.value = period; // selected date is untouched
-  }
-
-  void setHideBookedTimes(bool value) {
-    hideBookedTimes.value = value; // display filter only
   }
 
   /// Selects an available slot. Booked/unavailable slots are ignored, and the

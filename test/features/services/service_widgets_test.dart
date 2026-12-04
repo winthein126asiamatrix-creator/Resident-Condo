@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:test/core/theme/app_palette.dart';
 import 'package:test/features/services/domain/entities/condo_service.dart';
 import 'package:test/features/services/domain/services/service_scheduling.dart';
 import 'package:test/features/services/presentation/widgets/service_date_picker.dart';
@@ -175,7 +176,7 @@ void main() {
           displayEndTime: '11:00 AM',
         );
 
-    testWidgets('three period tabs + 12h slots + hide booked', (tester) async {
+    testWidgets('two period tabs + 12h slots', (tester) async {
       await tester.pumpWidget(
         wrap(
           ServiceTimeSlotSection(
@@ -189,10 +190,8 @@ void main() {
               s(4, '18:00'),
             ],
             period: ServiceTimePeriod.morning,
-            hideBooked: false,
             selectedSlotId: null,
             onPeriodChanged: (_) {},
-            onHideBookedChanged: (_) {},
             onSlotSelected: (_) {},
             onRetry: () {},
           ),
@@ -201,9 +200,9 @@ void main() {
       expect(find.text('Time slot'), findsOneWidget);
       expect(find.text('Morning'), findsOneWidget);
       expect(find.text('Afternoon'), findsOneWidget);
-      expect(find.text('Evening'), findsOneWidget);
+      expect(find.text('Evening'), findsNothing);
       expect(find.text('9:00 AM'), findsOneWidget); // 12h, start only
-      expect(find.text('Hide booked times'), findsOneWidget);
+      expect(find.text('Hide booked times'), findsNothing);
       expect(find.textContaining('available'), findsOneWidget);
     });
 
@@ -219,10 +218,8 @@ void main() {
           selectedDateLabel: 'Dec 2, 2999',
           allSlots: slots,
           period: ServiceTimePeriod.morning,
-          hideBooked: false,
           selectedSlotId: null,
           onPeriodChanged: (_) {},
-          onHideBookedChanged: (_) {},
           onSlotSelected: (_) {},
           onRetry: () {},
         ),
@@ -360,6 +357,13 @@ void main() {
             ]),
             selectedDate: null,
             visibleMonth: DateTime(2999, 12, 1),
+            unavailablePeriods: <UnavailablePeriod>[
+              UnavailablePeriod(
+                start: DateTime.utc(2999, 12, 5, 20),
+                end: DateTime.utc(2999, 12, 6, 20),
+              ),
+            ],
+            timezone: 'UTC',
             onPreviousMonth: () {},
             onNextMonth: () {},
             onDateSelected: (d) => picked = d,
@@ -367,9 +371,22 @@ void main() {
           ),
         ),
       );
-      await tester.tap(
-        find.byKey(const Key('service-horizontal-day-2999-12-06')),
+      final cardKey = const Key('service-horizontal-day-2999-12-06');
+      final inkWell = tester.widget<InkWell>(
+        find.descendant(
+          of: find.byKey(cardKey),
+          matching: find.byType(InkWell),
+        ),
       );
+      expect(inkWell.onTap, isNotNull);
+      final labels = tester.widgetList<Text>(
+        find.descendant(of: find.byKey(cardKey), matching: find.byType(Text)),
+      );
+      expect(
+        labels.any((text) => text.style?.color == AppPalette.danger),
+        isTrue,
+      );
+      await tester.tap(find.byKey(cardKey));
       expect(picked, DateTime(2999, 12, 6));
       // past day not present in current month grid navigation; ensure no crash
       expect(tester.takeException(), isNull);

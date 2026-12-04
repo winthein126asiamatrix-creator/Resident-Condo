@@ -75,7 +75,11 @@ class FakeRepository implements CondoServiceRepository {
   @override
   Future<ServiceUnavailablePeriods> getUnavailablePeriods(int id) async {
     getServiceCalls++;
-    return ServiceUnavailablePeriods(serviceId: id, timezone: 'UTC', periods: const <UnavailablePeriod>[]);
+    return ServiceUnavailablePeriods(
+      serviceId: id,
+      timezone: 'UTC',
+      periods: const <UnavailablePeriod>[],
+    );
   }
 
   @override
@@ -199,7 +203,7 @@ void main() {
     expect(c.selectedDateKey.value, isNot('2999-12-09'));
   });
 
-  test('switching Morning/Afternoon/Evening keeps selected date + time', () {
+  test('switching Morning/Afternoon keeps selected date + time', () {
     final repo = FakeRepository(
       buildService(
         availableDates: <ServiceAvailableDate>[
@@ -226,16 +230,12 @@ void main() {
     expect(c.selectedSlotId.value, 1); // selection not lost
     expect(c.visibleSlots.map((s) => s.id), <int>[2]);
 
-    c.setTimePeriod(ServiceTimePeriod.evening);
-    expect(c.visibleSlots.map((s) => s.id), <int>[3]);
-    expect(c.selectedSlotId.value, 1);
-
     c.setTimePeriod(ServiceTimePeriod.morning);
     expect(c.visibleSlots.map((s) => s.id), <int>[1]);
     expect(c.selectedDateKey.value, d1);
   });
 
-  test('Hide booked times filters display only, never data or submission', () {
+  test('Booked slots remain visible but cannot be selected', () {
     final repo = FakeRepository(
       buildService(
         availableDates: <ServiceAvailableDate>[
@@ -255,8 +255,6 @@ void main() {
     c.onDateSelected(day);
 
     expect(c.visibleSlots.length, 2);
-    c.setHideBookedTimes(true);
-    expect(c.visibleSlots.map((s) => s.id), <int>[1]);
     // underlying availability unchanged
     expect(c.selectedDateSlots.length, 2);
     expect(c.selectedDateAvailableCount, 1);
@@ -445,4 +443,3 @@ void main() {
     });
   });
 }
-

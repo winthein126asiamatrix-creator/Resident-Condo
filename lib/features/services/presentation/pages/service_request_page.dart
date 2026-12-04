@@ -386,7 +386,6 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
       final visibleMonth = controller.visibleMonth.value;
       final selectedSlotId = controller.selectedSlotId.value;
       final period = controller.selectedTimePeriod.value;
-      final hideBooked = controller.hideBookedTimes.value;
 
       final selectedTimeLabel = controller.selectedSlot == null
           ? ''
@@ -467,10 +466,8 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
               selectedDateLabel: controller.timeSlotHeaderLabel,
               allSlots: controller.selectedDateSlots,
               period: period,
-              hideBooked: hideBooked,
               selectedSlotId: selectedSlotId,
               onPeriodChanged: controller.setTimePeriod,
-              onHideBookedChanged: controller.setHideBookedTimes,
               onSlotSelected: (slot) {
                 controller.selectSlot(slot);
                 setState(() => _error = '');
@@ -509,15 +506,11 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
                   ),
                   AppLabelValueRow(
                     label: 'Service fee',
-                    value: [
+                    value: 
                       AppFormatters.money(
                         service.price,
                         service.pricing.currency ?? '',
                       ),
-                      if (service.productUom?.displayName != null &&
-                          service.productUom!.displayName!.isNotEmpty)
-                        service.productUom!.displayName!,
-                    ].join(' / '),
                     emphasize: true,
                   ),
                 ],

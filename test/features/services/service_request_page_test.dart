@@ -128,7 +128,7 @@ void main() {
     expect(find.byKey(const Key('service-time-slot-section')), findsOneWidget);
     expect(find.text('Time slot'), findsOneWidget);
     expect(find.text('Morning'), findsOneWidget);
-    expect(find.text('Hide booked times'), findsOneWidget);
+    expect(find.text('Hide booked times'), findsNothing);
     // Sticky bar
     expect(find.byKey(const Key('service-selected-visit-bar')), findsOneWidget);
     expect(find.text('Selected visit'), findsOneWidget);
