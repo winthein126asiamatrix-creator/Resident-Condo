@@ -9,7 +9,7 @@ abstract interface class CondoServiceRepository {
   /// The catalogue kept on this device, or null when there is no snapshot yet.
   Future<List<CondoService>?> getCachedServices();
 
-  Future<CondoService> getService(int id);
+  Future<ServiceUnavailablePeriods> getUnavailablePeriods(int id);
 
   Future<ServiceRequestPageResult> getRequests({
     required String status,

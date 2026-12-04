@@ -13,18 +13,19 @@ import '../../domain/services/service_scheduling.dart';
 ///
 /// Purely presentational; all availability and restriction logic is resolved
 /// by [ServiceScheduling] and passed in. Real availability data drives the
-/// green "has open times" dot, disabled muted styling, Sunday-closed rules and
-/// past-date restriction; nothing is hardcoded.
+/// green "has open times" dot; only past dates are disabled. No weekend-closure
+/// rule is inferred.
 class ServiceDatePicker extends StatelessWidget {
   const ServiceDatePicker({
     required this.service,
     required this.selectedDate,
     required this.visibleMonth,
-    required this.closedOnSundays,
     required this.onPreviousMonth,
     required this.onNextMonth,
     required this.onDateSelected,
     this.today,
+    this.unavailablePeriods,
+    this.timezone,
     super.key,
   });
 
@@ -34,15 +35,19 @@ class ServiceDatePicker extends StatelessWidget {
   /// Month currently shown (any day in the month; normalized internally).
   final DateTime visibleMonth;
 
-  /// Whether the service is closed on Sundays (disables Sundays + legend).
-  final bool closedOnSundays;
-
+  /// Availability never disables a non-past date.
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
   final ValueChanged<DateTime> onDateSelected;
 
   /// Injectable "today" for testing; defaults to the real current date.
   final DateTime? today;
+
+  /// API-driven unavailable periods; null falls back to `service.availableDates`.
+  final List<UnavailablePeriod>? unavailablePeriods;
+
+  /// Service timezone for slot generation; defaults to `service.timezone`.
+  final String? timezone;
 
   static const double _cellHeight = 44;
   static const double _dotSize = 5;
@@ -56,7 +61,8 @@ class ServiceDatePicker extends StatelessWidget {
       month,
       selectedDate: selectedDate,
       now: today,
-      closedOnSundays: closedOnSundays,
+      unavailablePeriods: unavailablePeriods,
+      timezone: timezone,
     );
 
     return AppCard(
@@ -161,11 +167,6 @@ class ServiceDatePicker extends StatelessWidget {
                 label: 'Has available times',
                 dotColor: AppPalette.success,
               ),
-              if (closedOnSundays)
-                _LegendItem(
-                  label: 'Closed on Sundays',
-                  icon: Icons.block_rounded,
-                ),
             ],
           ),
         ],
@@ -246,7 +247,7 @@ class _DayCell extends StatelessWidget {
 
     return Semantics(
       button: selectable,
-      selected: selected,
+      selected: day.isSelected,
       enabled: selectable,
       label:
           '${day.date.day} ${ServiceScheduling.formatMonthYear(day.date)}'
@@ -303,11 +304,10 @@ class _DayCell extends StatelessWidget {
 }
 
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.label, this.dotColor, this.icon});
+  const _LegendItem({required this.label, this.dotColor});
 
   final String label;
   final Color? dotColor;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -320,9 +320,7 @@ class _LegendItem extends StatelessWidget {
             width: 7,
             height: 7,
             decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
-          )
-        else if (icon != null)
-          Icon(icon, size: 13, color: tokens.muted),
+          ),
         6.w.widthBox(),
         Text(
           label,
@@ -367,16 +365,17 @@ const List<String> _monthShort = <String>[
 /// availability rules ([ServiceScheduling]) -- no new controller, no duplicate
 /// date-selection logic, no extra API calls. Switchable by commenting out one
 /// variant and uncommenting the other at the call site.
-class HorizontalDateCardPicker extends StatelessWidget {
+class HorizontalDateCardPicker extends StatefulWidget {
   const HorizontalDateCardPicker({
     required this.service,
     required this.selectedDate,
     required this.visibleMonth,
-    required this.closedOnSundays,
     required this.onPreviousMonth,
     required this.onNextMonth,
     required this.onDateSelected,
     this.today,
+    this.unavailablePeriods,
+    this.timezone,
     super.key,
   });
 
@@ -386,9 +385,7 @@ class HorizontalDateCardPicker extends StatelessWidget {
   /// Month currently shown (any day in the month; normalized internally).
   final DateTime visibleMonth;
 
-  /// Whether the service is closed on Sundays (disables Sundays).
-  final bool closedOnSundays;
-
+  /// Availability never disables a non-past date.
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
   final ValueChanged<DateTime> onDateSelected;
@@ -396,24 +393,101 @@ class HorizontalDateCardPicker extends StatelessWidget {
   /// Injectable "today" for testing; defaults to the real current date.
   final DateTime? today;
 
+  /// API-driven unavailable periods; null means not loaded, never no blockers.
+  final List<UnavailablePeriod>? unavailablePeriods;
+
+  /// Service timezone for slot generation; defaults to `service.timezone`.
+  final String? timezone;
+
+  @override
+  State<HorizontalDateCardPicker> createState() =>
+      _HorizontalDateCardPickerState();
+}
+
+class _HorizontalDateCardPickerState extends State<HorizontalDateCardPicker> {
+  final ScrollController _scrollController = ScrollController();
+  String? _scrollSignature;
+  bool _scrollScheduled = false;
+  int _scrollRequest = 0;
+
+  static const double _cardWidth = 62;
+  static const double _separatorWidth = 8;
+
+  double get _itemExtent => _cardWidth + _separatorWidth.w;
+
+  @override
+  void dispose() {
+    _scrollRequest++;
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scheduleScrollToSelected(
+    List<ServiceCalendarDay> days,
+    DateTime month,
+  ) {
+    final selectedKey = widget.selectedDate == null
+        ? null
+        : ServiceScheduling.dateKey(widget.selectedDate!);
+    if (selectedKey == null || !days.any((day) => day.key == selectedKey)) {
+      return;
+    }
+    final signature =
+        '$selectedKey|${ServiceScheduling.dateKey(month)}|'
+        '${days.length}';
+    if (signature == _scrollSignature || _scrollScheduled) return;
+
+    _scrollSignature = signature;
+    _scrollScheduled = true;
+    final request = ++_scrollRequest;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          request != _scrollRequest ||
+          !_scrollController.hasClients ||
+          !_scrollController.position.hasContentDimensions) {
+        _scrollScheduled = false;
+        return;
+      }
+      final index = days.indexWhere((day) => day.key == selectedKey);
+      if (index < 0) {
+        _scrollScheduled = false;
+        return;
+      }
+
+      final position = _scrollController.position;
+      final viewport = position.viewportDimension;
+      final maxOffset = position.maxScrollExtent < 0
+          ? 0.0
+          : position.maxScrollExtent;
+      final target = (index * _itemExtent - (viewport - _itemExtent) / 2).clamp(
+        0.0,
+        maxOffset,
+      );
+      _scrollController.jumpTo(target);
+      _scrollScheduled = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final month = ServiceScheduling.firstOfMonth(visibleMonth);
+    final month = ServiceScheduling.firstOfMonth(widget.visibleMonth);
     final days = ServiceScheduling.buildMonthCalendar(
-      service,
+      widget.service,
       month,
-      selectedDate: selectedDate,
-      now: today,
-      closedOnSundays: closedOnSundays,
+      selectedDate: widget.selectedDate,
+      now: widget.today,
+      unavailablePeriods: widget.unavailablePeriods,
+      timezone: widget.timezone,
     ).where((d) => d.inCurrentMonth).toList();
+    _scheduleScrollToSelected(days, month);
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-           Text(
+          Text(
             'Schedule',
             style: TextStyle(
               fontWeight: FontWeight.w800,
@@ -434,7 +508,7 @@ class HorizontalDateCardPicker extends StatelessWidget {
                 key: const Key('service-horizontal-prev-month'),
                 icon: Icons.chevron_left_rounded,
                 tooltip: 'Previous month',
-                onPressed: onPreviousMonth,
+                onPressed: widget.onPreviousMonth,
               ),
               Expanded(
                 child: Center(
@@ -452,7 +526,7 @@ class HorizontalDateCardPicker extends StatelessWidget {
                 key: const Key('service-horizontal-next-month'),
                 icon: Icons.chevron_right_rounded,
                 tooltip: 'Next month',
-                onPressed: onNextMonth,
+                onPressed: widget.onNextMonth,
               ),
             ],
           ),
@@ -463,19 +537,25 @@ class HorizontalDateCardPicker extends StatelessWidget {
           // fit `_DateCard`'s natural height (no per-card `height`).
           SizedBox(
             height: 76,
-            child: ListView.separated(
+            child: ListView.builder(
+              controller: _scrollController,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 2),
               itemCount: days.length,
-              separatorBuilder: (_, _) => SizedBox(width: 8.w),
+              itemExtent: _itemExtent,
               itemBuilder: (context, index) {
                 final day = days[index];
-                return _DateCard(
-                  key: Key('service-horizontal-day-${day.key}'),
-                  day: day,
-                  weekdayLabel: _weekdayShort[day.date.weekday - 1],
-                  monthLabel: _monthShort[day.date.month - 1],
-                  onTap: onDateSelected,
+                return Padding(
+                  padding: EdgeInsets.only(
+                    right: index == days.length - 1 ? 0 : _separatorWidth.w,
+                  ),
+                  child: _DateCard(
+                    key: Key('service-horizontal-day-${day.key}'),
+                    day: day,
+                    weekdayLabel: _weekdayShort[day.date.weekday - 1],
+                    monthLabel: _monthShort[day.date.month - 1],
+                    onTap: widget.onDateSelected,
+                  ),
                 );
               },
             ),

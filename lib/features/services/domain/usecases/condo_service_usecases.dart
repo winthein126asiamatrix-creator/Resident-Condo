@@ -12,7 +12,8 @@ class CondoServiceUseCases {
   Future<List<CondoService>?> getCachedServices() =>
       repository.getCachedServices();
 
-  Future<CondoService> getService(int id) => repository.getService(id);
+  Future<ServiceUnavailablePeriods> getUnavailablePeriods(int id) =>
+      repository.getUnavailablePeriods(id);
 
   Future<ServiceRequestPageResult> getRequests({
     required String status,

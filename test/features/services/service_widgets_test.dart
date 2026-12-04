@@ -116,7 +116,6 @@ void main() {
             service: service,
             selectedDate: DateTime(2999, 12, 2),
             visibleMonth: DateTime(2999, 12, 1),
-            closedOnSundays: false,
             onPreviousMonth: () {},
             onNextMonth: () {},
             onDateSelected: (_) {},
@@ -141,17 +140,13 @@ void main() {
 
     testWidgets('month navigation invokes callbacks', (tester) async {
       var prev = 0, next = 0;
-      final service = CondoService(
-        id: 1,
-        name: 'x',
-      );
+      final service = CondoService(id: 1, name: 'x');
       await tester.pumpWidget(
         wrap(
           ServiceDatePicker(
             service: service,
             selectedDate: null,
             visibleMonth: DateTime(2999, 12, 1),
-            closedOnSundays: false,
             onPreviousMonth: () => prev++,
             onNextMonth: () => next++,
             onDateSelected: (_) {},
@@ -207,7 +202,7 @@ void main() {
       expect(find.text('Morning'), findsOneWidget);
       expect(find.text('Afternoon'), findsOneWidget);
       expect(find.text('Evening'), findsOneWidget);
-      expect(find.text('9:00 AM – 11:00 AM'), findsOneWidget); // 12h
+      expect(find.text('9:00 AM'), findsOneWidget); // 12h, start only
       expect(find.text('Hide booked times'), findsOneWidget);
       expect(find.textContaining('available'), findsOneWidget);
     });
@@ -246,11 +241,8 @@ void main() {
   });
 
   group('HorizontalDateCardPicker (Variant B)', () {
-    CondoService svc(List<ServiceAvailableDate> dates) => CondoService(
-      id: 1,
-      name: 'x',
-      availableDates: dates,
-    );
+    CondoService svc(List<ServiceAvailableDate> dates) =>
+        CondoService(id: 1, name: 'x', availableDates: dates);
 
     testWidgets('horizontal cards, weekday + number + month, month nav', (
       tester,
@@ -277,7 +269,6 @@ void main() {
             ]),
             selectedDate: DateTime(2999, 12, 2),
             visibleMonth: DateTime(2999, 12, 1),
-            closedOnSundays: false,
             onPreviousMonth: () => prev++,
             onNextMonth: () => next++,
             onDateSelected: (_) {},
@@ -328,7 +319,6 @@ void main() {
             ]),
             selectedDate: null,
             visibleMonth: DateTime(2999, 12, 1),
-            closedOnSundays: false,
             onPreviousMonth: () {},
             onNextMonth: () {},
             onDateSelected: (d) => picked = d,
@@ -342,9 +332,9 @@ void main() {
       expect(picked, DateTime(2999, 12, 2));
     });
 
-    testWidgets('past + closed Sunday + unavailable disabled', (tester) async {
+    testWidgets('unavailable Sunday remains selectable', (tester) async {
       DateTime? picked;
-      // 2999-12-06 is a Sunday; no slots => unavailable.
+      // 2999-12-06 is a Sunday; no slots does not disable the date.
       await tester.pumpWidget(
         wrap(
           HorizontalDateCardPicker(
@@ -370,7 +360,6 @@ void main() {
             ]),
             selectedDate: null,
             visibleMonth: DateTime(2999, 12, 1),
-            closedOnSundays: true,
             onPreviousMonth: () {},
             onNextMonth: () {},
             onDateSelected: (d) => picked = d,
@@ -378,11 +367,10 @@ void main() {
           ),
         ),
       );
-      // Sunday (closed) not selectable
       await tester.tap(
         find.byKey(const Key('service-horizontal-day-2999-12-06')),
       );
-      expect(picked, isNull);
+      expect(picked, DateTime(2999, 12, 6));
       // past day not present in current month grid navigation; ensure no crash
       expect(tester.takeException(), isNull);
     });
@@ -425,7 +413,6 @@ void main() {
             service: svc(),
             selectedDate: DateTime(2999, 12, 2),
             visibleMonth: DateTime(2999, 12, 1),
-            closedOnSundays: false,
             onPreviousMonth: () {},
             onNextMonth: () {},
             onDateSelected: (_) {},
@@ -444,4 +431,3 @@ void main() {
     tester.view.reset();
   });
 }
-

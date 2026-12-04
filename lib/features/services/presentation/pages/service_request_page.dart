@@ -60,8 +60,22 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
   void initState() {
     super.initState();
     final args = Get.arguments;
-    if (args is int) {
-      controller.loadServiceDetail(args);
+    // Reuse the service handed over by the previous page; do NOT re-fetch
+    // `GET /services/{id}`. Only load API-driven unavailable periods.
+    CondoService? service;
+    int? serviceId;
+    if (args is CondoService) {
+      service = args;
+    } else if (args is int) {
+      serviceId = args; // back-compat
+    }
+    final target = service ?? controller.selectedService.value;
+    if (service != null) {
+      controller.selectService(service);
+    }
+    final id = target?.id ?? serviceId;
+    if (id != null) {
+      controller.loadUnavailablePeriods(id);
     }
   }
 
@@ -181,7 +195,12 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
 
       // A slot could have become unavailable while the dialog was open.
       final stillSlot = controller.selectedSlot;
-      if (stillSlot == null || !stillSlot.isAvailable) {
+      if (!controller.isAvailabilityReady ||
+          !controller.canConfirm ||
+          stillSlot == null ||
+          !stillSlot.isAvailable ||
+          controller.scheduledDateForBooking == null ||
+          controller.bookingSlotValue == null) {
         setState(() {
           _error = 'That time slot is no longer available. Pick another.';
         });
@@ -195,7 +214,11 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
             controller.scheduledDateForBooking ??
             controller.selectedDateKey.value!,
         slot: controller.bookingSlotValue ?? '',
-        slotId: controller.selectedSlotId.value,
+        // Generated 1-hour slots have no backend `slot_id`; preserve `slot_id`
+        // only when scheduling is backed by API-provided slots.
+        slotId: controller.schedulingUnavailablePeriods != null
+            ? null
+            : controller.selectedSlotId.value,
         bookingDetails: Map<String, dynamic>.from(_bookingValues),
         notes: _notesController.text.trim(),
       );
@@ -362,7 +385,6 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
       final selectedDate = controller.selectedDate.value;
       final visibleMonth = controller.visibleMonth.value;
       final selectedSlotId = controller.selectedSlotId.value;
-      final closedOnSundays = controller.closedOnSundays;
       final period = controller.selectedTimePeriod.value;
       final hideBooked = controller.hideBookedTimes.value;
 
@@ -412,7 +434,6 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
             //   service: service,
             //   selectedDate: selectedDate,
             //   visibleMonth: visibleMonth,
-            //   closedOnSundays: closedOnSundays,
             //   onPreviousMonth: controller.goToPreviousMonth,
             //   onNextMonth: controller.goToNextMonth,
             //   onDateSelected: (day) {
@@ -429,7 +450,8 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
               service: service,
               selectedDate: selectedDate,
               visibleMonth: visibleMonth,
-              closedOnSundays: closedOnSundays,
+              unavailablePeriods: controller.schedulingUnavailablePeriods,
+              timezone: controller.schedulingTimezone,
               onPreviousMonth: controller.goToPreviousMonth,
               onNextMonth: controller.goToNextMonth,
               onDateSelected: (day) {
@@ -455,6 +477,8 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
               },
               onRetry: controller.refreshAvailability,
             ),
+            8.h.heightBox(),
+            Text('Each booking is 1 hour.', style: styles.caption),
             18.h.heightBox(),
             AppSectionCard(
               title: 'Additional details',

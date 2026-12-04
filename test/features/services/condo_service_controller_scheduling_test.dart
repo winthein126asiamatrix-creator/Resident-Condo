@@ -73,9 +73,9 @@ class FakeRepository implements CondoServiceRepository {
   }
 
   @override
-  Future<CondoService> getService(int id) async {
+  Future<ServiceUnavailablePeriods> getUnavailablePeriods(int id) async {
     getServiceCalls++;
-    return service;
+    return ServiceUnavailablePeriods(serviceId: id, timezone: 'UTC', periods: const <UnavailablePeriod>[]);
   }
 
   @override

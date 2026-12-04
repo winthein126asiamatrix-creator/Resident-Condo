@@ -169,6 +169,10 @@ abstract final class ApiEndPoints {
 
   static String service(int id) => '/services/$id';
 
+  /// `GET /services/{id}/unavailable-periods` — API-driven booking availability.
+  static String serviceUnavailablePeriods(int id) =>
+      '/services/$id/unavailable-periods';
+
   static const String serviceRequests = '/service-requests';
 
   static String serviceRequestCancel(Object id) =>

@@ -15,7 +15,12 @@ class _Repo implements CondoServiceRepository {
   CondoService service;
 
   @override
-  Future<CondoService> getService(int id) async => service;
+  Future<ServiceUnavailablePeriods> getUnavailablePeriods(int id) async =>
+      ServiceUnavailablePeriods(
+        serviceId: id,
+        timezone: 'UTC',
+        periods: const <UnavailablePeriod>[],
+      );
   @override
   Future<List<CondoService>> getServices({int page = 1}) async => [service];
   @override
@@ -112,7 +117,10 @@ void main() {
     await tester.pumpAndSettle();
 
     // Calendar
-    expect(find.byKey(const Key('service-date-picker')), findsOneWidget);
+    expect(
+      find.byKey(const Key('service-date-picker-horizontal')),
+      findsOneWidget,
+    );
     expect(find.text('Date'), findsOneWidget);
     expect(find.text('Mo'), findsOneWidget);
     expect(find.text('Su'), findsOneWidget);
@@ -171,11 +179,11 @@ void main() {
     await tester.pumpAndSettle();
 
     controller.onDateSelected(ServiceScheduling.parseDateKey(_day)!);
-    controller.selectSlot(controller.selectedDateSlots.single);
+    controller.selectSlot(controller.selectedDateSlots.first);
     await tester.pumpAndSettle();
 
     expect(find.text('Pick a time'), findsNothing);
-    expect(find.textContaining('9:00 AM'), findsWidgets);
+    expect(find.textContaining('09:00 AM'), findsWidgets);
     final confirm = tester.widget<FilledButton>(
       find.byKey(const Key('confirm-service-booking')),
     );
@@ -183,4 +191,3 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
-

@@ -60,11 +60,16 @@ class ServiceTimeSlotSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     final availableCount = ServiceScheduling.availableSlotCount(allSlots);
-    final visible = ServiceScheduling.slotsForPeriod(
-      allSlots,
-      period,
-      hideBooked: hideBooked,
-    );
+    // Preserve period/display filters, but never hide the full nine-slot
+    // disabled view for a date on which no slot is available.
+    final hasAvailableSlot = allSlots.any((slot) => slot.isAvailable);
+    final visible = hasAvailableSlot
+        ? ServiceScheduling.slotsForPeriod(
+            allSlots,
+            period,
+            hideBooked: hideBooked,
+          )
+        : ServiceScheduling.sortedSlots(allSlots);
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
@@ -134,10 +139,14 @@ class ServiceTimeSlotSection extends StatelessWidget {
           else if (visible.isEmpty)
             _SlotMessage(
               icon: Icons.event_busy_rounded,
-              title: hideBooked
+              title: allSlots.isEmpty
+                  ? 'No available time slots'
+                  : hideBooked
                   ? 'No open times shown'
                   : 'No times in this period',
-              message: hideBooked && allSlots.isNotEmpty
+              message: allSlots.isEmpty
+                  ? 'No available time slots in the next 120 days. You can choose any today-or-future date, but no slot can be confirmed.'
+                  : hideBooked && allSlots.isNotEmpty
                   ? 'Turn off "Hide booked times" to see booked slots.'
                   : 'There are no slots in this period for the selected date.',
             )

@@ -2,6 +2,134 @@ import 'package:test/core/utils/app_dates.dart';
 
 import '../../../../core/utils/app_timezone.dart';
 
+/// One API-provided unavailable range `[start, end)` for a service.
+///
+/// `start`/`end` are timezone-aware ISO-8601 timestamps converted to absolute
+/// UTC `DateTime`s. `reason` is informational. Half-open: a slot ending exactly
+/// at `start`, or starting exactly at `end`, does not overlap.
+class UnavailablePeriod {
+  const UnavailablePeriod({
+    required this.start,
+    required this.end,
+    this.reason,
+  });
+
+  final DateTime start;
+  final DateTime end;
+  final String? reason;
+
+  /// Parses one timezone-aware ISO-8601 interval and normalizes it to UTC.
+  ///
+  /// Malformed or non-positive intervals fail the whole availability response;
+  /// silently dropping a blocker would make unavailable time look bookable.
+  static UnavailablePeriod fromJson(Object? json) {
+    if (json is! Map) {
+      throw const FormatException('Invalid unavailable period.');
+    }
+    final map = Map<String, dynamic>.from(json);
+    final start = _parseIso8601(map['start']);
+    final end = _parseIso8601(map['end']);
+    if (start == null || end == null) {
+      throw const FormatException('Unavailable period has invalid timestamps.');
+    }
+    if (!end.isAfter(start)) {
+      throw const FormatException(
+        'Unavailable period must have positive length.',
+      );
+    }
+    final rawReason = map['reason'];
+    final reason = rawReason?.toString().trim();
+    return UnavailablePeriod(
+      start: start,
+      end: end,
+      reason: (reason == null || reason.isEmpty) ? null : reason,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'start': start.toUtc().toIso8601String(),
+    'end': end.toUtc().toIso8601String(),
+    if (reason != null) 'reason': reason,
+  };
+
+  static DateTime? _parseIso8601(Object? value) {
+    if (value is DateTime) {
+      return value.isUtc ? value.toUtc() : null;
+    }
+    if (value is! String) return null;
+    final text = value.trim();
+    if (text.isEmpty) return null;
+    // API timestamps must carry Z or an explicit numeric offset. In particular,
+    // never interpret a no-offset timestamp in the device's local timezone.
+    if (!RegExp(r'(Z|z|[+-]\d{2}:?\d{2})$').hasMatch(text)) return null;
+    if (!RegExp(r'\d{1,2}:\d{2}').hasMatch(text)) return null;
+    final parsed = DateTime.tryParse(text);
+    if (parsed == null) return null;
+    return parsed.toUtc();
+  }
+}
+
+/// `GET /api/v1/services/{id}/unavailable-periods` response.
+class ServiceUnavailablePeriods {
+  const ServiceUnavailablePeriods({
+    required this.serviceId,
+    required this.timezone,
+    required this.periods,
+  });
+
+  final int serviceId;
+
+  /// API-provided timezone (e.g. `Asia/Yangon`); preserved. Falls back to UTC.
+  final String timezone;
+
+  final List<UnavailablePeriod> periods;
+
+  static const ServiceUnavailablePeriods empty = ServiceUnavailablePeriods(
+    serviceId: 0,
+    timezone: 'UTC',
+    periods: <UnavailablePeriod>[],
+  );
+
+  factory ServiceUnavailablePeriods.fromJson(Object? json) {
+    var map = json is Map
+        ? Map<String, dynamic>.from(json)
+        : <String, dynamic>{};
+    // Tolerate a nested envelope; DioApiService already unwraps Odoo.
+    while (map['data'] is Map && map['unavailable_periods'] == null) {
+      final nested = Map<String, dynamic>.from(map['data'] as Map);
+      map.remove('data');
+      map.addAll(nested);
+    }
+    final rawPeriods = map['unavailable_periods'];
+    if (rawPeriods is! List) {
+      throw const FormatException('Missing unavailable_periods list.');
+    }
+    final periods = rawPeriods
+        .map(UnavailablePeriod.fromJson)
+        .toList(growable: false);
+    final rawServiceId = map['service_id'];
+    final serviceId = rawServiceId is int
+        ? rawServiceId
+        : int.tryParse('$rawServiceId') ?? 0;
+    final rawTz = map['timezone'];
+    if (rawTz is! String || rawTz.trim().isEmpty) {
+      throw const FormatException('Missing service timezone.');
+    }
+    final timezone = rawTz.trim();
+    return ServiceUnavailablePeriods(
+      serviceId: serviceId,
+      timezone: timezone,
+      periods: periods,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'service_id': serviceId,
+    'timezone': timezone,
+    'unavailable_periods': periods.map((p) => p.toJson()).toList(),
+  };
+}
+
 enum ServiceRequestStatus {
   requested,
   scheduled,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../../core/utils/app_dates.dart';
 import '../../../../core/utils/app_times.dart';
@@ -42,7 +43,6 @@ class ServiceCalendarDay {
     required this.date,
     required this.inCurrentMonth,
     required this.isPast,
-    required this.isClosedSunday,
     required this.hasAvailableSlots,
     required this.isSelectable,
     required this.isSelected,
@@ -57,9 +57,6 @@ class ServiceCalendarDay {
 
   /// Strictly before today (date-only, local). Past dates can't be selected.
   final bool isPast;
-
-  /// A Sunday on a service that is closed on Sundays.
-  final bool isClosedSunday;
 
   /// At least one available booking slot exists for this date.
   final bool hasAvailableSlots;
@@ -79,9 +76,8 @@ class ServiceCalendarDay {
 
 /// Pure date/slot logic shared by the scheduling UI and its tests.
 ///
-/// No network, no GetX, no Flutter rendering. Times are kept in the device's
-/// local timezone, reusing [AppTimezone]/[AppTimes] exactly as the rest of the
-/// app converts and formats service times.
+/// No network, no GetX, no Flutter rendering. Calendar dates and slot labels
+/// use the service timezone; absolute instants are compared as UTC.
 abstract final class ServiceScheduling {
   static const List<String> weekdayLabels = <String>[
     'Mo',
@@ -93,9 +89,6 @@ abstract final class ServiceScheduling {
     'Su',
   ];
 
-  /// Dart `weekday` is Mon=1..Sun=7; Sunday is 7.
-  static const int sundayWeekday = DateTime.sunday;
-
   // --- Dates ---------------------------------------------------------------
 
   /// Local date-only value (midnight), dropping any time component.
@@ -104,6 +97,17 @@ abstract final class ServiceScheduling {
 
   /// Local date-only "today". Injectable for tests via [now].
   static DateTime today([DateTime? now]) => dateOnly(now ?? DateTime.now());
+
+  /// Calendar today in [timezone], never inferred from the device timezone.
+  ///
+  /// A supplied [now] is an absolute instant and is converted to UTC before it
+  /// is rendered in the service location. The returned value is a date-only,
+  /// naive `DateTime` suitable for `yyyy-MM-dd` keys and calendar arithmetic.
+  static DateTime todayInTimezone(String timezone, [DateTime? now]) {
+    final instant = (now ?? DateTime.now()).toUtc();
+    final local = tz.TZDateTime.from(instant, _serviceLocation(timezone));
+    return DateTime(local.year, local.month, local.day);
+  }
 
   /// First day of the month containing [value], at midnight.
   static DateTime firstOfMonth(DateTime value) =>
@@ -159,11 +163,132 @@ abstract final class ServiceScheduling {
   /// Reuses [AppDates.format] ("Dec 1, 2026").
   static String formatDate(DateTime value) => AppDates.format(value);
 
-  static bool isSunday(DateTime value) => value.weekday == sundayWeekday;
-
   /// Strictly before today (date-only comparison).
   static bool isPast(DateTime value, [DateTime? now]) =>
       dateOnly(value).isBefore(today(now));
+
+  /// Service-timezone-aware variant of [isPast].
+  static bool isPastInTimezone(
+    DateTime value,
+    String timezone, [
+    DateTime? now,
+  ]) => dateOnly(value).isBefore(todayInTimezone(timezone, now));
+
+  // --- Unavailable-period driven 1-hour slots ------------------------------
+
+  /// Booking hours: 08:00-17:00, 1-hour slots. Final slot ends exactly 17:00.
+  static const int serviceOpenMinutes = 8 * 60;
+  static const int serviceCloseMinutes = 17 * 60;
+  static const int serviceSlotMinutes = 60;
+
+  /// Number of generated slots per day (08:00-09:00 ... 16:00-17:00).
+  static const int slotsPerDay =
+      (serviceCloseMinutes - serviceOpenMinutes) ~/ serviceSlotMinutes;
+
+  /// Generates the 9 fixed 1-hour slots for [date] in [timezone], disabling
+  /// slots that overlap any [unavailablePeriods] or whose start is reached/past.
+  /// Pure; uses half-open overlap.
+  static List<ServiceTimeSlot> generatedDailySlots(
+    DateTime date,
+    String timezone,
+    List<UnavailablePeriod> unavailablePeriods, {
+    DateTime? now,
+  }) {
+    final location = _serviceLocation(timezone);
+    final day = dateOnly(date);
+    final key = dateKey(day);
+    final nowAbs = (now ?? DateTime.now()).toUtc();
+    final result = <ServiceTimeSlot>[];
+    for (var i = 0; i < slotsPerDay; i++) {
+      final startMinutes = serviceOpenMinutes + i * serviceSlotMinutes;
+      final endMinutes = startMinutes + serviceSlotMinutes;
+      final startLocal = tz.TZDateTime(
+        location,
+        day.year,
+        day.month,
+        day.day,
+        startMinutes ~/ 60,
+        startMinutes % 60,
+      );
+      final endLocal = tz.TZDateTime(
+        location,
+        day.year,
+        day.month,
+        day.day,
+        endMinutes ~/ 60,
+        endMinutes % 60,
+      );
+      final startAbs = DateTime.fromMillisecondsSinceEpoch(
+        startLocal.millisecondsSinceEpoch,
+        isUtc: true,
+      );
+      final endAbs = DateTime.fromMillisecondsSinceEpoch(
+        endLocal.millisecondsSinceEpoch,
+        isUtc: true,
+      );
+      final past = !startAbs.isAfter(nowAbs); // slot already started/past
+      final unavailable = slotOverlapsUnavailable(
+        startAbs,
+        endAbs,
+        unavailablePeriods,
+      );
+      final startLabel = _hhmm(startMinutes);
+      final endLabel = _hhmm(endMinutes);
+      result.add(
+        ServiceTimeSlot(
+          id: i,
+          startTime: startLabel,
+          endTime: endLabel,
+          status: (past || unavailable) ? 'unavailable' : 'available',
+          sourceDate: key,
+          sourceStartTime: startLabel,
+          sourceEndTime: endLabel,
+          displayStartTime: startLabel,
+          displayEndTime: endLabel,
+          timezone: timezone,
+        ),
+      );
+    }
+    return result;
+  }
+
+  /// Half-open `[start, end)` overlap: `slotStart < unavailableEnd && slotEnd > unavailableStart`.
+  static bool slotOverlapsUnavailable(
+    DateTime slotStart,
+    DateTime slotEnd,
+    List<UnavailablePeriod> unavailablePeriods,
+  ) {
+    for (final period in unavailablePeriods) {
+      if (slotStart.isBefore(period.end) && slotEnd.isAfter(period.start)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Resolves a service timezone without silently substituting UTC or device time.
+  static tz.Location _serviceLocation(String timezone) {
+    AppTimezone.ensureInitialized();
+    final normalized = timezone.trim();
+    if (normalized.isEmpty) {
+      throw const FormatException('Service timezone must not be empty.');
+    }
+    if (normalized.toLowerCase() == 'utc' ||
+        normalized.toLowerCase() == 'gmt') {
+      return tz.UTC;
+    }
+    try {
+      return tz.getLocation(normalized);
+    } catch (_) {
+      throw FormatException('Unknown service timezone: $normalized');
+    }
+  }
+
+  static String _hhmm(int minutesOfDay) {
+    final h = (minutesOfDay ~/ 60).toString().padLeft(2, '0');
+    final m = (minutesOfDay % 60).toString().padLeft(2, '0');
+    return '$h:$m';
+  }
 
   // --- Availability --------------------------------------------------------
 
@@ -176,20 +301,46 @@ abstract final class ServiceScheduling {
   }
 
   /// Full slot list for a date (available + booked), in stable time order.
+  ///
+  /// When [unavailablePeriods] is non-null, slots are generated dynamically
+  /// (9x1h 08:00-17:00 in [timezone]) and disabled on half-open overlap.
+  /// Null is not-ready; catalogue `availableDates` is not consulted.
   static List<ServiceTimeSlot> slotsForDate(
     CondoService service,
-    DateTime date,
-  ) {
-    final slots =
-        availabilityForDate(service, date)?.slots ?? const <ServiceTimeSlot>[];
-    return sortedSlots(slots);
+    DateTime date, {
+    List<UnavailablePeriod>? unavailablePeriods,
+    String? timezone,
+    DateTime? now,
+  }) {
+    // Unavailable periods are the only booking-availability source. Null means
+    // not loaded; it must never be interpreted as an empty/no-blockers list.
+    if (unavailablePeriods == null) return const <ServiceTimeSlot>[];
+    return sortedSlots(
+      generatedDailySlots(
+        date,
+        timezone ?? service.timezone,
+        unavailablePeriods,
+        now: now,
+      ),
+    );
   }
 
   /// True when the date has at least one available (not booked) slot.
-  static bool hasAvailableSlots(CondoService service, DateTime date) {
-    final availability = availabilityForDate(service, date);
-    if (availability == null) return false;
-    return availability.slots.any((s) => s.isAvailable);
+  static bool hasAvailableSlots(
+    CondoService service,
+    DateTime date, {
+    List<UnavailablePeriod>? unavailablePeriods,
+    String? timezone,
+    DateTime? now,
+  }) {
+    if (unavailablePeriods == null) return false;
+    return slotsForDate(
+      service,
+      date,
+      unavailablePeriods: unavailablePeriods,
+      timezone: timezone,
+      now: now,
+    ).any((s) => s.isAvailable);
   }
 
   /// Sorts slots by local start time, stable for equal times.
@@ -210,59 +361,49 @@ abstract final class ServiceScheduling {
   /// Whether a slot can be picked: it is available (not booked/unavailable).
   static bool slotIsSelectable(ServiceTimeSlot slot) => slot.isAvailable;
 
-  // --- Closed on Sundays ---------------------------------------------------
-
-  /// True when the service is closed on Sundays.
-  ///
-  /// The backend contract has no explicit `closed_on_sundays` flag; it exposes
-  /// availability per date. A service is treated as closed on Sundays when it
-  /// has availability data but no Sunday in the loaded range offers any
-  /// available slot. Sundays are then disabled and the legend is shown.
-  static bool closedOnSundays(CondoService service) {
-    if (service.availableDates.isEmpty) return false;
-    var sawSunday = false;
-    for (final availableDate in service.availableDates) {
-      final date = parseDateKey(availableDate.date);
-      if (date == null || !isSunday(date)) continue;
-      sawSunday = true;
-      if (availableDate.slots.any((s) => s.isAvailable)) return false;
-    }
-    // Require evidence of Sundays in the loaded range before claiming
-    // "closed on Sundays"; a Sunday with no available slot is not selectable
-    // regardless.
-    return sawSunday;
-  }
-
   /// Whether a calendar day may be selected.
+  ///
+  /// Availability affects slots, not date selection. Only past dates and
+  /// out-of-month padding are disabled by callers.
   static bool isDateSelectable(
     CondoService service,
     DateTime date, {
     DateTime? now,
-    bool closedOnSundays = false,
+    List<UnavailablePeriod>? unavailablePeriods,
+    String? timezone,
   }) {
     final day = dateOnly(date);
-    if (isPast(day, now)) return false;
-    if (closedOnSundays && isSunday(day)) return false;
-    return hasAvailableSlots(service, day);
+    final zone = timezone ?? service.timezone;
+    return !isPastInTimezone(day, zone, now);
   }
 
-  /// First selectable calendar day at or after today, or null.
+  /// First date with at least one available future slot at/after today.
+  ///
+  /// This is deliberately separate from [isDateSelectable]: manual selection
+  /// allows today/future dates with no available slots after initialization.
   static DateTime? firstSelectableDate(
     CondoService service, {
     DateTime? now,
-    bool closedOnSundays = false,
+    List<UnavailablePeriod>? unavailablePeriods,
+    String? timezone,
+    int searchDays = 120,
   }) {
-    final dates =
-        service.availableDates
-            .map((d) => parseDateKey(d.date))
-            .whereType<DateTime>()
-            .where((d) => hasAvailableSlots(service, d))
-            .where((d) => !isPast(d, now))
-            .where((d) => !(closedOnSundays && isSunday(d)))
-            .toList()
-          ..sort((a, b) => a.compareTo(b));
-    if (dates.isEmpty) return null;
-    return dates.first;
+    if (unavailablePeriods == null) return null;
+    final zone = timezone ?? service.timezone;
+    var day = todayInTimezone(zone, now);
+    for (var i = 0; i < searchDays; i++) {
+      if (hasAvailableSlots(
+        service,
+        day,
+        unavailablePeriods: unavailablePeriods,
+        timezone: zone,
+        now: now,
+      )) {
+        return day;
+      }
+      day = day.add(const Duration(days: 1));
+    }
+    return null;
   }
 
   // --- Calendar grid -------------------------------------------------------
@@ -276,12 +417,14 @@ abstract final class ServiceScheduling {
     DateTime month, {
     DateTime? selectedDate,
     DateTime? now,
-    bool closedOnSundays = false,
+    List<UnavailablePeriod>? unavailablePeriods,
+    String? timezone,
   }) {
     final first = firstOfMonth(month);
     final dayCount = daysInMonth(first.year, first.month);
     final leading = leadingBlanks(first);
-    final todayDate = today(now);
+    final zone = timezone ?? service.timezone;
+    final todayDate = todayInTimezone(zone, now);
     final selectedKey = selectedDate == null ? null : dateKey(selectedDate);
 
     final cells = <ServiceCalendarDay>[];
@@ -290,17 +433,19 @@ abstract final class ServiceScheduling {
       final day = dateOnly(date);
       final key = dateKey(day);
       final isPastDay = day.isBefore(todayDate);
-      final isClosedSunday = closedOnSundays && isSunday(day);
-      final hasSlots = hasAvailableSlots(service, day);
-      final selectable =
-          inCurrentMonth && !isPastDay && !isClosedSunday && hasSlots;
+      final hasSlots = hasAvailableSlots(
+        service,
+        day,
+        unavailablePeriods: unavailablePeriods,
+        timezone: zone,
+        now: now,
+      );
       return ServiceCalendarDay(
         date: day,
         inCurrentMonth: inCurrentMonth,
         isPast: isPastDay,
-        isClosedSunday: isClosedSunday,
         hasAvailableSlots: hasSlots,
-        isSelectable: selectable,
+        isSelectable: inCurrentMonth && !isPastDay,
         isSelected: selectedKey != null && key == selectedKey,
         isToday: day == todayDate,
       );
@@ -377,10 +522,18 @@ abstract final class ServiceScheduling {
         ? slot.sourceDate
         : '1970-01-01';
     try {
-      final local = AppTimezone.toLocalDateTime(
-        date: sourceDate,
-        time: rawTime,
-        timeZone: slot.timezone,
+      final parsedDate = DateTime.tryParse(sourceDate) ?? DateTime(1970, 1, 1);
+      final parts = rawTime.trim().split(':');
+      final hour = int.tryParse(parts.first);
+      final minute = parts.length > 1 ? int.tryParse(parts[1]) : null;
+      if (hour == null || minute == null) return parseMinutesOfDay(rawTime);
+      final local = tz.TZDateTime(
+        _serviceLocation(slot.timezone),
+        parsedDate.year,
+        parsedDate.month,
+        parsedDate.day,
+        hour,
+        minute,
       );
       return local.hour * 60 + local.minute;
     } catch (_) {
@@ -388,12 +541,15 @@ abstract final class ServiceScheduling {
     }
   }
 
-  /// Consistent 12-hour `h:mm AM/PM` rendering of minutes-of-day.
+  /// Consistent 12-hour `HH:mm AM/PM` rendering of minutes-of-day.
   static String formatMinutes12(int minutesOfDay) {
     final normalized = minutesOfDay % (24 * 60);
     final hour = normalized ~/ 60;
     final minute = normalized % 60;
-    return AppTimes.format(TimeOfDay(hour: hour, minute: minute));
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final displayHour = hour % 12 == 0 ? 12 : hour % 12;
+    return '${displayHour.toString().padLeft(2, '0')}:'
+        '${minute.toString().padLeft(2, '0')} $period';
   }
 
   /// Local start time of a slot, 12-hour with AM/PM.
@@ -410,14 +566,8 @@ abstract final class ServiceScheduling {
     return slot.localEndTime.isNotEmpty ? slot.localEndTime : '';
   }
 
-  /// `9:00 AM – 11:00 AM`.
-  static String slotLabel(ServiceTimeSlot slot) {
-    final start = slotStartLabel(slot);
-    final end = slotEndLabel(slot);
-    if (start.isEmpty && end.isEmpty) return '';
-    if (end.isEmpty) return start;
-    return '$start – $end';
-  }
+  /// Slot labels show only the start time; duration is communicated separately.
+  static String slotLabel(ServiceTimeSlot slot) => slotStartLabel(slot);
 
   /// The value sent back in the booking payload (`scheduledSlot`), using the
   /// original API times, kept separate from the localized display label.
@@ -470,25 +620,41 @@ abstract final class ServiceScheduling {
   static bool isSlotStillAvailable(
     CondoService service,
     DateTime date,
-    int? slotId,
-  ) {
+    int? slotId, {
+    required List<UnavailablePeriod> unavailablePeriods,
+    required String timezone,
+    DateTime? now,
+  }) {
     if (slotId == null) return false;
-    final slots = slotsForDate(service, date);
-    for (final slot in slots) {
-      if (slot.id == slotId) return slot.isAvailable;
-    }
-    return false;
+    final slot = slotById(
+      service,
+      date,
+      slotId,
+      unavailablePeriods: unavailablePeriods,
+      timezone: timezone,
+      now: now,
+    );
+    return slot != null && slotIsSelectable(slot);
   }
 
-  /// Finds a slot by id among a date's slots.
+  /// Finds a slot by id among a date's currently generated slots.
   static ServiceTimeSlot? slotById(
     CondoService service,
     DateTime date,
-    int? slotId,
-  ) {
-    if (slotId == null) return null;
+    int? slotId, {
+    List<UnavailablePeriod>? unavailablePeriods,
+    String? timezone,
+    DateTime? now,
+  }) {
+    if (slotId == null || unavailablePeriods == null) return null;
     return _firstWhereOrNull(
-      slotsForDate(service, date),
+      slotsForDate(
+        service,
+        date,
+        unavailablePeriods: unavailablePeriods,
+        timezone: timezone,
+        now: now,
+      ),
       (s) => s.id == slotId,
     );
   }

@@ -195,7 +195,7 @@ class _ServiceCard extends StatelessWidget {
 
   void _openBooking() {
     controller.selectService(service);
-    Get.toNamed(AppRoutes.serviceRequest, arguments: service.id);
+    Get.toNamed(AppRoutes.serviceRequest, arguments: service);
   }
 
   @override
