@@ -41,6 +41,19 @@ const kRenderedSlots = <String>[
   '04:00 PM',
 ];
 
+/// Rendered slot text (start – end) for the default 60-minute fixture.
+const kRenderedSlotRanges = <String>[
+  '08:00 AM – 09:00 AM',
+  '09:00 AM – 10:00 AM',
+  '10:00 AM – 11:00 AM',
+  '11:00 AM – 12:00 PM',
+  '12:00 PM – 01:00 PM',
+  '01:00 PM – 02:00 PM',
+  '02:00 PM – 03:00 PM',
+  '03:00 PM – 04:00 PM',
+  '04:00 PM – 05:00 PM',
+];
+
 /// Expected blocked slot ids for the exact `rbt_4` response below.
 const kExpectedBlocked = <String, List<int>>{
   '2026-12-07': <int>[0, 1, 2, 3, 4, 5, 6, 7, 8],
@@ -108,20 +121,59 @@ final Map<String, dynamic> kRbt4Response = <String, dynamic>{
 ServiceUnavailablePeriods get kPeriods =>
     ServiceUnavailablePeriods.fromJson(kRbt4Response);
 
-CondoService serviceIn(String timezone) =>
-    CondoService(id: kServiceId, name: 'Deep clean', timezone: timezone);
+CondoService serviceWithSettings({
+  String id = kServiceId,
+  String timezone = kServiceTimezone,
+  int? durationMinutes,
+  String? startTime,
+  String? endTime,
+}) => CondoService(
+  id: id,
+  name: 'Deep clean',
+  timezone: timezone,
+  bookingTimeSettings:
+      durationMinutes == null && startTime == null && endTime == null
+      ? null
+      : ServiceBookingTimeSettings(
+          durationMinutes: durationMinutes,
+          availabilityStartTime: startTime,
+          availabilityEndTime: endTime,
+        ),
+);
+
+/// rbt_4: 60-minute bookings, 08:00-17:00 working hours.
+CondoService serviceIn(String timezone) => serviceWithSettings(
+  timezone: timezone,
+  durationMinutes: 60,
+  startTime: '08:00',
+  endTime: '17:00',
+);
+
+List<ServiceTimeSlot> slotsForService(
+  CondoService service,
+  DateTime day, {
+  List<UnavailablePeriod>? periods,
+  String? timezone,
+  DateTime? now,
+}) => ServiceScheduling.slotsForDate(
+  service,
+  day,
+  unavailablePeriods: periods ?? kPeriods.periods,
+  timezone: timezone ?? service.timezone,
+  now: now ?? kNow,
+);
 
 List<ServiceTimeSlot> slotsFor(
   DateTime day, {
   String timezone = kServiceTimezone,
   List<UnavailablePeriod>? periods,
   DateTime? now,
-}) => ServiceScheduling.slotsForDate(
+}) => slotsForService(
   serviceIn(timezone),
   day,
-  unavailablePeriods: periods ?? kPeriods.periods,
+  periods: periods,
   timezone: timezone,
-  now: now ?? kNow,
+  now: now,
 );
 
 List<int> blockedIds(List<ServiceTimeSlot> slots) => slots
@@ -357,11 +409,6 @@ void main() {
 
   group('slot availability', () {
     test('exact rbt_4 response matches every date', () {
-      expect(ServiceScheduling.slotsPerDay, 9);
-      expect(ServiceScheduling.serviceOpenMinutes, 8 * 60);
-      expect(ServiceScheduling.serviceCloseMinutes, 17 * 60);
-      expect(ServiceScheduling.serviceSlotMinutes, 60);
-
       kExpectedBlocked.forEach((date, expectedBlocked) {
         final parts = date.split('-').map(int.parse).toList();
         final slots = slotsFor(DateTime(parts[0], parts[1], parts[2]));
@@ -606,6 +653,274 @@ void main() {
     });
   });
 
+  group('booking time settings', () {
+    test('parses only duration_minutes and the working window', () {
+      final settings = ServiceBookingTimeSettings.fromJson(<String, dynamic>{
+        'duration_minutes': 120,
+        'availability_start_time': '08:00',
+        'availability_end_time': '17:00',
+        'slot_duration_minutes': 30,
+      });
+      expect(settings.durationMinutes, 120);
+      expect(settings.availabilityStartTime, '08:00');
+      expect(settings.availabilityEndTime, '17:00');
+
+      final service = CondoService.fromJson(<String, dynamic>{
+        'id': 'rbt_5',
+        'name': 'Deep clean',
+        'estimated_duration_minutes': 15,
+        'booking_time_settings': <String, dynamic>{
+          'duration_minutes': 120,
+          'availability_start_time': '08:00',
+          'availability_end_time': '17:00',
+          'slot_duration_minutes': 30,
+        },
+      });
+      // estimated_duration_minutes is still parsed for its own uses, but the
+      // booking schedule comes from booking_time_settings only.
+      expect(service.estimatedDurationMinutes, 15);
+      expect(service.bookingTimeSettings?.durationMinutes, 120);
+      expect(service.toJson()['booking_time_settings'], <String, dynamic>{
+        'duration_minutes': 120,
+        'availability_start_time': '08:00',
+        'availability_end_time': '17:00',
+      });
+
+      final missing = ServiceBookingTimeSettings.fromJson(<String, dynamic>{});
+      expect(missing.durationMinutes, isNull);
+      expect(missing.availabilityStartTime, isNull);
+      expect(missing.availabilityEndTime, isNull);
+    });
+
+    test('120-minute duration generates four slots from 08:00 to 17:00', () {
+      final slots = slotsForService(
+        serviceWithSettings(
+          durationMinutes: 120,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+        DateTime(2026, 12, 10),
+      );
+
+      expect(slots.length, 4);
+      expect(slots.map((s) => '${s.startTime}-${s.endTime}').toList(), <String>[
+        '08:00-10:00',
+        '10:00-12:00',
+        '12:00-14:00',
+        '14:00-16:00',
+      ]);
+      expect(slots.map(ServiceScheduling.slotLabel).toList(), <String>[
+        '08:00 AM',
+        '10:00 AM',
+        '12:00 PM',
+        '02:00 PM',
+      ]);
+      expect(slots.map(ServiceScheduling.slotEndLabel).toList(), <String>[
+        '10:00 AM',
+        '12:00 PM',
+        '02:00 PM',
+        '04:00 PM',
+      ]);
+      expect(slots.map((s) => s.id).toList(), <int>[0, 1, 2, 3]);
+      expect(
+        slots.every((s) => ServiceScheduling.slotEndMinutes(s)! <= 17 * 60),
+        isTrue,
+      );
+      expect(ServiceScheduling.bookingSlotValue(slots.first), '08:00 - 10:00');
+    });
+
+    test('60-minute duration generates nine slots from 08:00 to 17:00', () {
+      final slots = slotsForService(
+        serviceWithSettings(
+          durationMinutes: 60,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+        DateTime(2026, 12, 10),
+      );
+
+      expect(slots.length, 9);
+      expect(slots.first.startTime, '08:00');
+      expect(slots.first.endTime, '09:00');
+      expect(slots.last.startTime, '16:00');
+      expect(slots.last.endTime, '17:00');
+      expect(slots.map(ServiceScheduling.slotLabel).toList(), kRenderedSlots);
+    });
+
+    test('90-minute duration never finishes after 17:00', () {
+      final slots = slotsForService(
+        serviceWithSettings(
+          durationMinutes: 90,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+        DateTime(2026, 12, 10),
+      );
+
+      expect(slots.length, 6);
+      expect(slots.map((s) => '${s.startTime}-${s.endTime}').toList(), <String>[
+        '08:00-09:30',
+        '09:30-11:00',
+        '11:00-12:30',
+        '12:30-14:00',
+        '14:00-15:30',
+        '15:30-17:00',
+      ]);
+      expect(
+        slots.every((s) => ServiceScheduling.slotEndMinutes(s)! <= 17 * 60),
+        isTrue,
+      );
+    });
+
+    test('non-divisible window keeps only complete slots', () {
+      final slots = slotsForService(
+        serviceWithSettings(
+          durationMinutes: 100,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+        DateTime(2026, 12, 10),
+      );
+
+      // 08:00, 09:40, 11:20, 13:00, 14:40 start; 16:40 would end 18:20.
+      expect(slots.length, 5);
+      expect(slots.last.startTime, '14:40');
+      expect(slots.last.endTime, '16:20');
+      expect(
+        slots.every((s) => ServiceScheduling.slotEndMinutes(s)! <= 17 * 60),
+        isTrue,
+      );
+    });
+
+    test('invalid settings generate no slots instead of defaults', () {
+      List<ServiceTimeSlot> generate(CondoService service) =>
+          slotsForService(service, DateTime(2026, 12, 10), periods: const []);
+
+      expect(
+        generate(
+          serviceWithSettings(
+            durationMinutes: 600,
+            startTime: '08:00',
+            endTime: '17:00',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(
+        generate(serviceWithSettings(startTime: '08:00', endTime: '17:00')),
+        isEmpty,
+      );
+      expect(
+        generate(serviceWithSettings(durationMinutes: 60, endTime: '17:00')),
+        isEmpty,
+      );
+      expect(
+        generate(
+          serviceWithSettings(
+            durationMinutes: 60,
+            startTime: '8am',
+            endTime: '17:00',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(
+        generate(
+          serviceWithSettings(
+            durationMinutes: 60,
+            startTime: '08:00',
+            endTime: '25:00',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(
+        generate(
+          serviceWithSettings(
+            durationMinutes: 60,
+            startTime: '17:00',
+            endTime: '08:00',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(
+        generate(
+          serviceWithSettings(
+            durationMinutes: 0,
+            startTime: '08:00',
+            endTime: '17:00',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(
+        generate(
+          serviceWithSettings(
+            durationMinutes: -30,
+            startTime: '08:00',
+            endTime: '17:00',
+          ),
+        ),
+        isEmpty,
+      );
+      expect(generate(serviceWithSettings()), isEmpty);
+    });
+
+    test('unavailable periods disable 120-minute slots by overlap', () {
+      final slots = slotsForService(
+        serviceWithSettings(
+          durationMinutes: 120,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+        DateTime(2026, 12, 9),
+      );
+
+      // 01:30-04:00Z = 08:00-10:30 (slots 0 and 1), 05:30-06:30Z = 12:00-13:00
+      // (slot 2). Nothing overlaps 14:00-16:00.
+      expect(blockedIds(slots), <int>[0, 1, 2]);
+      expect(availableIds(slots), <int>[3]);
+    });
+
+    test('services with different settings generate different slots', () {
+      final four = slotsForService(
+        serviceWithSettings(
+          id: 'rbt_5',
+          durationMinutes: 120,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+        DateTime(2026, 12, 9),
+      );
+      final nine = slotsForService(
+        serviceWithSettings(
+          id: 'rbt_4',
+          durationMinutes: 60,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+        DateTime(2026, 12, 9),
+      );
+
+      expect(four.length, 4);
+      expect(nine.length, 9);
+
+      final shorterDay = slotsForService(
+        serviceWithSettings(
+          id: 'rbt_6',
+          durationMinutes: 60,
+          startTime: '09:00',
+          endTime: '15:00',
+        ),
+        DateTime(2026, 12, 9),
+      );
+      expect(shorterDay.length, 6);
+      expect(shorterDay.first.startTime, '09:00');
+      expect(shorterDay.last.endTime, '15:00');
+    });
+  });
+
   group('endpoint data flow', () {
     test(
       'remote data source requests rbt_4 and preserves service_id',
@@ -718,6 +1033,34 @@ void main() {
           ? 'pinned to the Dec 2026 API fixture'
           : false,
     );
+    test('switching services updates slots for the new settings', () async {
+      final controller = CondoServiceController(
+        CondoServiceUseCases(_Repo(kPeriods)),
+      );
+      controller.selectService(
+        serviceWithSettings(
+          id: 'rbt_5',
+          durationMinutes: 120,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+      );
+      await controller.refreshAvailability();
+      controller.selectedDate.value = DateTime(2026, 12, 9);
+      expect(controller.selectedDateSlots.length, 4);
+
+      controller.selectService(
+        serviceWithSettings(
+          id: 'rbt_4',
+          durationMinutes: 60,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+      );
+      await controller.refreshAvailability();
+      controller.selectedDate.value = DateTime(2026, 12, 9);
+      expect(controller.selectedDateSlots.length, 9);
+    });
   });
 
   group('ServiceTimeSlotSection', () {
@@ -737,12 +1080,12 @@ void main() {
         expect(find.text('Dec 9, 2026 · 5 available'), findsOneWidget);
         expect(find.text('1'), findsOneWidget); // Morning count
         expect(find.text('4'), findsOneWidget); // Afternoon count
-        _expectBlocked(tester, '08:00 AM');
-        _expectBlocked(tester, '09:00 AM');
-        _expectBlocked(tester, '10:00 AM');
-        _expectAvailable(tester, '11:00 AM');
+        _expectBlocked(tester, '08:00 AM – 09:00 AM');
+        _expectBlocked(tester, '09:00 AM – 10:00 AM');
+        _expectBlocked(tester, '10:00 AM – 11:00 AM');
+        _expectAvailable(tester, '11:00 AM – 12:00 PM');
 
-        await tester.tap(find.text('08:00 AM'));
+        await tester.tap(find.text('08:00 AM – 09:00 AM'));
         await tester.pump();
         expect(selected, isEmpty);
 
@@ -753,13 +1096,13 @@ void main() {
           date: DateTime(2026, 12, 9),
           onSlotSelected: selected.add,
         );
-        _expectBlocked(tester, '12:00 PM');
-        _expectAvailable(tester, '01:00 PM');
-        _expectAvailable(tester, '02:00 PM');
-        _expectAvailable(tester, '03:00 PM');
-        _expectAvailable(tester, '04:00 PM');
+        _expectBlocked(tester, '12:00 PM – 01:00 PM');
+        _expectAvailable(tester, '01:00 PM – 02:00 PM');
+        _expectAvailable(tester, '02:00 PM – 03:00 PM');
+        _expectAvailable(tester, '03:00 PM – 04:00 PM');
+        _expectAvailable(tester, '04:00 PM – 05:00 PM');
 
-        await tester.tap(find.text('12:00 PM'));
+        await tester.tap(find.text('12:00 PM – 01:00 PM'));
         await tester.pump();
         expect(selected, isEmpty);
       },
@@ -776,9 +1119,38 @@ void main() {
         date: DateTime(2026, 12, 11),
       );
       expect(find.text('Dec 11, 2026 · 0 available'), findsOneWidget);
-      for (final label in kRenderedSlots) {
+      for (final label in kRenderedSlotRanges) {
         _expectBlocked(tester, label);
       }
+    });
+    testWidgets('renders 120-minute slot ranges', (tester) async {
+      final slots = slotsForService(
+        serviceWithSettings(
+          durationMinutes: 120,
+          startTime: '08:00',
+          endTime: '17:00',
+        ),
+        DateTime(2026, 12, 10),
+      );
+
+      await _pumpSlotSection(
+        tester,
+        slots,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 10),
+      );
+      expect(find.text('Dec 10, 2026 · 2 available'), findsOneWidget);
+      _expectBlocked(tester, '08:00 AM – 10:00 AM');
+      _expectAvailable(tester, '10:00 AM – 12:00 PM');
+
+      await _pumpSlotSection(
+        tester,
+        slots,
+        ServiceTimePeriod.afternoon,
+        date: DateTime(2026, 12, 10),
+      );
+      _expectBlocked(tester, '12:00 PM – 02:00 PM');
+      _expectAvailable(tester, '02:00 PM – 04:00 PM');
     });
   });
 
@@ -836,6 +1208,16 @@ void main() {
             (jsonDecode(catalogue!.payloadJson)['items'] as List).single
                 as Map<String, dynamic>;
         expect(CondoService.fromJson(serviceJson).timezone, kServiceTimezone);
+        final restoredService = CondoService.fromJson(serviceJson);
+        expect(restoredService.bookingTimeSettings?.durationMinutes, 60);
+        expect(
+          restoredService.bookingTimeSettings?.availabilityStartTime,
+          '08:00',
+        );
+        expect(
+          restoredService.bookingTimeSettings?.availabilityEndTime,
+          '17:00',
+        );
       },
     );
   });

@@ -551,7 +551,8 @@ class CondoServiceController extends GetxController {
   // Reactive state lives here on the existing controller; pure calendar/slot
   // maths lives in `ServiceScheduling`. Unavailable periods are loaded once
   // through `loadUnavailablePeriods` (`GET /services/{id}/unavailable-periods`);
-  // slots are generated 1-hour 08:00-17:00 and disabled on half-open overlap.
+  // slots are generated from the service's `booking_time_settings` (working
+  // hours + duration) and disabled on half-open overlap.
   // Selecting a date recomputes slots in memory (no per-date call); refresh
   // re-uses `getUnavailablePeriods` with in-flight de-duplication. No duplicate
   // controllers, API calls, or models.

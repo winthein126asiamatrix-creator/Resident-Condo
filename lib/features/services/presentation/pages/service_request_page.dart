@@ -181,7 +181,7 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
             controller.scheduledDateForBooking ??
             controller.selectedDateKey.value!,
         slot: controller.bookingSlotValue ?? '',
-        // Generated 1-hour slots have no backend `slot_id`; preserve `slot_id`
+        // Generated slots have no backend `slot_id`; preserve `slot_id`
         // only when scheduling is backed by API-provided slots.
         slotId: controller.schedulingUnavailablePeriods != null
             ? null
@@ -343,7 +343,12 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
               onRetry: controller.refreshAvailability,
             ),
             8.h.heightBox(),
-            Text('Each booking is 1 hour.', style: styles.caption),
+            // if (service.bookingTimeSettings?.durationMinutes != null)
+            //   Text(
+            //     'Each booking is '
+            //     '${_bookingDurationLabel(service.bookingTimeSettings!.durationMinutes!)}.',
+            //     style: styles.caption,
+            //   ),
             18.h.heightBox(),
             AppSectionCard(
               title: 'Additional details',
@@ -384,10 +389,6 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
                 ],
               ),
             ),
-            if (error != null && error.isNotEmpty) ...[
-              12.h.heightBox(),
-              _InlineError(message: error),
-            ],
             8.h.heightBox(),
           ],
         ),
@@ -438,7 +439,7 @@ class _SelectedServiceCard extends StatelessWidget {
                     ),
                     4.h.heightBox(),
                     Text(
-                      '${service.categoryDisplay} · ${service.provider}',
+                    '${service.categoryDisplay} · ${_bookingDurationLabel(service.bookingTimeSettings!.durationMinutes!)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
@@ -499,4 +500,13 @@ class _InlineError extends StatelessWidget {
       ),
     );
   }
+}
+
+/// `1 hour`, `2 hours`, `90 minutes` … from the service's API duration.
+String _bookingDurationLabel(int minutes) {
+  if (minutes < 60) return '$minutes minutes';
+  final hours = minutes ~/ 60;
+  final rest = minutes % 60;
+  final hourPart = '$hours hour${hours == 1 ? '' : 's'}';
+  return rest == 0 ? hourPart : '$hourPart $rest minutes';
 }

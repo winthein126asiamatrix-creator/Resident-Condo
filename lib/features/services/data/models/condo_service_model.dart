@@ -9,6 +9,7 @@ class CondoServiceModel extends CondoService {
     required super.pricing,
     super.productUom,
     super.estimatedDurationMinutes,
+    super.bookingTimeSettings,
     super.isActive,
     // API-driven category identity preserved end-to-end (no local enum).
     super.categoryId,

@@ -340,7 +340,9 @@ class _SlotButton extends StatelessWidget {
       textColor = tokens.ink;
     }
 
-    final label = ServiceScheduling.slotLabel(slot);
+    final startLabel = ServiceScheduling.slotLabel(slot);
+    final endLabel = ServiceScheduling.slotEndLabel(slot);
+    final label = endLabel.isEmpty ? startLabel : '$startLabel – $endLabel';
 
     return Semantics(
       button: true,

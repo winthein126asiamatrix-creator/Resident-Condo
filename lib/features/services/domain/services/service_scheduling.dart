@@ -168,24 +168,54 @@ abstract final class ServiceScheduling {
     DateTime? now,
   ]) => dateOnly(value).isBefore(todayInTimezone(timezone, now));
 
-  // --- Unavailable-period driven 1-hour slots ------------------------------
+  // --- Unavailable-period driven booking slots ------------------------------
 
-  /// Booking hours: 08:00-17:00, 1-hour slots. Final slot ends exactly 17:00.
-  static const int serviceOpenMinutes = 8 * 60;
-  static const int serviceCloseMinutes = 17 * 60;
-  static const int serviceSlotMinutes = 60;  
+  /// Strict `HH:mm` (or `H:mm`) minutes-of-day, or null when invalid.
+  static int? _minutesOfHhmm(String? raw) {
+    if (raw == null) return null;
+    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(raw.trim());
+    if (match == null) return null;
+    final hour = int.parse(match.group(1)!);
+    final minute = int.parse(match.group(2)!);
+    if (hour > 23 || minute > 59) return null;
+    return hour * 60 + minute;
+  }
 
-  /// Number of generated slots per day (08:00-09:00 ... 16:00-17:00).
-  static const int slotsPerDay =
-      (serviceCloseMinutes - serviceOpenMinutes) ~/ serviceSlotMinutes;
+  /// Validated working window + slot duration for one service, or null.
+  ///
+  /// Null means "generate no slots": missing/invalid settings never fall back
+  /// to a hardcoded schedule.
+  static _BookingWindow? _resolveBookingWindow(
+    ServiceBookingTimeSettings? settings,
+  ) {
+    if (settings == null) return null;
+    final duration = settings.durationMinutes;
+    final open = _minutesOfHhmm(settings.availabilityStartTime);
+    final close = _minutesOfHhmm(settings.availabilityEndTime);
+    if (duration == null || duration <= 0 || open == null || close == null) {
+      return null;
+    }
+    if (close <= open || duration > close - open) return null;
+    return _BookingWindow(
+      openMinutes: open,
+      closeMinutes: close,
+      durationMinutes: duration,
+    );
+  }
 
-  /// Generates the 9 fixed 1-hour slots for [date] in [timezone], disabling
-  /// slots that overlap any [unavailablePeriods] or whose start is reached/past.
-  /// Pure; uses half-open overlap.
+  /// Generates booking slots for [date] in [timezone], disabling slots that
+  /// overlap any [unavailablePeriods] or whose start is reached/past.
+  ///
+  /// Slots start at [openMinutes] and advance by [durationMinutes] while the
+  /// whole slot fits before [closeMinutes] (end exclusive). Pure; uses
+  /// half-open overlap.
   static List<ServiceTimeSlot> generatedDailySlots(
     DateTime date,
     String timezone,
     List<UnavailablePeriod> unavailablePeriods, {
+    required int openMinutes,
+    required int closeMinutes,
+    required int durationMinutes,
     DateTime? now,
   }) {
     final location = _serviceLocation(timezone);
@@ -193,9 +223,13 @@ abstract final class ServiceScheduling {
     final key = dateKey(day);
     final nowAbs = (now ?? DateTime.now()).toUtc();
     final result = <ServiceTimeSlot>[];
-    for (var i = 0; i < slotsPerDay; i++) {
-      final startMinutes = serviceOpenMinutes + i * serviceSlotMinutes;
-      final endMinutes = startMinutes + serviceSlotMinutes;
+    var id = 0;
+    for (
+      var startMinutes = openMinutes;
+      startMinutes + durationMinutes <= closeMinutes;
+      startMinutes += durationMinutes
+    ) {
+      final endMinutes = startMinutes + durationMinutes;
       final startLocal = tz.TZDateTime(
         location,
         day.year,
@@ -230,7 +264,7 @@ abstract final class ServiceScheduling {
       final endLabel = _hhmm(endMinutes);
       result.add(
         ServiceTimeSlot(
-          id: i,
+          id: id,
           startTime: startLabel,
           endTime: endLabel,
           status: (past || unavailable) ? 'unavailable' : 'available',
@@ -242,6 +276,7 @@ abstract final class ServiceScheduling {
           timezone: timezone,
         ),
       );
+      id++;
     }
     return result;
   }
@@ -308,9 +343,11 @@ abstract final class ServiceScheduling {
 
   /// Full slot list for a date (available + booked), in stable time order.
   ///
-  /// When [unavailablePeriods] is non-null, slots are generated dynamically
-  /// (9x1h 08:00-17:00 in [timezone]) and disabled on half-open overlap.
-  /// Null is not-ready; catalogue `availableDates` is not consulted.
+  /// When [unavailablePeriods] is non-null, slots are generated from the
+  /// service's `booking_time_settings` (working hours + booking duration) in
+  /// [timezone] and disabled on half-open overlap. Null is not-ready; a
+  /// missing/invalid schedule generates no slots. Catalogue `availableDates`
+  /// is not consulted.
   static List<ServiceTimeSlot> slotsForDate(
     CondoService service,
     DateTime date, {
@@ -321,11 +358,16 @@ abstract final class ServiceScheduling {
     // Unavailable periods are the only booking-availability source. Null means
     // not loaded; it must never be interpreted as an empty/no-blockers list.
     if (unavailablePeriods == null) return const <ServiceTimeSlot>[];
+    final window = _resolveBookingWindow(service.bookingTimeSettings);
+    if (window == null) return const <ServiceTimeSlot>[];
     return sortedSlots(
       generatedDailySlots(
         date,
         timezone ?? service.timezone,
         unavailablePeriods,
+        openMinutes: window.openMinutes,
+        closeMinutes: window.closeMinutes,
+        durationMinutes: window.durationMinutes,
         now: now,
       ),
     );
@@ -669,4 +711,17 @@ T? _firstWhereOrNull<T>(Iterable<T> items, bool Function(T) test) {
     if (test(element)) return element;
   }
   return null;
+}
+
+/// Validated working hours + booking duration for one service.
+class _BookingWindow {
+  const _BookingWindow({
+    required this.openMinutes,
+    required this.closeMinutes,
+    required this.durationMinutes,
+  });
+
+  final int openMinutes;
+  final int closeMinutes;
+  final int durationMinutes;
 }

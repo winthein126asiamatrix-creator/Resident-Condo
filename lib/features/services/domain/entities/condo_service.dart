@@ -734,6 +734,65 @@ class ServiceAvailableDate {
   };
 }
 
+/// `booking_time_settings` from the services API.
+///
+/// Drives slot generation: [durationMinutes] is both the length of one booking
+/// slot and the spacing between slot starts, inside the working window
+/// [availabilityStartTime]..[availabilityEndTime] (`HH:mm`, end exclusive).
+/// Values are kept as sent and validated by the scheduling layer; a missing or
+/// invalid value never falls back to a hardcoded schedule.
+class ServiceBookingTimeSettings {
+  const ServiceBookingTimeSettings({
+    this.durationMinutes,
+    this.availabilityStartTime,
+    this.availabilityEndTime,
+  });
+
+  /// Booking slot length in minutes (`duration_minutes`).
+  ///
+  /// Deliberately not `slot_duration_minutes` or `estimated_duration_minutes`.
+  final int? durationMinutes;
+
+  /// Working-hour start (`availability_start_time`), `HH:mm`.
+  final String? availabilityStartTime;
+
+  /// Working-hour end (`availability_end_time`), `HH:mm`; exclusive.
+  final String? availabilityEndTime;
+
+  factory ServiceBookingTimeSettings.fromJson(Map<String, dynamic> json) {
+    final rawDuration = json['duration_minutes'];
+    final int? duration;
+    if (rawDuration is int) {
+      duration = rawDuration;
+    } else if (rawDuration is num &&
+        rawDuration == rawDuration.roundToDouble()) {
+      duration = rawDuration.toInt();
+    } else if (rawDuration is String) {
+      duration = int.tryParse(rawDuration.trim());
+    } else {
+      duration = null;
+    }
+
+    String? text(Object? value) {
+      if (value is! String) return null;
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    return ServiceBookingTimeSettings(
+      durationMinutes: duration,
+      availabilityStartTime: text(json['availability_start_time']),
+      availabilityEndTime: text(json['availability_end_time']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'duration_minutes': durationMinutes,
+    'availability_start_time': availabilityStartTime,
+    'availability_end_time': availabilityEndTime,
+  };
+}
+
 /// Bookable condo service. Service fees are billed on their own invoice line
 /// and never merged with the monthly condo fee.
 class CondoService {
@@ -745,6 +804,7 @@ class CondoService {
     this.pricing = const ServicePricing(type: ServicePricingType.fixed),
     this.productUom,
     this.estimatedDurationMinutes,
+    this.bookingTimeSettings,
     this.isActive = true,
     this.categoryId,
     this.categoryCode,
@@ -761,6 +821,7 @@ class CondoService {
   final ServicePricing pricing;
   final ProductUom? productUom;
   final int? estimatedDurationMinutes;
+  final ServiceBookingTimeSettings? bookingTimeSettings;
   final bool isActive;
   final int? categoryId;
   final String? categoryCode;
@@ -852,6 +913,12 @@ class CondoService {
 
     final bookingFieldsJson = json['booking_fields'];
     final availabilityJson = json['availability'];
+    final bookingTimeSettingsJson = json['booking_time_settings'];
+    final bookingTimeSettings = bookingTimeSettingsJson is Map
+        ? ServiceBookingTimeSettings.fromJson(
+            Map<String, dynamic>.from(bookingTimeSettingsJson),
+          )
+        : null;
     // Scheduling timezone comes only from the service's top-level `timezone`.
     // `availability.timezone` (and the unavailable-periods endpoint timezone)
     // describe API timestamps and must never override it. Missing/blank means
@@ -895,6 +962,7 @@ class CondoService {
           ? (json['estimated_duration_minutes'] as num).toInt()
           : null,
 
+      bookingTimeSettings: bookingTimeSettings,
       isActive: json['is_active'] != false,
       categoryId: categoryId,
       categoryCode: categoryCode,
@@ -922,6 +990,8 @@ class CondoService {
     'pricing': pricing.toJson(),
     'product_uom': productUom?.toJson(),
     'estimated_duration_minutes': estimatedDurationMinutes,
+    if (bookingTimeSettings != null)
+      'booking_time_settings': bookingTimeSettings!.toJson(),
     'is_active': isActive,
     'icon': icon,
     'notice_days': noticeDays,
