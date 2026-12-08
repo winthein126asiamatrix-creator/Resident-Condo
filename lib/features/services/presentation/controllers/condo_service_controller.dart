@@ -151,7 +151,7 @@ class CondoServiceController extends GetxController {
   /// previous page already provided `selectedService`. Reuses
   /// `GET /services/{id}/unavailable-periods`. Coalesces concurrent calls and
   /// discards stale responses; on error keeps already-loaded data.
-  Future<void> loadUnavailablePeriods(int serviceId) async {
+  Future<void> loadUnavailablePeriods(String serviceId) async {
     await refreshAvailability(serviceId: serviceId);
   }
 
@@ -589,14 +589,29 @@ class CondoServiceController extends GetxController {
   List<UnavailablePeriod>? get schedulingUnavailablePeriods =>
       unavailablePeriods.value?.periods;
 
-  /// Timezone for slot generation/overlap; preserves API timezone.
-  String get schedulingTimezone =>
-      unavailablePeriods.value?.timezone ??
-      selectedService.value?.timezone ??
-      'UTC';
+  /// Explicit documented fallback when no valid service timezone is configured.
+  /// `UTC` is used; the API `unavailablePeriods.timezone` and the device
+  /// timezone are NOT used as scheduling fallbacks.
+  static const String defaultSchedulingTimezone = 'UTC';
+
+  /// Single authoritative effective timezone for slot generation, overlap,
+  /// `past`, calendar, and display.
+  ///
+  /// Uses the configured `service.timezone` (e.g. `Asia/Yangon`, UTC+6:30).
+  /// The API `unavailablePeriods.timezone` does NOT override it; unavailable
+  /// timestamps are parsed as absolute instants separately. Never inferred
+  /// from device local time. A missing/blank/unknown configured timezone falls
+  /// back to [defaultSchedulingTimezone]. Unavailable-period timestamps remain
+  /// absolute UTC instants and are compared against generated slot instants in
+  /// this one timezone.
+  String get schedulingTimezone {
+    final configured = selectedService.value?.timezone.trim() ?? '';
+    if (ServiceScheduling.isSupportedTimezone(configured)) return configured;
+    return defaultSchedulingTimezone;
+  }
   final RxnString availabilityError = RxnString();
 
-  int _schedulingServiceId = -1;
+  String _schedulingServiceId = "";
   Future<void>? _availabilityRefreshInFlight;
   int _availabilityRefreshSeq = 0;
 
@@ -744,7 +759,7 @@ class CondoServiceController extends GetxController {
 
   /// Clears all scheduling state (e.g. on account reset).
   void clearScheduling() {
-    _schedulingServiceId = -1;
+    _schedulingServiceId = "";
     selectedDate.value = null;
     selectedDateKey.value = null;
     selectedSourceDate.value = null;
@@ -825,7 +840,7 @@ class CondoServiceController extends GetxController {
   /// Concurrent callers share one future. Stale responses are discarded.
   /// A failed refresh is not readiness; last-good data is retained only for
   /// display and can never be used to confirm booking.
-  Future<void> refreshAvailability({int? serviceId}) {
+  Future<void> refreshAvailability({String? serviceId}) {
     final existing = _availabilityRefreshInFlight;
     if (existing != null) return existing;
 
@@ -845,7 +860,7 @@ class CondoServiceController extends GetxController {
 
   Future<void> _refreshAvailability(
     CondoService service,
-    int resolvedServiceId,
+    String resolvedServiceId,
   ) async {
     isAvailabilityLoading.value = true;
     availabilityError.value = null;
@@ -937,7 +952,7 @@ class CondoServiceController extends GetxController {
     }
   }
 
-  CondoService? _findService(int id) {
+  CondoService? _findService(String id) {
     for (final service in services) {
       if (service.id == id) {
         return service;

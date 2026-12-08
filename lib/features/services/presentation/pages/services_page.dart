@@ -278,7 +278,7 @@ class _ServiceCard extends StatelessWidget {
               5.w.widthBox(),
               Expanded(
                 child: Text(
-                  'Needs ${service.noticeDays} day notice',
+                 service.noticeDays!=null? 'Needs ${service.noticeDays} day notice':"Now open",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: tokens.faint, fontSize: 11.sp),

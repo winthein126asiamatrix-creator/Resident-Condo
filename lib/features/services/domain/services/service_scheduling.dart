@@ -260,6 +260,27 @@ abstract final class ServiceScheduling {
     return false;
   }
 
+  /// Whether [timezone] is a known IANA location (or `UTC`/`GMT`).
+  ///
+  /// Trims input; `UTC`/`GMT` are accepted case-insensitively. Returns false
+  /// for empty/unknown names. Never consults the device timezone. Shares the
+  /// same `tz` database as [_serviceLocation]; does not silently substitute.
+  static bool isSupportedTimezone(String timezone) {
+    AppTimezone.ensureInitialized();
+    final normalized = timezone.trim();
+    if (normalized.isEmpty) return false;
+    if (normalized.toLowerCase() == 'utc' ||
+        normalized.toLowerCase() == 'gmt') {
+      return true;
+    }
+    try {
+      tz.getLocation(normalized);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Resolves a service timezone without silently substituting UTC or device time.
   static tz.Location _serviceLocation(String timezone) {
     AppTimezone.ensureInitialized();

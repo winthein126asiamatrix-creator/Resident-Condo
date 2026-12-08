@@ -27,7 +27,7 @@ class CondoServiceRemoteDataSource {
 
   /// `GET /services/{id}/unavailable-periods`. The service itself is NOT
   /// re-fetched; availability comes from here. Tolerant of empty/malformed.
-  Future<ServiceUnavailablePeriods> getUnavailablePeriods(int id) async {
+  Future<ServiceUnavailablePeriods> getUnavailablePeriods(String id) async {
     final response = await _service.get<Object?>(
       ApiEndPoints.serviceUnavailablePeriods(id),
       parse: (data) => data,

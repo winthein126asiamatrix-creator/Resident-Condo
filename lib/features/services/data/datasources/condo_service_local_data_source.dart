@@ -75,7 +75,7 @@ class CondoServiceLocalDataSource {
     if (page > 1) {
       final cached = await readServices();
       if (cached != null) {
-        final merged = <int, CondoService>{};
+        final merged = <String, CondoService>{};
         for (final service in cached) {
           merged[service.id] = service;
         }
@@ -118,7 +118,7 @@ class CondoServiceLocalDataSource {
       // Older builds could leave the same service in the payload more than
       // once; collapse them here so the screen never renders a duplicate even
       // before the next page 1 refresh rewrites the cache.
-      final unique = <int, CondoService>{};
+      final unique = <String, CondoService>{};
       for (final item in items.whereType<Map>()) {
         final service = CondoService.fromJson(Map<String, dynamic>.from(item));
         unique[service.id] = service;

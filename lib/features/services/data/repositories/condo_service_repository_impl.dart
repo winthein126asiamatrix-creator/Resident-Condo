@@ -28,7 +28,7 @@ class CondoServiceRepositoryImpl implements CondoServiceRepository {
   }
 
   @override
-  Future<ServiceUnavailablePeriods> getUnavailablePeriods(int id) {
+  Future<ServiceUnavailablePeriods> getUnavailablePeriods(String id) {
     return remoteDataSource.getUnavailablePeriods(id);
   }
 

@@ -63,10 +63,10 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
     // Reuse the service handed over by the previous page; do NOT re-fetch
     // `GET /services/{id}`. Only load API-driven unavailable periods.
     CondoService? service;
-    int? serviceId;
+    String? serviceId;
     if (args is CondoService) {
       service = args;
-    } else if (args is int) {
+    } else if (args is String) {
       serviceId = args; // back-compat
     }
     final target = service ?? controller.selectedService.value;
@@ -408,21 +408,21 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
             16.h.heightBox(),
             _SelectedServiceCard(service: service),
             22.h.heightBox(),
-            if (service.bookingFields.isNotEmpty) ...[
-              AppSectionCard(
-                title: 'Booking details',
-                subtitle: 'Provide the details required for this service.',
-                child: Column(
-                  children: [
-                    for (final field in service.bookingFields) ...[
-                      _buildBookingField(service, field),
-                      12.h.heightBox(),
-                    ],
-                  ],
-                ),
-              ),
-              18.h.heightBox(),
-            ],
+            // if (service.bookingFields.isNotEmpty) ...[
+            //   AppSectionCard(
+            //     title: 'Booking details',
+            //     subtitle: 'Provide the details required for this service.',
+            //     child: Column(
+            //       children: [
+            //         for (final field in service.bookingFields) ...[
+            //           _buildBookingField(service, field),
+            //           12.h.heightBox(),
+            //         ],
+            //       ],
+            //     ),
+            //   ),
+            //   18.h.heightBox(),
+            // ],
 
             // --- Date & Time selection -------------------------------------
             // ============================================================

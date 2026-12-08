@@ -12,7 +12,7 @@ class CondoServiceUseCases {
   Future<List<CondoService>?> getCachedServices() =>
       repository.getCachedServices();
 
-  Future<ServiceUnavailablePeriods> getUnavailablePeriods(int id) =>
+  Future<ServiceUnavailablePeriods> getUnavailablePeriods(String id) =>
       repository.getUnavailablePeriods(id);
 
   Future<ServiceRequestPageResult> getRequests({

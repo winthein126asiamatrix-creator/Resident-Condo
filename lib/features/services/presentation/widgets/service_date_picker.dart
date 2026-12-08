@@ -415,6 +415,7 @@ class _HorizontalDateCardPickerState extends State<HorizontalDateCardPicker> {
 
   static const double _cardWidth = 62;
   static const double _separatorWidth = 8;
+  static const double _listPadding = 2;
 
   double get _itemExtent => _cardWidth + _separatorWidth.w;
 
@@ -459,14 +460,29 @@ class _HorizontalDateCardPickerState extends State<HorizontalDateCardPicker> {
 
       final position = _scrollController.position;
       final viewport = position.viewportDimension;
-      final maxOffset = position.maxScrollExtent < 0
-          ? 0.0
+      final currentOffset = position.pixels;
+      final minOffset = position.minScrollExtent;
+      final maxOffset = position.maxScrollExtent < minOffset
+          ? minOffset
           : position.maxScrollExtent;
-      final target = (index * _itemExtent - (viewport - _itemExtent) / 2).clamp(
-        0.0,
-        maxOffset,
-      );
-      _scrollController.jumpTo(target);
+      final cardLeft = _listPadding + index * _itemExtent;
+      final cardRight = cardLeft + _cardWidth;
+
+      // Reveal only as much as needed; never center, reset, or move an
+      // already-visible selected card. `jumpTo` is called only when required.
+      double? targetOffset;
+      if (cardLeft < currentOffset) {
+        targetOffset = cardLeft;
+      } else if (cardRight > currentOffset + viewport) {
+        targetOffset = cardRight - viewport;
+      }
+
+      if (targetOffset != null) {
+        final target = targetOffset.clamp(minOffset, maxOffset);
+        if (target != currentOffset) {
+          _scrollController.jumpTo(target);
+        }
+      }
       _scrollScheduled = false;
     });
   }
@@ -534,16 +550,12 @@ class _HorizontalDateCardPickerState extends State<HorizontalDateCardPicker> {
             ],
           ),
           12.h.heightBox(),
-          // Horizontally scrollable date cards; auto-rebuilds when the visible
-          // month changes. A horizontal ListView applies a *tight* cross-axis
-          // constraint equal to this height to every child, so this bound must
-          // fit `_DateCard`'s natural height (no per-card `height`).
           SizedBox(
             height: 76,
             child: ListView.builder(
               controller: _scrollController,
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.symmetric(horizontal: _listPadding),
               itemCount: days.length,
               itemExtent: _itemExtent,
               itemBuilder: (context, index) {
@@ -619,7 +631,11 @@ class _DateCard extends StatelessWidget {
         // Disabled is for past dates only; fully unavailable dates stay tappable.
         opacity: selectable ? 1.0 : 0.6,
         child: Material(
-          color: selected ?!fullyUnavailable? tokens.brand :AppPalette.danger : tokens.surface,
+          color: selected
+              ? !fullyUnavailable
+                    ? tokens.brand
+                    : tokens.brandBorder.withValues(alpha: 0.2)
+              : tokens.surface,
           borderRadius: radius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -631,7 +647,11 @@ class _DateCard extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: radius,
                 border: Border.all(
-                  color: selected ?!fullyUnavailable? tokens.brand :AppPalette.danger : tokens.border,
+                  color: selected
+                      ? !fullyUnavailable
+                            ? tokens.brand
+                            : Colors.transparent
+                      : tokens.border,
                   width: selected ? 1.5 : 1,
                 ),
               ),

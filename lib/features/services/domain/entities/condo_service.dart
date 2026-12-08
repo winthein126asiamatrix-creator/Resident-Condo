@@ -796,7 +796,7 @@ class CondoService {
     this.timezone = 'UTC',
   });
 
-  final int id;
+  final String id;
   final String name;
   final String providerName;
   final String description;
@@ -839,7 +839,7 @@ class CondoService {
 
   static CondoService parse(Object? json) {
     if (json is! Map) {
-      return const CondoService(id: 0, name: '');
+      return const CondoService(id: "", name: '');
     }
     return CondoService.fromJson(Map<String, dynamic>.from(json));
   }
@@ -921,9 +921,7 @@ class CondoService {
     // }
 
     return CondoService(
-      id: json['id'] is int
-          ? json['id'] as int
-          : int.tryParse('${json['id']}') ?? 0,
+      id: json['id'],
       name: json['name']?.toString() ?? '',
       providerName: providerName,
       description: description is String ? description : '',
@@ -1037,6 +1035,9 @@ class CondoService {
     'is_active': isActive,
     'icon': icon,
     'notice_days': noticeDays,
+    // Preserve service timezone so a cached catalogue round-trip does not
+    // silently reset it to UTC; scheduling uses it for slot generation.
+    'timezone': timezone,
   };
 }
 
@@ -1105,7 +1106,7 @@ class ServiceRequest {
 
   final String id;
   final String code;
-  final int serviceId;
+  final String serviceId;
   final String serviceName;
   final String scheduledDate;
   final String scheduledSlot;
@@ -1315,9 +1316,9 @@ class ServiceRequest {
       id: asString(map['id'] ?? map['reference']) ?? fallback?.id ?? '',
       code: asString(map['code']) ?? fallback?.code ?? '',
       serviceId:
-          asInt(map['service_id'] ?? serviceJson?['id']) ??
+          asString(map['service_id'] ?? serviceJson?['id']) ??
           fallback?.serviceId ??
-          0,
+          '',
       serviceName:
           asString(map['service_name'] ?? serviceJson?['name']) ??
           fallback?.serviceName ??
