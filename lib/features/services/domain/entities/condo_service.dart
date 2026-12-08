@@ -77,15 +77,23 @@ class ServiceUnavailablePeriods {
     required this.periods,
   });
 
-  final int serviceId;
+  /// Service identifier exactly as the API returns it (e.g. `rbt_4`).
+  ///
+  /// The API contract requires it; [fromJson] rejects a missing/non-string
+  /// value instead of coercing it to `0` or an empty id.
+  final String serviceId;
 
-  /// API-provided timezone (e.g. `Asia/Yangon`); preserved. Falls back to UTC.
+  /// Timezone the API used for its timestamps (the backend returns `UTC`).
+  ///
+  /// Metadata only: never used for scheduling, date grouping, calendar
+  /// initialization, or display. Those use the service's own timezone.
   final String timezone;
 
   final List<UnavailablePeriod> periods;
 
+  /// Explicit not-loaded placeholder; never produced by [fromJson].
   static const ServiceUnavailablePeriods empty = ServiceUnavailablePeriods(
-    serviceId: 0,
+    serviceId: '',
     timezone: 'UTC',
     periods: <UnavailablePeriod>[],
   );
@@ -107,10 +115,13 @@ class ServiceUnavailablePeriods {
     final periods = rawPeriods
         .map(UnavailablePeriod.fromJson)
         .toList(growable: false);
+    // The API returns a string id such as `rbt_4`. Preserve it verbatim and
+    // fail loudly rather than losing it to an integer parse.
     final rawServiceId = map['service_id'];
-    final serviceId = rawServiceId is int
-        ? rawServiceId
-        : int.tryParse('$rawServiceId') ?? 0;
+    if (rawServiceId is! String || rawServiceId.trim().isEmpty) {
+      throw const FormatException('Missing or invalid service_id.');
+    }
+    final serviceId = rawServiceId;
     final rawTz = map['timezone'];
     if (rawTz is! String || rawTz.trim().isEmpty) {
       throw const FormatException('Missing service timezone.');
@@ -740,7 +751,7 @@ class CondoService {
     this.categoryLabel,
     this.icon,
     this.noticeDays,
-    this.timezone = 'UTC',
+    this.timezone = 'Asia/Yangon',
   });
 
   final String id;
@@ -841,9 +852,17 @@ class CondoService {
 
     final bookingFieldsJson = json['booking_fields'];
     final availabilityJson = json['availability'];
-    final timezone = availabilityJson is Map
-        ? (availabilityJson['timezone']?.toString() ?? 'UTC')
-        : (json['timezone']?.toString() ?? 'UTC');
+    // Scheduling timezone comes only from the service's top-level `timezone`.
+    // `availability.timezone` (and the unavailable-periods endpoint timezone)
+    // describe API timestamps and must never override it. Missing/blank means
+    // the documented default.
+    final rawTimezone = json['timezone'];
+    final configuredTimezone = rawTimezone == null
+        ? ''
+        : rawTimezone.toString().trim();
+    final timezone = configuredTimezone.isEmpty
+        ? 'Asia/Yangon'
+        : configuredTimezone;
     final availableDatesJson =
         json['available_dates'] ??
         (availabilityJson is Map ? availabilityJson['dates'] : null);

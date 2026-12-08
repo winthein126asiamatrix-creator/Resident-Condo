@@ -6,6 +6,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/connectivity_service.dart';
 import '../../../../core/network/refresh_registry.dart';
 import '../../../../core/utils/app_dates.dart';
+import '../../../../core/utils/super_print.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../domain/entities/condo_service.dart';
 import '../../domain/services/service_scheduling.dart';
@@ -570,8 +571,11 @@ class CondoServiceController extends GetxController {
   final Rxn<int> selectedSlotId = Rxn<int>();
 
   /// The calendar month currently shown (first-of-month).
-  final Rx<DateTime> visibleMonth = ServiceScheduling.firstOfMonth(
-    ServiceScheduling.todayInTimezone('UTC'),
+  ///
+  /// `late` so the initial value can use [schedulingTimezone] (the service
+  /// timezone) instead of hardcoding UTC or the device timezone.
+  late final Rx<DateTime> visibleMonth = ServiceScheduling.firstOfMonth(
+    ServiceScheduling.todayInTimezone(schedulingTimezone),
   ).obs;
 
   /// Active Morning/Afternoon tab. Never loses the selected date.
@@ -590,9 +594,11 @@ class CondoServiceController extends GetxController {
       unavailablePeriods.value?.periods;
 
   /// Explicit documented fallback when no valid service timezone is configured.
-  /// `UTC` is used; the API `unavailablePeriods.timezone` and the device
-  /// timezone are NOT used as scheduling fallbacks.
-  static const String defaultSchedulingTimezone = 'UTC';
+  /// The API `unavailablePeriods.timezone` and the device timezone are NOT
+  /// used as scheduling fallbacks.
+  static const String defaultSchedulingTimezone = 'Asia/Yangon';
+
+  static final Set<String> _warnedUnknownTimezones = <String>{};
 
   /// Single authoritative effective timezone for slot generation, overlap,
   /// `past`, calendar, and display.
@@ -600,13 +606,22 @@ class CondoServiceController extends GetxController {
   /// Uses the configured `service.timezone` (e.g. `Asia/Yangon`, UTC+6:30).
   /// The API `unavailablePeriods.timezone` does NOT override it; unavailable
   /// timestamps are parsed as absolute instants separately. Never inferred
-  /// from device local time. A missing/blank/unknown configured timezone falls
-  /// back to [defaultSchedulingTimezone]. Unavailable-period timestamps remain
-  /// absolute UTC instants and are compared against generated slot instants in
-  /// this one timezone.
+  /// from device local time. A missing/blank configured timezone uses
+  /// [defaultSchedulingTimezone]; an unknown non-empty one falls back to it
+  /// with a warning. Unavailable-period timestamps remain absolute UTC
+  /// instants and are compared against generated slot instants in this one
+  /// timezone.
   String get schedulingTimezone {
     final configured = selectedService.value?.timezone.trim() ?? '';
+    if (configured.isEmpty) return defaultSchedulingTimezone;
     if (ServiceScheduling.isSupportedTimezone(configured)) return configured;
+    if (_warnedUnknownTimezones.add(configured)) {
+      superPrint(
+        'Unknown service timezone "$configured"; '
+        'falling back to $defaultSchedulingTimezone.',
+        title: 'Services',
+      );
+    }
     return defaultSchedulingTimezone;
   }
   final RxnString availabilityError = RxnString();
@@ -744,9 +759,7 @@ class CondoServiceController extends GetxController {
       selectedSlotId.value = null;
       selectedTimePeriod.value = ServiceTimePeriod.morning;
       visibleMonth.value = ServiceScheduling.firstOfMonth(
-        ServiceScheduling.todayInTimezone(
-          unavailablePeriods.value?.timezone ?? service.timezone,
-        ),
+        ServiceScheduling.todayInTimezone(schedulingTimezone),
       );
     }
 
