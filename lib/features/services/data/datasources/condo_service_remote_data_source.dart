@@ -1,6 +1,7 @@
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/api_end_points.dart';
 import '../../../../core/network/dio_api_service.dart';
+import '../../../../core/utils/app_timezone.dart';
 import '../../domain/entities/condo_service.dart';
 
 class CondoServiceRemoteDataSource {
@@ -73,14 +74,24 @@ class CondoServiceRemoteDataSource {
 
   Future<ServiceRequest> createRequest(ServiceRequest request) async {
     final times = _splitSlot(request.scheduledSlot);
+    final startTime = AppTimezone.formatUtcTime(
+      date: request.scheduledDate,
+      time: times.$1,
+      timeZone: request.timezone,
+    );
+    final endTime = AppTimezone.formatUtcTime(
+      date: request.scheduledDate,
+      time: times.$2,
+      timeZone: request.timezone,
+    );
     final quantity = _quantityOf(request.bookingDetails);
     return _service.post<ServiceRequest>(
       ApiEndPoints.serviceRequests,
       data: <String, dynamic>{
         'service_id': request.serviceId,
         'date': request.scheduledDate,
-        'start_time': times.$1,
-        'end_time': times.$2,
+        'start_time': startTime,
+        'end_time': endTime,
         if (request.slotId != null) 'slot_id': request.slotId,
         'qty': ?quantity,
         if (request.notes.trim().isNotEmpty) 'note': request.notes.trim(),

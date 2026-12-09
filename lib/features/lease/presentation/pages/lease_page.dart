@@ -89,7 +89,7 @@ class LeasePage extends GetView<LeaseController> {
               32,
             ),
             children: [
-              for (final lease in controller.leases.take(1)) ...[
+              for (final lease in controller.leases.reversed.take(1)) ...[
                 _LeaseProgressCard(
                   lease: controller.displayLeaseFor(lease),
                   perspective: controller.rentPerspectiveLabel,
@@ -155,9 +155,10 @@ class LeasePage extends GetView<LeaseController> {
                 20.h.heightBox(),
                 FilledButton.icon(
                   key: Key('request-lease-renewal'),
-                  onPressed: !controller.canRequestRenewal(lease)
+                  onPressed: controller.upcomingApprovedRenewalFor(lease)!=null
                       ? null
-                      : () {
+                      :controller.blockingRenewalFor(lease)!.status == .pending?null:
+                       () {
                           vibrateNow();
                           controller.selectLease(lease);
                           Get.toNamed(AppRoutes.leaseRenewal);
@@ -169,7 +170,7 @@ class LeasePage extends GetView<LeaseController> {
                     RenewalStatus.approved => 'Renewal approved',
                     RenewalStatus.pending => 'Renewal under review',
                     _ =>
-                      controller.canRequestRenewal(lease)
+                      controller.upcomingApprovedRenewalFor(lease)==null
                           ? 'Request renewal'
                           : 'Renewal unavailable',
                   }),

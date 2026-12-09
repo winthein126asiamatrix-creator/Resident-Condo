@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:test/features/auth/data/models/auth_user.dart';
 
 import '../../../../app/routes/app_routes.dart';
 
@@ -187,7 +186,8 @@ class DashboardPage extends GetView<DashboardController> {
                       DashboardMaintenanceSection(
                         onViewAll: () {
                           vibrateNow();
-                          onSelectFeature(CondoFeature.maintenance.wire);
+                          vibrateNow();
+             Get.toNamed(AppRoutes.maintenance);
                         },
                       ),
                     // if (_enabled(CondoFeature.facilities)) ...[

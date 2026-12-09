@@ -51,6 +51,13 @@ Color serviceStatusColor(ServiceRequestStatus status, AppThemeTokens tokens) {
       return AppPalette.danger;
   }
 }
+String bookingDurationLabel(int minutes) {
+  if (minutes < 60) return '$minutes minutes';
+  final hours = minutes ~/ 60;
+  final rest = minutes % 60;
+  final hourPart = '$hours hour${hours == 1 ? '' : 's'}';
+  return rest == 0 ? hourPart : '$hourPart $rest minutes';
+}
 
 class ServiceStatusPill extends StatelessWidget {
   const ServiceStatusPill({

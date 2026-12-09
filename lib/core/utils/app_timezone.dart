@@ -26,7 +26,8 @@ abstract final class AppTimezone {
     }
   }
 
-  static DateTime toLocalDateTime({
+  /// [date] + [time] read as wall-clock time in [timeZone].
+  static tz.TZDateTime _dateTimeIn({
     required String date,
     required String time,
     required String timeZone,
@@ -35,7 +36,7 @@ abstract final class AppTimezone {
     final parts = time.trim().split(':');
     final hour = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 0 : 0;
     final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-    final source = tz.TZDateTime(
+    return tz.TZDateTime(
       locationFor(timeZone),
       parsedDate.year,
       parsedDate.month,
@@ -43,10 +44,43 @@ abstract final class AppTimezone {
       hour,
       minute,
     );
+  }
+
+  static DateTime toLocalDateTime({
+    required String date,
+    required String time,
+    required String timeZone,
+  }) {
+    final source = _dateTimeIn(date: date, time: time, timeZone: timeZone);
     return DateTime.fromMillisecondsSinceEpoch(
       source.millisecondsSinceEpoch,
       isUtc: true,
     ).toLocal();
+  }
+
+  /// The absolute instant for a service-local [date] + [time].
+  static DateTime toUtcDateTime({
+    required String date,
+    required String time,
+    required String timeZone,
+  }) {
+    return _dateTimeIn(date: date, time: time, timeZone: timeZone).toUtc();
+  }
+
+  /// `HH:mm` UTC wall-clock time for a service-local [date] + [time].
+  ///
+  /// Empty [time] stays empty rather than becoming midnight. Only the time is
+  /// returned: callers that must keep the selected local service date (even
+  /// when UTC lands on another calendar day) keep their own `date` field.
+  static String formatUtcTime({
+    required String date,
+    required String time,
+    required String timeZone,
+  }) {
+    if (time.trim().isEmpty) return '';
+    final utc = toUtcDateTime(date: date, time: time, timeZone: timeZone);
+    return '${utc.hour.toString().padLeft(2, '0')}:'
+        '${utc.minute.toString().padLeft(2, '0')}';
   }
 
   static String localDate({

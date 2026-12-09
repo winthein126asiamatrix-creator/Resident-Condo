@@ -69,7 +69,7 @@ enum RenewalStatus {
   cancelled;
 
   bool get blocksNewRequest =>
-      this == RenewalStatus.pending || this == RenewalStatus.approved;
+      this == RenewalStatus.pending;
 }
 
 extension RenewalStatusLabel on RenewalStatus {

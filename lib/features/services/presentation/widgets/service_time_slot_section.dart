@@ -357,7 +357,7 @@ class _SlotButton extends StatelessWidget {
               ? tokens.surfaceMuted
               : selected
               ? tokens.brand
-              : Colors.white,
+              :tokens.surface,
           borderRadius: BorderRadius.circular(AppRadius.pill),
           border: Border.all(
             color: selected ? tokens.brand : tokens.border,

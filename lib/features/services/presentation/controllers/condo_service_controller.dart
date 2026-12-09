@@ -327,6 +327,8 @@ class CondoServiceController extends GetxController {
           ),
           scheduledDate: date,
           scheduledSlot: slot,
+          // Service zone for the payload's one-time UTC conversion.
+          timezone: schedulingTimezone,
           status: ServiceRequestStatus.requested,
           price: service.price,
           requestedOn: 'Sep 25, 2026',

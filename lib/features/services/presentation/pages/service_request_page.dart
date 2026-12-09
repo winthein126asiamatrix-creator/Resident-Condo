@@ -1,3 +1,4 @@
+import 'package:expandable_text/expandable_text.dart';
 import 'package:test/core/utils/haptics.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
@@ -439,7 +440,7 @@ class _SelectedServiceCard extends StatelessWidget {
                     ),
                     4.h.heightBox(),
                     Text(
-                    '${service.categoryDisplay} · ${_bookingDurationLabel(service.bookingTimeSettings!.durationMinutes!)}',
+                    '${service.categoryDisplay} · ${bookingDurationLabel(service.bookingTimeSettings!.durationMinutes!)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
@@ -450,10 +451,13 @@ class _SelectedServiceCard extends StatelessWidget {
             ],
           ),
           10.h.heightBox(),
-          Text(
+          ExpandableText(
             service.description,
             maxLines: 3,
-            overflow: TextOverflow.ellipsis,
+            expandText: 'See more',
+            collapseText: 'See less',
+            animation: true,
+            linkColor: tokens.seed,
             style: TextStyle(
               color: tokens.mutedStrong,
               fontSize: 12.5.sp,
@@ -502,11 +506,4 @@ class _InlineError extends StatelessWidget {
   }
 }
 
-/// `1 hour`, `2 hours`, `90 minutes` … from the service's API duration.
-String _bookingDurationLabel(int minutes) {
-  if (minutes < 60) return '$minutes minutes';
-  final hours = minutes ~/ 60;
-  final rest = minutes % 60;
-  final hourPart = '$hours hour${hours == 1 ? '' : 's'}';
-  return rest == 0 ? hourPart : '$hourPart $rest minutes';
-}
+

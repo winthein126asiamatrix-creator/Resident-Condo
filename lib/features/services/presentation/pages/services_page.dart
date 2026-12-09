@@ -228,7 +228,7 @@ class _ServiceCard extends StatelessWidget {
                     ),
                     3.h.heightBox(),
                     Text(
-                      '${service.categoryDisplay} \u00B7 ${service.provider}',
+                      '${service.categoryDisplay} \u00B7 ${bookingDurationLabel(service.bookingTimeSettings!.durationMinutes!)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
@@ -248,11 +248,6 @@ class _ServiceCard extends StatelessWidget {
                       fontSize: 16.sp,
                     ),
                   ),
-                  // 2.h.heightBox(),
-                  // Text(
-                  //   "per ${service.productUom?.displayName ?? ""}",
-                  //   style: TextStyle(color: tokens.faint, fontSize: 10.5.sp),
-                  // ),
                 ],
               ),
             ],
