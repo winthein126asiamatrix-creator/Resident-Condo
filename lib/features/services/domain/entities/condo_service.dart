@@ -325,57 +325,6 @@ class ServicePricing {
     );
   }
 
-  static List<ServiceAvailableDate> _localAvailableDates(
-    Object? availableDatesJson,
-    String timezone,
-  ) {
-    if (availableDatesJson is! List) return const <ServiceAvailableDate>[];
-    final grouped = <String, _LocalDateBucket>{};
-    for (final entry in availableDatesJson.whereType<Map>()) {
-      final dateJson = Map<String, dynamic>.from(entry);
-      final sourceDate = dateJson['date']?.toString() ?? '';
-      final slotsJson = dateJson['slots'];
-      if (slotsJson is! List) continue;
-      for (final slotEntry in slotsJson.whereType<Map>()) {
-        final slot = ServiceTimeSlot.fromJson(
-          Map<String, dynamic>.from(slotEntry),
-          date: sourceDate,
-          timezone: timezone,
-        );
-        final localDate = sourceDate.isEmpty
-            ? (slot.startTime.isEmpty
-                  ? ''
-                  : AppTimezone.localDate(
-                      date: '1970-01-01',
-                      time: slot.startTime,
-                      timeZone: timezone,
-                    ))
-            : AppTimezone.localDate(
-                date: sourceDate,
-                time: slot.startTime,
-                timeZone: timezone,
-              );
-        final bucket = grouped.putIfAbsent(
-          localDate,
-          () => _LocalDateBucket(
-            sourceDate: sourceDate,
-            slots: <ServiceTimeSlot>[],
-          ),
-        );
-        bucket.slots.add(slot);
-      }
-    }
-    return grouped.entries
-        .map(
-          (entry) => ServiceAvailableDate(
-            date: entry.key,
-            sourceDate: entry.value.sourceDate,
-            slots: entry.value.slots,
-            timezone: timezone,
-          ),
-        )
-        .toList();
-  }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'type': type.apiValue,
@@ -785,8 +734,6 @@ class CondoService {
     this.pricing = const ServicePricing(type: ServicePricingType.fixed),
     this.productUom,
     this.estimatedDurationMinutes,
-    this.bookingFields = const <ServiceBookingField>[],
-    this.availableDates = const <ServiceAvailableDate>[],
     this.isActive = true,
     this.categoryId,
     this.categoryCode,
@@ -803,8 +750,6 @@ class CondoService {
   final ServicePricing pricing;
   final ProductUom? productUom;
   final int? estimatedDurationMinutes;
-  final List<ServiceBookingField> bookingFields;
-  final List<ServiceAvailableDate> availableDates;
   final bool isActive;
   final int? categoryId;
   final String? categoryCode;
@@ -930,17 +875,7 @@ class CondoService {
       estimatedDurationMinutes: json['estimated_duration_minutes'] is num
           ? (json['estimated_duration_minutes'] as num).toInt()
           : null,
-      bookingFields: bookingFieldsJson is List
-          ? bookingFieldsJson
-                .whereType<Map>()
-                .map(
-                  (e) => ServiceBookingField.fromJson(
-                    Map<String, dynamic>.from(e),
-                  ),
-                )
-                .toList()
-          : const <ServiceBookingField>[],
-      availableDates: _localAvailableDates(availableDatesJson, timezone),
+
       isActive: json['is_active'] != false,
       categoryId: categoryId,
       categoryCode: categoryCode,
@@ -951,69 +886,7 @@ class CondoService {
     );
   }
 
-  static List<ServiceAvailableDate> _localAvailableDates(
-    Object? availableDatesJson,
-    String timezone,
-  ) {
-    if (availableDatesJson is! List) return const <ServiceAvailableDate>[];
-    final result = <ServiceAvailableDate>[];
-    for (final entry in availableDatesJson.whereType<Map>()) {
-      final dateJson = Map<String, dynamic>.from(entry);
-      final sourceDate = dateJson['date']?.toString() ?? '';
-      final slotsJson = dateJson['slots'];
-      if (slotsJson is! List || (slotsJson as List).isEmpty) {
-        result.add(
-          ServiceAvailableDate(
-            date: sourceDate,
-            sourceDate: sourceDate,
-            slots: const <ServiceTimeSlot>[],
-            timezone: timezone,
-          ),
-        );
-        continue;
-      }
-      final grouped = <String, _LocalDateBucket>{};
-      for (final slotEntry in (slotsJson as List).whereType<Map>()) {
-        final slot = ServiceTimeSlot.fromJson(
-          Map<String, dynamic>.from(slotEntry),
-          date: sourceDate,
-          timezone: timezone,
-        );
-        final localDate = sourceDate.isEmpty
-            ? (slot.startTime.isEmpty
-                  ? ''
-                  : AppTimezone.localDate(
-                      date: '1970-01-01',
-                      time: slot.startTime,
-                      timeZone: timezone,
-                    ))
-            : AppTimezone.localDate(
-                date: sourceDate,
-                time: slot.startTime,
-                timeZone: timezone,
-              );
-        final bucket = grouped.putIfAbsent(
-          localDate,
-          () => _LocalDateBucket(
-            sourceDate: sourceDate,
-            slots: <ServiceTimeSlot>[],
-          ),
-        );
-        bucket.slots.add(slot);
-      }
-      result.addAll(
-        grouped.entries.map(
-          (entry) => ServiceAvailableDate(
-            date: entry.key,
-            sourceDate: entry.value.sourceDate,
-            slots: entry.value.slots,
-            timezone: timezone,
-          ),
-        ),
-      );
-    }
-    return result;
-  }
+  
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
@@ -1030,8 +903,6 @@ class CondoService {
     'pricing': pricing.toJson(),
     'product_uom': productUom?.toJson(),
     'estimated_duration_minutes': estimatedDurationMinutes,
-    'booking_fields': bookingFields.map((f) => f.toJson()).toList(),
-    'available_dates': availableDates.map((d) => d.toJson()).toList(),
     'is_active': isActive,
     'icon': icon,
     'notice_days': noticeDays,

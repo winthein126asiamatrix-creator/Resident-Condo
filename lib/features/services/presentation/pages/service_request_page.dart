@@ -101,44 +101,11 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
     _initializedServiceId = service.id.toString();
     _bookingValues.clear();
     _fieldErrors.clear();
-    for (final field in service.bookingFields) {
-      if (field.defaultValue != null) {
-        _bookingValues[field.key] = field.defaultValue;
-      }
-    }
   }
 
-  String? _validateField(ServiceBookingField field) {
-    final value = _bookingValues[field.key];
-    if (field.required) {
-      if (value == null) return 'Required';
-      if (value is String && value.trim().isEmpty) return 'Required';
-      if (value is List && value.isEmpty) return 'Required';
-    }
-    if (field.type == ServiceBookingFieldType.quantity && value != null) {
-      final number = value is num ? value : num.tryParse('$value');
-      if (number == null) return 'Enter a valid number';
-      if (field.min != null && number < field.min!) {
-        return 'Minimum ${field.min}';
-      }
-      if (field.max != null && number > field.max!) {
-        return 'Maximum ${field.max}';
-      }
-    }
-    return null;
-  }
 
   bool _validateAll(CondoService service) {
     var valid = true;
-    for (final field in service.bookingFields) {
-      final error = _validateField(field);
-      if (error != null) {
-        _fieldErrors[field.key] = error;
-        valid = false;
-      } else {
-        _fieldErrors.remove(field.key);
-      }
-    }
 
     // Confirm requires a valid date + an available time slot that is still
     // valid for the newly selected date. Re-read from current availability so
@@ -244,105 +211,6 @@ class _ServiceRequestPageState extends State<ServiceRequestPage> {
     }
   }
 
-  Widget _buildBookingField(CondoService service, ServiceBookingField field) {
-    final tokens = AppThemeTokens.of(context);
-    final errorText = _fieldErrors[field.key];
-    switch (field.type) {
-      case ServiceBookingFieldType.quantity:
-        return AppTextField(
-          fieldKey: Key('booking-${field.key}'),
-          label: field.label,
-          hint: field.min != null ? 'Min ${field.min}' : null,
-          keyboardType: TextInputType.number,
-          onChanged: (value) {
-            setState(() {
-              _bookingValues[field.key] = int.tryParse(value) ?? value;
-              _fieldErrors.remove(field.key);
-            });
-          },
-        );
-      case ServiceBookingFieldType.text:
-        return AppTextField(
-          fieldKey: Key('booking-${field.key}'),
-          label: field.label,
-          onChanged: (value) {
-            setState(() {
-              _bookingValues[field.key] = value;
-              _fieldErrors.remove(field.key);
-            });
-          },
-        );
-      case ServiceBookingFieldType.singleSelect:
-        return DropdownButtonFormField<String>(
-          key: Key('booking-${field.key}'),
-          decoration: InputDecoration(
-            labelText: field.label,
-
-            border: const OutlineInputBorder(),
-          ),
-          initialValue: _bookingValues[field.key] as String?,
-          items: field.options
-              .map(
-                (option) => DropdownMenuItem<String>(
-                  value: option,
-                  child: Text(option),
-                ),
-              )
-              .toList(),
-          onChanged: (value) {
-            setState(() {
-              _bookingValues[field.key] = value;
-              _fieldErrors.remove(field.key);
-            });
-          },
-        );
-      case ServiceBookingFieldType.multiSelect:
-        final selected =
-            (_bookingValues[field.key] as List?)?.cast<String>() ?? <String>[];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              field.label,
-              style: TextStyle(
-                color: tokens.mutedStrong,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            8.h.heightBox(),
-            Wrap(
-              spacing: 8,
-              children: field.options.map((option) {
-                final isSelected = selected.contains(option);
-                return FilterChip(
-                  label: Text(option),
-                  selected: isSelected,
-                  onSelected: (value) {
-                    setState(() {
-                      final next = List<String>.from(selected);
-                      if (value) {
-                        next.add(option);
-                      } else {
-                        next.remove(option);
-                      }
-                      _bookingValues[field.key] = next;
-                      _fieldErrors.remove(field.key);
-                    });
-                  },
-                );
-              }).toList(),
-            ),
-            if (errorText != null) ...[
-              4.h.heightBox(),
-              Text(
-                errorText,
-                style: TextStyle(color: AppPalette.danger, fontSize: 12.sp),
-              ),
-            ],
-          ],
-        );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {

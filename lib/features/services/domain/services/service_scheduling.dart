@@ -305,15 +305,6 @@ abstract final class ServiceScheduling {
     return '$h:$m';
   }
 
-  // --- Availability --------------------------------------------------------
-
-  static ServiceAvailableDate? availabilityForDate(
-    CondoService service,
-    DateTime date,
-  ) {
-    final key = dateKey(date);
-    return _firstWhereOrNull(service.availableDates, (d) => d.date == key);
-  }
 
   /// Full slot list for a date (available + booked), in stable time order.
   ///
