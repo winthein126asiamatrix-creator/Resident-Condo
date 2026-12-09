@@ -157,7 +157,7 @@ class LeasePage extends GetView<LeaseController> {
                   key: Key('request-lease-renewal'),
                   onPressed: controller.upcomingApprovedRenewalFor(lease)!=null
                       ? null
-                      :controller.blockingRenewalFor(lease)!.status == .pending?null:
+                      :(controller.blockingRenewalFor(lease)?.status ?? RenewalStatus.withdrawn) == .pending?null:
                        () {
                           vibrateNow();
                           controller.selectLease(lease);

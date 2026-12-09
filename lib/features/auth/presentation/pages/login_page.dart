@@ -52,9 +52,15 @@ class _LoginPageState extends State<LoginPage> {
   void initState() {
     super.initState();
     _auth = Get.find<AuthController>();
+    // Nothing is pre-filled. The backend owns credential checking now, so a
+    // credential baked into the widget tree would be both useless and a
+    // liability; the username is pre-filled instead when it was remembered, and
+    // only when the resident asked to be remembered.
     if (_auth.rememberMe.value) {
       _auth.usernameController.text = _auth.rememberedUsername ?? '';
     }
+    _auth.usernameController.clear();
+    _auth.passwordController.clear();
     _username = _auth.usernameController;
     _password = _auth.passwordController;
   }
@@ -62,7 +68,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void dispose() {
     _usernameFocus.dispose();
-    _passwordFocus.dispose();  
+    _passwordFocus.dispose();
     super.dispose();
   }
 
