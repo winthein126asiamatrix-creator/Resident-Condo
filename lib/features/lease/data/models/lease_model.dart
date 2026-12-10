@@ -240,13 +240,16 @@ LeaseStatus _leaseStatus(Object? value) {
   final key = _statusKey(value);
   return switch (key) {
     'active' => LeaseStatus.active,
+    'approved' => LeaseStatus.approved,
     'expiring_soon' || 'expiringsoon' || 'expiring' => LeaseStatus.expiringSoon,
     'expired' => LeaseStatus.expired,
     'renewed' => LeaseStatus.renewed,
     'terminated' || 'terminate' || 'termination' => LeaseStatus.terminated,
-    // A status this build does not know must not fail the whole lease list.
-    // [LeaseStatus.active] is the compatibility fallback only; it is not proof
-    // that the backend lease is active, so no permission is derived from it.
+    // The value this app writes when it could not recognise an API status.
+    'unknown' => LeaseStatus.unknown,
+    // A status this build does not know must not fail the whole lease list and
+    // must not be presented as active. [LeaseStatus.unknown] keeps the lease
+    // visible without claiming a state the backend did not send.
     _ => _unknownLeaseStatus(key),
   };
 }
@@ -271,10 +274,10 @@ RenewalStatus _renewalStatus(Object? value) {
 LeaseStatus _unknownLeaseStatus(String key) {
   superPrint(
     'Unknown lease status "${key.isEmpty ? '<empty>' : key}"; '
-    'falling back to active.',
+    'falling back to unknown.',
     title: 'LeaseStatus.fromApi',
   );
-  return LeaseStatus.active;
+  return LeaseStatus.unknown;
 }
 
 RenewalStatus _unknownRenewalStatus(String key) {
@@ -297,10 +300,12 @@ String _statusKey(Object? value) {
 String _leaseStatusWire(LeaseStatus status) {
   return switch (status) {
     LeaseStatus.active => 'active',
+    LeaseStatus.approved => 'approved',
     LeaseStatus.expiringSoon => 'expiring_soon',
     LeaseStatus.expired => 'expired',
     LeaseStatus.renewed => 'renewed',
     LeaseStatus.terminated => 'terminated',
+    LeaseStatus.unknown => 'unknown',
   };
 }
 

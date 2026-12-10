@@ -91,7 +91,7 @@ class LeasePage extends GetView<LeaseController> {
             children: [
               for (final lease in controller.leases.reversed.take(1)) ...[
                 _LeaseProgressCard(
-                  lease: controller.displayLeaseFor(lease),
+                  lease: lease,
                   perspective: controller.rentPerspectiveLabel,
                   renewalStatus: controller.blockingRenewalFor(lease)?.status,
                   upcoming: controller.upcomingApprovedRenewalFor(lease),
@@ -120,15 +120,11 @@ class LeasePage extends GetView<LeaseController> {
                       ),
                       AppLabelValueRow(
                         label: 'Start date',
-                        value: AppDates.format(
-                          controller.displayLeaseFor(lease).startDate,
-                        ),
+                        value: AppDates.format(lease.startDate),
                       ),
                       AppLabelValueRow(
                         label: 'End date',
-                        value: AppDates.format(
-                          controller.displayLeaseFor(lease).endDate,
-                        ),
+                        value: AppDates.format(lease.endDate),
                       ),
                       AppLabelValueRow(
                         label: 'Rent due',
@@ -223,6 +219,7 @@ class _LeaseProgressCard extends StatelessWidget {
       LeaseStatus.expired => AppPalette.danger,
       LeaseStatus.expiringSoon => AppPalette.warning,
       LeaseStatus.terminated => tokens.faint,
+      LeaseStatus.unknown => tokens.faint,
       _ => AppPalette.success,
     };
 

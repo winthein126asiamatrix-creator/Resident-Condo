@@ -335,7 +335,7 @@ class MaintenanceRequest {
   String get preferredTimeDisplay => _formatTime(preferredTime);
 
   String? get completedAtDisplay =>
-      completedAt == null ? null : _formatDate(completedAt!);
+      completedAt == null ? null : _formatTimestamp(completedAt!);
 
   String? get cancelledAtDisplay =>
       cancelledAt == null ? null : _formatDate(cancelledAt!);

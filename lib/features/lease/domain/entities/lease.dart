@@ -1,12 +1,22 @@
 import '../../../../core/utils/app_dates.dart';
 
-enum LeaseStatus { active, expiringSoon, expired, renewed, terminated }
+enum LeaseStatus {
+  active,
+  approved,
+  expiringSoon,
+  expired,
+  renewed,
+  terminated,
+  unknown,
+}
 
 extension LeaseStatusLabel on LeaseStatus {
   String get label {
     switch (this) {
       case LeaseStatus.active:
         return 'Active';
+      case LeaseStatus.approved:
+        return 'Approved';
       case LeaseStatus.expiringSoon:
         return 'Expiring soon';
       case LeaseStatus.expired:
@@ -15,6 +25,8 @@ extension LeaseStatusLabel on LeaseStatus {
         return 'Renewed';
       case LeaseStatus.terminated:
         return 'Terminated';
+      case LeaseStatus.unknown:
+        return 'Unknown';
     }
   }
 }

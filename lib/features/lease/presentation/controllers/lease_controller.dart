@@ -84,15 +84,14 @@ class LeaseController extends GetxController {
 
   Lease? get activeLease {
     for (final lease in leases) {
-      final display = displayLeaseFor(lease);
-      if (display.status == LeaseStatus.terminated) {
+      if (lease.status == LeaseStatus.terminated) {
         continue;
       }
-      if (!display.hasExpired) {
-        return display;
+      if (!lease.hasExpired) {
+        return lease;
       }
     }
-    return leases.isEmpty ? null : displayLeaseFor(leases.first);
+    return leases.isEmpty ? null : leases.first;
   }
 
   LeaseRenewal? get pendingRenewal {
@@ -176,20 +175,6 @@ class LeaseController extends GetxController {
 
   LeaseRenewal? upcomingApprovedRenewalFor(Lease lease) =>
       approvedRenewalFor(lease, effective: false);
-
-  Lease displayLeaseFor(Lease lease) {
-    final renewal = approvedRenewalFor(lease, effective: true);
-    if (renewal == null) return lease;
-    final start = renewalDate(renewal.proposedStart);
-    final end = renewalDate(renewal.proposedEnd);
-    if (start == null || end == null || !end.isAfter(start)) return lease;
-    return lease.copyWith(
-      startDate: start,
-      endDate: end,
-      monthlyRent: renewal.proposedRent,
-      status: lease.hasExpired ? LeaseStatus.active : lease.status,
-    );
-  }
 
   /// Tenants see the rent they owe, owners see the rent they collect.
   String get rentPerspectiveLabel =>
