@@ -9,6 +9,8 @@ import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
 
+import '../../../../core/config/app_environment.dart';
+
 import '../../../../core/localization/app_locale_controller.dart';
 
 import '../../../../core/theme/app_radius.dart';
@@ -360,20 +362,20 @@ class ProfilePage extends GetView<ProfileController> {
                         _changePassword(context);
                       },
                     ),
-                    const _RowDivider(),
-                    _ActionRow(
-                      icon: Icons.credit_card_outlined,
-                      label: 'Payment methods',
-                      value: '•••• 4821',
-                      onTap: () {
-                        vibrateNow();
-                        _showMessage(
-                          context,
-                          'Payment methods',
-                          'Payment method management will be available soon.',
-                        );
-                      },
-                    ),
+                    // const _RowDivider(),
+                    // _ActionRow(
+                    //   icon: Icons.credit_card_outlined,
+                    //   label: 'Payment methods',
+                    //   value: '•••• 4821',
+                    //   onTap: () {
+                    //     vibrateNow();
+                    //     _showMessage(
+                    //       context,
+                    //       'Payment methods',
+                    //       'Payment method management will be available soon.',
+                    //     );
+                    //   },
+                    // ),
                     const _RowDivider(),
                     _ActionRow(
                       icon: Icons.help_outline_rounded,
@@ -388,6 +390,12 @@ class ProfilePage extends GetView<ProfileController> {
                       },
                     ),
                   ],
+                ),
+                AppSpacing.sectionGap.heightBox(),
+                AppInfoCard(
+                  version: controller.appVersion.value,
+                  buildNumber: controller.buildNumber.value,
+                  environment: controller.environment.value,
                 ),
                 AppSpacing.sectionGap.heightBox(),
                 OutlinedButton.icon(
@@ -637,6 +645,53 @@ class ProfilePage extends GetView<ProfileController> {
       dashboard.selectedFeature.value = 'dashboard';
     }
     Get.offAllNamed(AppRoutes.login);
+  }
+}
+
+/// Installed application version and build information.
+///
+/// The values come from `PackageInfo`, which reads what Flutter embedded from
+/// the root `pubspec.yaml` at build time; nothing here is hardcoded.
+class AppInfoCard extends StatelessWidget {
+  const AppInfoCard({
+    required this.version,
+    required this.buildNumber,
+    this.environment,
+    super.key,
+  });
+
+  final String? version;
+  final String? buildNumber;
+  final AppEnvironment? environment;
+
+  @override
+  Widget build(BuildContext context) {
+    final env = environment;
+    return _SectionCard(
+      icon: Icons.info_outline_rounded,
+      title: 'About App',
+      children: [
+        _InfoRow(
+          icon: Icons.tag_rounded,
+          label: 'App version',
+          value: "${version ?? '—'} + $buildNumber",
+        ),
+        // const _RowDivider(),
+        // _InfoRow(
+        //   icon: Icons.build_rounded,
+        //   label: 'Build number',
+        //   value: buildNumber ?? '—',
+        // ),
+        if (env != null) ...[
+          const _RowDivider(),
+          _InfoRow(
+            icon: Icons.tune_rounded,
+            label: 'Environment',
+            value: env.displayName,
+          ),
+        ],
+      ],
+    );
   }
 }
 

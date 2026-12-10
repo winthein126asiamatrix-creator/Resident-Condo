@@ -19,6 +19,9 @@ enum AppEnvironment {
 
   bool get isDev => this == AppEnvironment.dev;
 
+  /// Human-readable environment name for the resident-facing UI.
+  String get displayName => isProduction ? 'Production' : 'Development';
+
   /// Optional one-off override:
   /// --dart-define=API_BASE_URL=https://example.com
   static const String _overrideBaseUrl =
@@ -28,6 +31,16 @@ enum AppEnvironment {
   ///
   /// Throws when the flavor is missing or unknown.
   static AppEnvironment get current => _fromFlavor(appFlavor);
+
+  /// The environment of this build, or null when no flavor is configured
+  /// (tests, desktop, or tooling that runs without `--flavor`).
+  static AppEnvironment? get currentOrNull {
+    try {
+      return current;
+    } on StateError {
+      return null;
+    }
+  }
 
   static AppEnvironment _fromFlavor(String? flavor) => switch (flavor) {
         'dev' => AppEnvironment.dev,

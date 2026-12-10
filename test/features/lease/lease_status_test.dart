@@ -1,17 +1,23 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
 
 import 'package:test/core/cache/api_cache_store.dart';
 import 'package:test/core/cache/app_cache_database.dart';
 import 'package:test/core/utils/app_dates.dart';
+import 'package:test/core/widgets/app_status_pill.dart';
+import 'package:test/app/routes/app_routes.dart';
 import 'package:test/features/lease/data/datasources/lease_local_data_source.dart';
 import 'package:test/features/lease/data/models/lease_model.dart';
 import 'package:test/features/lease/domain/entities/lease.dart';
 import 'package:test/features/lease/domain/repositories/lease_repository.dart';
 import 'package:test/features/lease/domain/usecases/lease_usecases.dart';
 import 'package:test/features/lease/presentation/controllers/lease_controller.dart';
+import 'package:test/features/lease/presentation/pages/lease_page.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -177,6 +183,74 @@ void main() {
       );
     });
   });
+
+  group('Lease progress card renewal visibility', () {
+    final today = AppDates.dateOnly(DateTime.now());
+
+    for (final entry in <String, int>{
+      'before proposed_start': 1,
+      'on proposed_start': 0,
+      'after proposed_start': -1,
+    }.entries) {
+      testWidgets('approved renewal ${entry.key} stays visible', (
+        tester,
+      ) async {
+        final lease = _lease(
+          status: LeaseStatus.expired,
+          start: today.subtract(const Duration(days: 400)),
+          end: today.subtract(const Duration(days: 10)),
+        );
+        final renewal = _renewal(
+          leaseId: lease.id,
+          start: today.add(Duration(days: entry.value)),
+        );
+
+        await _pumpLeasePage(tester, lease: lease, renewal: renewal);
+
+        // The approved renewal block is still rendered.
+        expect(find.text('Renewal Approved'), findsOneWidget);
+        expect(find.text('Upcoming Lease Term'), findsOneWidget);
+        // The lease itself still shows the status the API returned.
+        expect(
+          find.descendant(
+            of: find.byType(AppStatusPill),
+            matching: find.text('Expired'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Active'), findsNothing);
+      });
+    }
+  });
+
+  group('Lease page back button', () {
+    testWidgets('pops when there is a previous route', (tester) async {
+      await _pumpLeaseBackHarness(tester, leaseIsHome: false);
+
+      await tester.tap(find.text('Open lease'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LeasePage), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Home shell'), findsOneWidget);
+      expect(find.byType(LeasePage), findsNothing);
+    });
+
+    testWidgets('falls back to home when lease is the only route', (
+      tester,
+    ) async {
+      await _pumpLeaseBackHarness(tester, leaseIsHome: true);
+      expect(find.byType(LeasePage), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Home shell'), findsOneWidget);
+      expect(find.byType(LeasePage), findsNothing);
+    });
+  });
 }
 
 LeaseController _controller({
@@ -257,6 +331,79 @@ LeaseModel _leaseFromJson({required String status}) {
   });
 }
 
+Future<void> _pumpLeasePage(
+  WidgetTester tester, {
+  required Lease lease,
+  required LeaseRenewal renewal,
+}) async {
+  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  addTearDown(Get.reset);
+
+  Get.put<LeaseController>(
+    LeaseController(
+      LeaseUseCases(
+        _FakeLeaseRepository(
+          leases: <Lease>[lease],
+          renewals: <LeaseRenewal>[renewal],
+        ),
+      ),
+    ),
+  );
+
+  await tester.pumpWidget(
+    GetMaterialApp(
+      home: ScreenUtilInit(
+        designSize: const Size(1000, 2400),
+        builder: (context, _) => const LeasePage(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pumpLeaseBackHarness(
+  WidgetTester tester, {
+  required bool leaseIsHome,
+}) async {
+  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  addTearDown(Get.reset);
+
+  Get.put<LeaseController>(
+    LeaseController(LeaseUseCases(_FakeLeaseRepository())),
+  );
+
+  Widget homePage() => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        GestureDetector(
+          onTap: () => Get.toNamed(AppRoutes.lease),
+          child: const Text('Open lease'),
+        ),
+        const Text('Home shell'),
+      ],
+    ),
+  );
+
+  await tester.pumpWidget(
+    ScreenUtilInit(
+      designSize: const Size(1000, 2400),
+      builder: (context, _) => GetMaterialApp(
+        home: leaseIsHome ? const LeasePage() : homePage(),
+        getPages: <GetPage<dynamic>>[
+          GetPage(name: AppRoutes.home, page: homePage),
+          GetPage(name: AppRoutes.lease, page: () => const LeasePage()),
+        ],
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<AppCacheDatabase> _openTempCache() async {
   final dir = await Directory.systemTemp.createTemp('resident_condo_lease_');
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -277,8 +424,16 @@ Future<AppCacheDatabase> _openTempCache() async {
 }
 
 class _FakeLeaseRepository implements LeaseRepository {
+  _FakeLeaseRepository({
+    this.leases = const <Lease>[],
+    this.renewals = const <LeaseRenewal>[],
+  });
+
+  final List<Lease> leases;
+  final List<LeaseRenewal> renewals;
+
   @override
-  Future<List<Lease>> getLeases() async => const <Lease>[];
+  Future<List<Lease>> getLeases() async => leases;
 
   @override
   Future<List<Lease>?> getCachedLeases() async => null;
@@ -287,7 +442,7 @@ class _FakeLeaseRepository implements LeaseRepository {
   Future<Lease?> getLease(String id) async => null;
 
   @override
-  Future<List<LeaseRenewal>> getRenewals() async => const <LeaseRenewal>[];
+  Future<List<LeaseRenewal>> getRenewals() async => renewals;
 
   @override
   Future<List<LeaseRenewal>?> getCachedRenewals() async => null;

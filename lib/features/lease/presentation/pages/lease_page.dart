@@ -38,12 +38,26 @@ import '../../../../core/theme/app_spacing.dart';
 class LeasePage extends GetView<LeaseController> {
   const LeasePage({super.key});
 
+  /// Pops when there is history. The lease page can be the first route when a
+  /// notification or the renewal flow replaced the stack, and
+  /// [Navigator.maybePop] silently does nothing in that case. Falling back to
+  /// the home shell keeps the back button usable.
+  void _goBack(BuildContext context) {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      Get.offAllNamed(AppRoutes.home);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     return Scaffold(
       appBar: AppDetailAppBar(
         title: 'Rental & lease',
+        onBack: () => _goBack(context),
         actions: [
           IconButton(
             onPressed: controller.loadLeases,
@@ -94,7 +108,7 @@ class LeasePage extends GetView<LeaseController> {
                   lease: lease,
                   perspective: controller.rentPerspectiveLabel,
                   renewalStatus: controller.blockingRenewalFor(lease)?.status,
-                  upcoming: controller.upcomingApprovedRenewalFor(lease),
+                  approvedRenewal: controller.approvedRenewalForCard(lease),
                 ),
                 16.h.heightBox(),
                 AppSectionCard(
@@ -204,17 +218,17 @@ class _LeaseProgressCard extends StatelessWidget {
     required this.lease,
     required this.perspective,
     this.renewalStatus,
-    this.upcoming,
+    this.approvedRenewal,
   });
   final Lease lease;
   final String perspective;
   final RenewalStatus? renewalStatus;
-  final LeaseRenewal? upcoming;
+  final LeaseRenewal? approvedRenewal;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final upcomingRenewal = upcoming;
+    final upcomingRenewal = approvedRenewal;
     final color = switch (lease.status) {
       LeaseStatus.expired => AppPalette.danger,
       LeaseStatus.expiringSoon => AppPalette.warning,

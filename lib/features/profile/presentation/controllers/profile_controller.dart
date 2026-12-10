@@ -2,13 +2,18 @@
 
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../../../core/config/app_environment.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/user_preferences_remote_data_source.dart';
 import '../../../../core/services/photo_picker.dart';
 import '../../../auth/data/models/auth_user.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
+
+/// Reads the installed application metadata; injectable for tests.
+typedef PackageInfoLoader = Future<PackageInfo> Function();
 
 /// Profile-specific actions and preferences.
 ///
@@ -21,10 +26,13 @@ class ProfileController extends GetxController {
     PhotoPicker? photoPicker,
     this.authController,
     this.preferencesRemote,
-  }) : _photoPicker = photoPicker ?? const DevicePhotoPicker();
+    PackageInfoLoader? packageInfoLoader,
+  }) : _photoPicker = photoPicker ?? const DevicePhotoPicker(),
+       _packageInfoLoader = packageInfoLoader ?? PackageInfo.fromPlatform;
 
   final SessionController sessionController;
   final PhotoPicker _photoPicker;
+  final PackageInfoLoader _packageInfoLoader;
   final AuthController? authController;
   final UserPreferencesRemoteDataSource? preferencesRemote;
 
@@ -47,6 +55,14 @@ class ProfileController extends GetxController {
   /// The latest notification-preference failure, for the profile page.
   final notificationPreferenceError = RxnString();
 
+  /// Installed application metadata shown on the Profile page.
+  ///
+  /// Version and build number come from the running binary, which Flutter
+  /// generates from the root `pubspec.yaml` version at build time.
+  final appVersion = RxnString();
+  final buildNumber = RxnString();
+  final environment = Rxn<AppEnvironment>();
+
   int _notificationSyncVersion = 0;
   Future<void> _notificationSyncChain = Future<void>.value();
   String? _preferenceAccountId;
@@ -56,10 +72,25 @@ class ProfileController extends GetxController {
   void onInit() {
     super.onInit();
     _applySessionUser();
+    unawaited(_loadAppInfo());
     _sessionWorker = ever(
       sessionController.session,
       (_) => _applySessionUser(),
     );
+  }
+
+  Future<void> _loadAppInfo() async {
+    try {
+      final info = await _packageInfoLoader();
+      appVersion.value = info.version.trim().isEmpty ? null : info.version;
+      buildNumber.value = info.buildNumber.trim().isEmpty
+          ? null
+          : info.buildNumber;
+    } catch (_) {
+      // A test or unsupported platform has no package information; the card
+      // falls back to an em dash instead of failing the Profile page.
+    }
+    environment.value = AppEnvironment.currentOrNull;
   }
 
   @override

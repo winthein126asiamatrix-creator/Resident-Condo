@@ -176,6 +176,14 @@ class LeaseController extends GetxController {
   LeaseRenewal? upcomingApprovedRenewalFor(Lease lease) =>
       approvedRenewalFor(lease, effective: false);
 
+  /// The approved renewal shown on the lease card.
+  ///
+  /// An approved renewal stays visible after its `proposed_start` arrives; the
+  /// card is informational and never changes the lease status itself.
+  LeaseRenewal? approvedRenewalForCard(Lease lease) =>
+      approvedRenewalFor(lease, effective: true) ??
+      approvedRenewalFor(lease, effective: false);
+
   /// Tenants see the rent they owe, owners see the rent they collect.
   String get rentPerspectiveLabel =>
       role.value.paysRent ? 'Rent you pay' : 'Rent you collect';
