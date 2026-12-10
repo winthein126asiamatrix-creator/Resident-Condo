@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:test/core/utils/super_print.dart';
 
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -21,7 +22,7 @@ IconData serviceTimePeriodIcon(ServiceTimePeriod period) => switch (period) {
 /// 3-column grid of rounded pill slots. Available slots are white with a
 /// subtle border; the selected slot is brand-filled; booked/unavailable slots
 /// are muted, struck-through and not selectable. Purely presentational.
-class ServiceTimeSlotSection extends StatelessWidget {
+class ServiceTimeSlotSection extends StatefulWidget {
   const ServiceTimeSlotSection({
     required this.isLoading,
     required this.error,
@@ -51,15 +52,44 @@ class ServiceTimeSlotSection extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
+  State<ServiceTimeSlotSection> createState() =>
+      _ServiceTimeSlotSectionState();
+}
+
+class _ServiceTimeSlotSectionState extends State<ServiceTimeSlotSection> {
+  /// Unavailable slots are shown by default, preserving the original view.
+  bool _showUnavailable = true;
+
+  @override
   Widget build(BuildContext context) {
+    final isLoading = widget.isLoading;
+    final error = widget.error;
+    final selectedDateLabel = widget.selectedDateLabel;
+    final allSlots = widget.allSlots;
+    final period = widget.period;
+    final selectedSlotId = widget.selectedSlotId;
+    final onPeriodChanged = widget.onPeriodChanged;
+    final onSlotSelected = widget.onSlotSelected;
+    final onRetry = widget.onRetry;
+
     final tokens = AppThemeTokens.of(context);
     final availableCount = ServiceScheduling.availableSlotCount(allSlots);
     // Preserve period/display filters, but never hide the full nine-slot
     // disabled view for a date on which no slot is available.
     final hasAvailableSlot = allSlots.any((slot) => slot.isAvailable);
-    final visible = hasAvailableSlot
+    final hasUnavailableSlot = allSlots.any((slot) => !slot.isAvailable);
+    final periodSlots = hasAvailableSlot
         ? ServiceScheduling.slotsForPeriod(allSlots, period)
         : ServiceScheduling.sortedSlots(allSlots);
+    // Filtering is presentation only; the underlying availability data and
+    // the selected slot are untouched.
+    final visible = _showUnavailable
+        ? periodSlots
+        : periodSlots.where((slot) => slot.isAvailable).toList();
+    final hiddenUnavailable =
+        !_showUnavailable &&
+        visible.isEmpty &&
+        periodSlots.any((slot) => !slot.isAvailable);
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
@@ -101,6 +131,18 @@ class ServiceTimeSlotSection extends StatelessWidget {
             onChanged: onPeriodChanged,
           ),
           12.h.heightBox(),
+          if (!isLoading &&
+              (error == null || error.isEmpty) &&
+              hasUnavailableSlot) ...[
+            _UnavailableSlotsToggle(
+              value: _showUnavailable,
+              onChanged: (value) {
+                superPrint("Show Unavailable");
+                setState(() => _showUnavailable = value);
+              },
+            ),
+            8.h.heightBox(),
+          ],
           // Loading state.
           if (isLoading)
             Padding(
@@ -129,11 +171,13 @@ class ServiceTimeSlotSection extends StatelessWidget {
           else if (visible.isEmpty)
             _SlotMessage(
               icon: Icons.event_busy_rounded,
-              title: allSlots.isEmpty
+              title: allSlots.isEmpty || hiddenUnavailable
                   ? 'No available time slots'
                   : 'No times in this period',
               message: allSlots.isEmpty
                   ? 'No available time slots in the next 120 days. You can choose any today-or-future date, but no slot can be confirmed.'
+                  : hiddenUnavailable
+                  ? 'Every time on this date is unavailable. Turn on "Show unavailable slots" to see them.'
                   : 'There are no slots in this period for the selected date.',
             )
           else
@@ -264,6 +308,45 @@ class _PeriodTab extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _UnavailableSlotsToggle extends StatelessWidget {
+  const _UnavailableSlotsToggle({
+    required this.value,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Icon(Icons.visibility_off_outlined, size: 15, color: tokens.muted),
+          6.w.widthBox(),
+          Expanded(
+            child: Text(
+              'Show unavailable slots',
+              style: TextStyle(
+                color: tokens.mutedStrong,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Switch.adaptive(
+            key: const Key('show-unavailable-slots'),
+            value: value,
+            onChanged: onChanged,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ],
       ),
     );
   }

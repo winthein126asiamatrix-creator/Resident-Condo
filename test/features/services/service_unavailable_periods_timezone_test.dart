@@ -1152,6 +1152,223 @@ void main() {
       _expectBlocked(tester, '12:00 PM – 02:00 PM');
       _expectAvailable(tester, '02:00 PM – 04:00 PM');
     });
+
+    testWidgets('unavailable slots are visible by default', (tester) async {
+      final dec9 = slotsFor(DateTime(2026, 12, 9));
+      await _pumpSlotSection(
+        tester,
+        dec9,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 9),
+      );
+
+      expect(tester.widget<Switch>(_unavailableToggle()).value, isTrue);
+      _expectBlocked(tester, '08:00 AM – 09:00 AM');
+      _expectAvailable(tester, '11:00 AM – 12:00 PM');
+    });
+
+    testWidgets('hiding unavailable slots removes them from the grid', (
+      tester,
+    ) async {
+      final dec9 = slotsFor(DateTime(2026, 12, 9));
+      await _pumpSlotSection(
+        tester,
+        dec9,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 9),
+      );
+
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+
+      expect(find.text('08:00 AM – 09:00 AM'), findsNothing);
+      expect(find.text('09:00 AM – 10:00 AM'), findsNothing);
+      expect(find.text('10:00 AM – 11:00 AM'), findsNothing);
+      _expectAvailable(tester, '11:00 AM – 12:00 PM');
+    });
+
+    testWidgets('showing unavailable slots again restores them', (
+      tester,
+    ) async {
+      final dec9 = slotsFor(DateTime(2026, 12, 9));
+      await _pumpSlotSection(
+        tester,
+        dec9,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 9),
+      );
+
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Switch>(_unavailableToggle()).value, isTrue);
+      _expectBlocked(tester, '08:00 AM – 09:00 AM');
+    });
+
+    testWidgets('available slots stay selectable in both modes', (
+      tester,
+    ) async {
+      final selected = <ServiceTimeSlot>[];
+      final dec9 = slotsFor(DateTime(2026, 12, 9));
+      await _pumpSlotSection(
+        tester,
+        dec9,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 9),
+        onSlotSelected: selected.add,
+      );
+
+      await tester.tap(find.text('11:00 AM – 12:00 PM'));
+      await tester.pump();
+      expect(selected, hasLength(1));
+
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('11:00 AM – 12:00 PM'));
+      await tester.pump();
+
+      expect(selected, hasLength(2));
+      expect(selected.every((slot) => slot.isAvailable), isTrue);
+    });
+
+    testWidgets('hidden unavailable slots cannot be selected', (tester) async {
+      final selected = <ServiceTimeSlot>[];
+      final dec9 = slotsFor(DateTime(2026, 12, 9));
+      await _pumpSlotSection(
+        tester,
+        dec9,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 9),
+        onSlotSelected: selected.add,
+      );
+
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+
+      expect(find.text('08:00 AM – 09:00 AM'), findsNothing);
+      await tester.tap(find.text('11:00 AM – 12:00 PM'));
+      await tester.pump();
+      expect(selected.any((slot) => !slot.isAvailable), isFalse);
+    });
+
+    testWidgets('all-unavailable date shows an empty state when hidden', (
+      tester,
+    ) async {
+      final dec11 = slotsFor(DateTime(2026, 12, 11));
+      await _pumpSlotSection(
+        tester,
+        dec11,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 11),
+      );
+      for (final label in kRenderedSlotRanges) {
+        _expectBlocked(tester, label);
+      }
+
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+
+      expect(find.text('No available time slots'), findsOneWidget);
+      expect(
+        find.textContaining('Every time on this date is unavailable'),
+        findsOneWidget,
+      );
+      for (final label in kRenderedSlotRanges) {
+        expect(find.text(label), findsNothing);
+      }
+
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+      for (final label in kRenderedSlotRanges) {
+        _expectBlocked(tester, label);
+      }
+    });
+
+    testWidgets('toggle is hidden when every slot is available', (
+      tester,
+    ) async {
+      final allAvailable = slotsFor(DateTime(2026, 12, 9), periods: const []);
+      await _pumpSlotSection(
+        tester,
+        allAvailable,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 9),
+      );
+
+      expect(_unavailableToggle(), findsNothing);
+    });
+
+    testWidgets('switching dates updates the grid and keeps toggle state', (
+      tester,
+    ) async {
+      final dec9 = slotsFor(DateTime(2026, 12, 9));
+      await _pumpSlotSection(
+        tester,
+        dec9,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 9),
+      );
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(_unavailableToggle()).value, isFalse);
+
+      final dec10 = slotsFor(DateTime(2026, 12, 10));
+      await _pumpSlotSection(
+        tester,
+        dec10,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 10),
+      );
+
+      expect(find.textContaining('Dec 10, 2026'), findsOneWidget);
+      expect(tester.widget<Switch>(_unavailableToggle()).value, isFalse);
+      final shown = dec10
+          .where(
+            (slot) =>
+                slot.isAvailable &&
+                ServiceScheduling.periodForSlot(slot) ==
+                    ServiceTimePeriod.morning,
+          )
+          .map(_slotRangeLabel);
+      for (final label in shown) {
+        expect(find.text(label), findsOneWidget);
+      }
+      final hidden = dec10
+          .where((slot) => !slot.isAvailable)
+          .map(_slotRangeLabel);
+      for (final label in hidden) {
+        expect(find.text(label), findsNothing);
+      }
+    });
+
+    testWidgets('toggling visibility does not trigger data callbacks', (
+      tester,
+    ) async {
+      var retries = 0;
+      var periodChanges = 0;
+      var selections = 0;
+      final dec9 = slotsFor(DateTime(2026, 12, 9));
+      await _pumpSlotSection(
+        tester,
+        dec9,
+        ServiceTimePeriod.morning,
+        date: DateTime(2026, 12, 9),
+        onRetry: () => retries++,
+        onPeriodChanged: (_) => periodChanges++,
+        onSlotSelected: (_) => selections++,
+      );
+
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+      await tester.tap(_unavailableToggle());
+      await tester.pumpAndSettle();
+
+      expect(retries, 0);
+      expect(periodChanges, 0);
+      expect(selections, 0);
+    });
   });
 
   group('date selection', () {
@@ -1281,6 +1498,8 @@ Future<void> _pumpSlotSection(
   ServiceTimePeriod period, {
   DateTime? date,
   ValueChanged<ServiceTimeSlot>? onSlotSelected,
+  ValueChanged<ServiceTimePeriod>? onPeriodChanged,
+  VoidCallback? onRetry,
 }) async {
   tester.view.physicalSize = const Size(1000, 1400);
   tester.view.devicePixelRatio = 1.0;
@@ -1301,9 +1520,9 @@ Future<void> _pumpSlotSection(
               allSlots: slots,
               period: period,
               selectedSlotId: null,
-              onPeriodChanged: (_) {},
+              onPeriodChanged: onPeriodChanged ?? (_) {},
               onSlotSelected: onSlotSelected ?? (_) {},
-              onRetry: () {},
+              onRetry: onRetry ?? () {},
             ),
           ),
         ),
@@ -1346,6 +1565,14 @@ void _expectAvailable(WidgetTester tester, String label) {
     isFalse,
     reason: '$label not struck through',
   );
+}
+
+Finder _unavailableToggle() => find.byKey(const Key('show-unavailable-slots'));
+
+String _slotRangeLabel(ServiceTimeSlot slot) {
+  final start = ServiceScheduling.slotLabel(slot);
+  final end = ServiceScheduling.slotEndLabel(slot);
+  return end.isEmpty ? start : '$start – $end';
 }
 
 class _Repo extends Fake implements CondoServiceRepository {

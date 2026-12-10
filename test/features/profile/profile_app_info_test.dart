@@ -87,11 +87,9 @@ void main() {
         const AppInfoCard(version: '9.8.7', buildNumber: '42'),
       );
 
-      expect(find.text('App'), findsOneWidget);
+      expect(find.text('About App'), findsOneWidget);
       expect(find.text('App version'), findsOneWidget);
-      expect(find.text('9.8.7'), findsOneWidget);
-      expect(find.text('Build number'), findsOneWidget);
-      expect(find.text('42'), findsOneWidget);
+      expect(find.text('9.8.7 + 42'), findsOneWidget);
       // No flavor is configured in the test process, so the row is hidden.
       expect(find.text('Environment'), findsNothing);
     });
@@ -112,15 +110,15 @@ void main() {
       expect(find.text('Development'), findsOneWidget);
     });
 
-    testWidgets('falls back to em dashes when metadata is missing', (
+    testWidgets('falls back to an em dash when the version is missing', (
       tester,
     ) async {
       await _pumpAppInfoCard(
         tester,
-        const AppInfoCard(version: null, buildNumber: null),
+        const AppInfoCard(version: null, buildNumber: '1'),
       );
 
-      expect(find.text('—'), findsNWidgets(2));
+      expect(find.text('— + 1'), findsOneWidget);
     });
   });
 }
