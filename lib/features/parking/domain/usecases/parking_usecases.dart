@@ -6,25 +6,18 @@ class ParkingUseCases {
 
   final ParkingRepository repository;
 
-  Future<List<ParkingSpace>> getSpaces() => repository.getSpaces();
+  Future<List<ParkingSlot>> getMySlots() => repository.getMySlots();
 
-  Future<ParkingSpace?> getMySpace() => repository.getMySpace();
+  Future<List<ResidentVehicle>> getMyVehicles() => repository.getMyVehicles();
 
-  Future<List<ParkingEvent>> getEvents() => repository.getEvents();
+  Future<List<VisitorParkingRequest>> getVisitorRequests() =>
+      repository.getVisitorRequests();
 
-  Future<List<GuestParkingRequest>> getGuestRequests() =>
-      repository.getGuestRequests();
+  Future<VisitorParkingRequest> registerVisitorParking(
+    VisitorParkingRequest request,
+  ) => repository.registerVisitorParking(request);
 
-  Future<ParkingSpace> updateVehicle(
-    ParkingSpace space,
-    String vehicle,
-    String plate,
-  ) => repository.updateVehicle(space, vehicle, plate);
-
-  Future<GuestParkingRequest> requestGuestParking(
-    GuestParkingRequest request,
-  ) => repository.requestGuestParking(request);
-
-  Future<GuestParkingRequest> cancelGuestParking(GuestParkingRequest request) =>
-      repository.cancelGuestParking(request);
+  Future<VisitorParkingRequest> cancelVisitorParking(
+    VisitorParkingRequest request,
+  ) => repository.cancelVisitorParking(request);
 }

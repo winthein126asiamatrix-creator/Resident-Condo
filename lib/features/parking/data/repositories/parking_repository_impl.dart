@@ -8,31 +8,23 @@ class ParkingRepositoryImpl implements ParkingRepository {
   final ParkingLocalDataSource localDataSource;
 
   @override
-  Future<List<ParkingSpace>> getSpaces() => localDataSource.getSpaces();
+  Future<List<ParkingSlot>> getMySlots() => localDataSource.getMySlots();
 
   @override
-  Future<ParkingSpace?> getMySpace() => localDataSource.getMySpace();
+  Future<List<ResidentVehicle>> getMyVehicles() =>
+      localDataSource.getMyVehicles();
 
   @override
-  Future<List<ParkingEvent>> getEvents() => localDataSource.getEvents();
+  Future<List<VisitorParkingRequest>> getVisitorRequests() =>
+      localDataSource.getVisitorRequests();
 
   @override
-  Future<List<GuestParkingRequest>> getGuestRequests() =>
-      localDataSource.getGuestRequests();
+  Future<VisitorParkingRequest> registerVisitorParking(
+    VisitorParkingRequest request,
+  ) => localDataSource.registerVisitorParking(request);
 
   @override
-  Future<ParkingSpace> updateVehicle(
-    ParkingSpace space,
-    String vehicle,
-    String plate,
-  ) => localDataSource.updateVehicle(space, vehicle, plate);
-
-  @override
-  Future<GuestParkingRequest> requestGuestParking(
-    GuestParkingRequest request,
-  ) => localDataSource.requestGuestParking(request);
-
-  @override
-  Future<GuestParkingRequest> cancelGuestParking(GuestParkingRequest request) =>
-      localDataSource.cancelGuestParking(request);
+  Future<VisitorParkingRequest> cancelVisitorParking(
+    VisitorParkingRequest request,
+  ) => localDataSource.cancelVisitorParking(request);
 }

@@ -1,21 +1,17 @@
 import '../entities/parking.dart';
 
 abstract interface class ParkingRepository {
-  Future<List<ParkingSpace>> getSpaces();
+  Future<List<ParkingSlot>> getMySlots();
 
-  Future<ParkingSpace?> getMySpace();
+  Future<List<ResidentVehicle>> getMyVehicles();
 
-  Future<List<ParkingEvent>> getEvents();
+  Future<List<VisitorParkingRequest>> getVisitorRequests();
 
-  Future<List<GuestParkingRequest>> getGuestRequests();
-
-  Future<ParkingSpace> updateVehicle(
-    ParkingSpace space,
-    String vehicle,
-    String plate,
+  Future<VisitorParkingRequest> registerVisitorParking(
+    VisitorParkingRequest request,
   );
 
-  Future<GuestParkingRequest> requestGuestParking(GuestParkingRequest request);
-
-  Future<GuestParkingRequest> cancelGuestParking(GuestParkingRequest request);
+  Future<VisitorParkingRequest> cancelVisitorParking(
+    VisitorParkingRequest request,
+  );
 }

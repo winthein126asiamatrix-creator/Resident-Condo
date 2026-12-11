@@ -199,8 +199,8 @@ class MoreServicesPage extends StatelessWidget {
   String? _parkingBadge() {
     if (!Get.isRegistered<ParkingController>()) return null;
     final controller = Get.find<ParkingController>();
-    final space = controller.mySpace.value;
-    return space == null ? null : 'Slot ${space.slot}';
+    final count = controller.slotCount;
+    return count == 0 ? null : '$count slot${count == 1 ? '' : 's'}';
   }
 
   String? _serviceBadge() {

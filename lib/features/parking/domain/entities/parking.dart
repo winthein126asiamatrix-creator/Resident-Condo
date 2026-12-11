@@ -1,133 +1,275 @@
-import 'package:get/get.dart';
+/// Resident-facing parking models.
+///
+/// Vehicles and slots are deliberately independent: a vehicle is never tied
+/// to one slot, so every registered vehicle can use every assigned slot.
+library;
 
-enum ParkingSpaceType { allocated, tenant, guest, visitor }
+enum ParkingSlotStatus { occupied, available, reserved }
 
-extension ParkingSpaceTypeLabel on ParkingSpaceType {
-  String get label {
-    switch (this) {
-      case ParkingSpaceType.allocated:
-        return 'parkingSpaceTypeAllocated'.tr;
-      case ParkingSpaceType.tenant:
-        return 'parkingSpaceTypeTenant'.tr;
-      case ParkingSpaceType.guest:
-        return 'parkingSpaceTypeGuest'.tr;
-      case ParkingSpaceType.visitor:
-        return 'parkingSpaceTypeVisitor'.tr;
-    }
-  }
+extension ParkingSlotStatusLabel on ParkingSlotStatus {
+  String get label => switch (this) {
+    ParkingSlotStatus.occupied => 'Occupied',
+    ParkingSlotStatus.available => 'Available',
+    ParkingSlotStatus.reserved => 'Reserved',
+  };
 }
 
-enum ParkingStatus { occupied, available, reserved, blocked }
-
-extension ParkingStatusLabel on ParkingStatus {
-  String get label {
-    switch (this) {
-      case ParkingStatus.occupied:
-        return 'spaceOccupied'.tr;
-      case ParkingStatus.available:
-        return 'spaceAvailable'.tr;
-      case ParkingStatus.reserved:
-        return 'spaceReserved'.tr;
-      case ParkingStatus.blocked:
-        return 'spaceBlocked'.tr;
-    }
-  }
-}
-
-class ParkingSpace {
-  const ParkingSpace({
+/// A bay assigned to the resident by condominium management.
+class ParkingSlot {
+  const ParkingSlot({
     required this.id,
-    required this.slot,
-    required this.level,
-    required this.type,
+    required this.number,
+    required this.location,
     required this.status,
-    required this.monthlyFee,
-    required this.vehicle,
-    required this.licensePlate,
-    required this.assignedTo,
-    this.notes = '',
-  });
-
-  final String id;
-  final String slot;
-  final String level;
-  final ParkingSpaceType type;
-  final ParkingStatus status;
-  final double monthlyFee;
-  final String vehicle;
-  final String licensePlate;
-  final String assignedTo;
-  final String notes;
-
-  ParkingSpace copyWith({
-    ParkingStatus? status,
-    String? vehicle,
-    String? licensePlate,
-  }) {
-    return ParkingSpace(
-      id: id,
-      slot: slot,
-      level: level,
-      type: type,
-      status: status ?? this.status,
-      monthlyFee: monthlyFee,
-      vehicle: vehicle ?? this.vehicle,
-      licensePlate: licensePlate ?? this.licensePlate,
-      assignedTo: assignedTo,
-      notes: notes,
-    );
-  }
-}
-
-enum ParkingEventType { entry, exit }
-
-extension ParkingEventTypeLabel on ParkingEventType {
-  String get label {
-    switch (this) {
-      case ParkingEventType.entry:
-        return 'Entry';
-      case ParkingEventType.exit:
-        return 'Exit';
-    }
-  }
-}
-
-class ParkingEvent {
-  const ParkingEvent({
-    required this.id,
-    required this.type,
-    required this.timestamp,
-    required this.plate,
-    required this.slot,
-  });
-
-  final String id;
-  final ParkingEventType type;
-  final String timestamp;
-  final String plate;
-  final String slot;
-}
-
-class GuestParkingRequest {
-  const GuestParkingRequest({
-    required this.id,
-    required this.guestName,
-    required this.vehicle,
-    required this.licensePlate,
-    required this.date,
-    required this.window,
-    required this.status,
-    required this.requestedOn,
     this.note = '',
   });
 
   final String id;
-  final String guestName;
-  final String vehicle;
-  final String licensePlate;
-  final String date;
-  final String window;
-  final String status;
-  final String requestedOn;
+  final String number;
+  final String location;
+  final ParkingSlotStatus status;
   final String note;
+}
+
+enum ResidentVehicleType { car, motorcycle, van }
+
+extension ResidentVehicleTypeLabel on ResidentVehicleType {
+  String get label => switch (this) {
+    ResidentVehicleType.car => 'Car',
+    ResidentVehicleType.motorcycle => 'Motorcycle',
+    ResidentVehicleType.van => 'Van',
+  };
+}
+
+/// A vehicle registered to the resident by management.
+///
+/// Intentionally carries no slot reference: any vehicle may use any assigned
+/// slot.
+class ResidentVehicle {
+  const ResidentVehicle({
+    required this.id,
+    required this.type,
+    required this.brand,
+    required this.model,
+    required this.color,
+    required this.licensePlate,
+    this.year = '',
+    this.isPrimary = false,
+  });
+
+  final String id;
+  final ResidentVehicleType type;
+  final String brand;
+  final String model;
+  final String color;
+  final String licensePlate;
+  final String year;
+  final bool isPrimary;
+
+  String get displayName => '$brand $model'.trim();
+}
+
+enum VisitorRequestStatus {
+  pending,
+  approved,
+  active,
+  completed,
+  cancelled,
+  rejected,
+  expired,
+}
+
+extension VisitorRequestStatusLabel on VisitorRequestStatus {
+  String get label => switch (this) {
+    VisitorRequestStatus.pending => 'Pending',
+    VisitorRequestStatus.approved => 'Approved',
+    VisitorRequestStatus.active => 'Active',
+    VisitorRequestStatus.completed => 'Completed',
+    VisitorRequestStatus.cancelled => 'Cancelled',
+    VisitorRequestStatus.rejected => 'Rejected',
+    VisitorRequestStatus.expired => 'Expired',
+  };
+
+  /// Only pending and approved requests may be cancelled by the resident.
+  bool get isCancellable =>
+      this == VisitorRequestStatus.pending ||
+      this == VisitorRequestStatus.approved;
+}
+
+/// Tabs used by the Requests section.
+enum ParkingRequestFilter { upcoming, active, history }
+
+extension ParkingRequestFilterLabel on ParkingRequestFilter {
+  String get label => switch (this) {
+    ParkingRequestFilter.upcoming => 'Upcoming',
+    ParkingRequestFilter.active => 'Active',
+    ParkingRequestFilter.history => 'History',
+  };
+
+  bool matches(VisitorRequestStatus status) => switch (this) {
+    ParkingRequestFilter.upcoming =>
+      status == VisitorRequestStatus.pending ||
+          status == VisitorRequestStatus.approved,
+    ParkingRequestFilter.active => status == VisitorRequestStatus.active,
+    ParkingRequestFilter.history =>
+      status == VisitorRequestStatus.completed ||
+          status == VisitorRequestStatus.cancelled ||
+          status == VisitorRequestStatus.rejected ||
+          status == VisitorRequestStatus.expired,
+  };
+}
+
+enum ParkingSection { myParking, myVehicles, visitor, requests }
+
+extension ParkingSectionLabel on ParkingSection {
+  String get label => switch (this) {
+    ParkingSection.myParking => 'My Parking',
+    ParkingSection.myVehicles => 'My Vehicles',
+    ParkingSection.visitor => 'Visitors',
+    ParkingSection.requests => 'Requests',
+  };
+}
+
+/// A visitor parking request. Visitor vehicles live only here; they are never
+/// added to the resident's vehicle list.
+class VisitorParkingRequest {
+  const VisitorParkingRequest({
+    required this.id,
+    required this.visitorName,
+    required this.phone,
+    required this.vehicleType,
+    required this.brandModel,
+    required this.color,
+    required this.licensePlate,
+    required this.visitDate,
+    required this.startTime,
+    required this.endTime,
+    required this.status,
+    required this.requestedOn,
+    this.purpose = '',
+    this.assignedSlot,
+  });
+
+  final String id;
+  final String visitorName;
+  final String phone;
+  final ResidentVehicleType vehicleType;
+  final String brandModel;
+  final String color;
+  final String licensePlate;
+
+  /// Date-only visit date.
+  final DateTime visitDate;
+
+  /// `HH:mm` in the device's local time.
+  final String startTime;
+  final String endTime;
+  final String purpose;
+  final VisitorRequestStatus status;
+
+  /// Filled by management/demo data only; residents never pick it.
+  final String? assignedSlot;
+  final DateTime requestedOn;
+
+  VisitorParkingRequest copyWith({VisitorRequestStatus? status}) {
+    return VisitorParkingRequest(
+      id: id,
+      visitorName: visitorName,
+      phone: phone,
+      vehicleType: vehicleType,
+      brandModel: brandModel,
+      color: color,
+      licensePlate: licensePlate,
+      visitDate: visitDate,
+      startTime: startTime,
+      endTime: endTime,
+      purpose: purpose,
+      status: status ?? this.status,
+      assignedSlot: assignedSlot,
+      requestedOn: requestedOn,
+    );
+  }
+}
+
+/// Validation shared by the visitor form and the controller so date and time
+/// comparisons are always done the same way.
+abstract final class VisitorParkingRules {
+  static DateTime dateOnly(DateTime value) =>
+      DateTime(value.year, value.month, value.day);
+
+  /// Strict `HH:mm` (or `H:mm`) minutes-of-day, or null when invalid.
+  static int? minutesOfDay(String value) {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(value.trim());
+    if (match == null) return null;
+    final hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2)!);
+    if (hour == null || minute == null || hour > 23 || minute > 59) {
+      return null;
+    }
+    return hour * 60 + minute;
+  }
+
+  /// Returns the first validation error, or null when the request is valid.
+  ///
+  /// [now] is injectable so tests can pin the current date and time.
+  static String? validate({
+    required String visitorName,
+    required String phone,
+    required String brandModel,
+    required String color,
+    required String licensePlate,
+    required DateTime? visitDate,
+    required String startTime,
+    required String endTime,
+    DateTime? now,
+  }) {
+    if (visitorName.trim().isEmpty) {
+      return 'Enter the visitor name.';
+    }
+    if (phone.trim().isEmpty) {
+      return 'Enter the phone number.';
+    }
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 6) {
+      return 'Enter a valid phone number.';
+    }
+    if (brandModel.trim().isEmpty) {
+      return 'Enter the vehicle brand and model.';
+    }
+    if (color.trim().isEmpty) {
+      return 'Enter the vehicle color.';
+    }
+    if (licensePlate.trim().isEmpty) {
+      return 'Enter the license plate.';
+    }
+    if (visitDate == null) {
+      return 'Choose the visit date.';
+    }
+
+    final current = now ?? DateTime.now();
+    final today = dateOnly(current);
+    final day = dateOnly(visitDate);
+    if (day.isBefore(today)) {
+      return 'The visit date cannot be in the past.';
+    }
+
+    final start = minutesOfDay(startTime);
+    if (start == null) {
+      return 'Choose the start time.';
+    }
+    final end = minutesOfDay(endTime);
+    if (end == null) {
+      return 'Choose the end time.';
+    }
+    if (end <= start) {
+      return 'The end time must be after the start time.';
+    }
+    if (day.isAtSameMomentAs(today)) {
+      final nowMinutes = current.hour * 60 + current.minute;
+      if (start <= nowMinutes) {
+        return 'The start time must be later than the current time.';
+      }
+    }
+    return null;
+  }
 }

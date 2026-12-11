@@ -1,200 +1,242 @@
 import '../../../../core/errors/app_exception.dart';
 import '../../domain/entities/parking.dart';
 
-/// In-memory parking records (Odoo would back this with vehicle + space
-/// records and the barrier access log).
+/// In-memory demo parking data for the resident-facing Parking feature.
+///
+/// This is the only place demo records live: Odoo responses can replace these
+/// methods later without touching the controller or the UI.
 class ParkingLocalDataSource {
-  ParkingLocalDataSource()
-    : _spaces = List.of(_initialSpaces),
-      _events = List.of(_initialEvents),
-      _guestRequests = List.of(_initialGuestRequests);
+  ParkingLocalDataSource({DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      _slots = List.of(_demoSlots),
+      _vehicles = List.of(_demoVehicles),
+      _requests = List.of(_demoRequests((now ?? DateTime.now)()));
 
-  final List<ParkingSpace> _spaces;
-  final List<ParkingEvent> _events;
-  final List<GuestParkingRequest> _guestRequests;
+  final DateTime Function() _now;
+  final List<ParkingSlot> _slots;
+  final List<ResidentVehicle> _vehicles;
+  final List<VisitorParkingRequest> _requests;
 
-  static const List<ParkingSpace> _initialSpaces = [
-    ParkingSpace(
-      id: 'space-b2-125',
-      slot: 'B2-125',
-      level: 'Basement 2',
-      type: ParkingSpaceType.allocated,
-      status: ParkingStatus.occupied,
-      monthlyFee: 45,
-      vehicle: 'Toyota Camry',
-      licensePlate: 'ABC-1234',
-      assignedTo: 'Alex Johnson',
-      notes: 'Near the B2 lift lobby.',
+  static const List<ParkingSlot> _demoSlots = <ParkingSlot>[
+    ParkingSlot(
+      id: 'slot-p01',
+      number: 'P-01',
+      location: 'Basement 1 · Zone A',
+      status: ParkingSlotStatus.occupied,
+      note: 'Near the B1 lift lobby.',
     ),
-    ParkingSpace(
-      id: 'space-b2-126',
-      slot: 'B2-126',
-      level: 'Basement 2',
-      type: ParkingSpaceType.guest,
-      status: ParkingStatus.available,
-      monthlyFee: 10,
-      vehicle: '',
-      licensePlate: '',
-      assignedTo: 'Guest bay',
+    ParkingSlot(
+      id: 'slot-p02',
+      number: 'P-02',
+      location: 'Basement 1 · Zone A',
+      status: ParkingSlotStatus.available,
     ),
-    ParkingSpace(
-      id: 'space-b1-041',
-      slot: 'B1-041',
-      level: 'Basement 1',
-      type: ParkingSpaceType.tenant,
-      status: ParkingStatus.reserved,
-      monthlyFee: 45,
-      vehicle: 'Honda Civic',
-      licensePlate: 'XYZ-7788',
-      assignedTo: 'Jamie Rivera',
-    ),
-    ParkingSpace(
-      id: 'space-b1-042',
-      slot: 'B1-042',
-      level: 'Basement 1',
-      type: ParkingSpaceType.tenant,
-      status: ParkingStatus.blocked,
-      monthlyFee: 45,
-      vehicle: '',
-      licensePlate: '',
-      assignedTo: 'Maintenance zone',
+    ParkingSlot(
+      id: 'slot-p03',
+      number: 'P-03',
+      location: 'Basement 2 · Zone C',
+      status: ParkingSlotStatus.available,
     ),
   ];
 
-  static const List<ParkingEvent> _initialEvents = [
-    ParkingEvent(
-      id: 'parking-event-004',
-      type: ParkingEventType.entry,
-      timestamp: 'Sep 25, 2026 · 8:12 AM',
-      plate: 'ABC-1234',
-      slot: 'B2-125',
+  static const List<ResidentVehicle> _demoVehicles = <ResidentVehicle>[
+    ResidentVehicle(
+      id: 'vehicle-1',
+      type: ResidentVehicleType.car,
+      brand: 'Toyota',
+      model: 'Camry',
+      color: 'Pearl White',
+      licensePlate: 'YGN 1A-1234',
+      year: '2022',
+      isPrimary: true,
     ),
-    ParkingEvent(
-      id: 'parking-event-003',
-      type: ParkingEventType.exit,
-      timestamp: 'Sep 24, 2026 · 7:45 PM',
-      plate: 'ABC-1234',
-      slot: 'B2-125',
-    ),
-    ParkingEvent(
-      id: 'parking-event-002',
-      type: ParkingEventType.entry,
-      timestamp: 'Sep 24, 2026 · 9:05 AM',
-      plate: 'ABC-1234',
-      slot: 'B2-125',
-    ),
-    ParkingEvent(
-      id: 'parking-event-001',
-      type: ParkingEventType.exit,
-      timestamp: 'Sep 23, 2026 · 6:30 PM',
-      plate: 'ABC-1234',
-      slot: 'B2-125',
+    ResidentVehicle(
+      id: 'vehicle-2',
+      type: ResidentVehicleType.car,
+      brand: 'Honda',
+      model: 'Civic',
+      color: 'Midnight Blue',
+      licensePlate: 'YGN 2B-5678',
+      year: '2020',
     ),
   ];
 
-  static const List<GuestParkingRequest> _initialGuestRequests = [
-    GuestParkingRequest(
-      id: 'guest-parking-001',
-      guestName: 'Jamie Johnson',
-      vehicle: 'Nissan Leaf',
-      licensePlate: 'KLM-2210',
-      date: 'Sep 25, 2026',
-      window: '2:00 PM – 8:00 PM',
-      status: 'Approved',
-      requestedOn: 'Sep 24, 2026',
-    ),
-  ];
-
-  Future<List<ParkingSpace>> getSpaces() async => List.unmodifiable(_spaces);
-
-  Future<ParkingSpace?> getMySpace() async {
-    for (final space in _spaces) {
-      if (space.type == ParkingSpaceType.allocated) {
-        return space;
-      }
-    }
-    return null;
+  static List<VisitorParkingRequest> _demoRequests(DateTime now) {
+    final today = VisitorParkingRules.dateOnly(now);
+    DateTime day(int offset) => today.add(Duration(days: offset));
+    return <VisitorParkingRequest>[
+      VisitorParkingRequest(
+        id: 'visitor-parking-001',
+        visitorName: 'Aung Min Thu',
+        phone: '09 421 556 789',
+        vehicleType: ResidentVehicleType.car,
+        brandModel: 'Suzuki Swift',
+        color: 'Red',
+        licensePlate: 'YGN 3C-4412',
+        visitDate: day(1),
+        startTime: '10:00',
+        endTime: '14:00',
+        purpose: 'Family visit',
+        status: VisitorRequestStatus.pending,
+        requestedOn: day(-1),
+      ),
+      VisitorParkingRequest(
+        id: 'visitor-parking-002',
+        visitorName: 'Su Myat Noe',
+        phone: '09 778 120 334',
+        vehicleType: ResidentVehicleType.car,
+        brandModel: 'Mazda 3',
+        color: 'Grey',
+        licensePlate: 'YGN 5D-9021',
+        visitDate: day(3),
+        startTime: '18:00',
+        endTime: '21:00',
+        purpose: 'Dinner with family',
+        status: VisitorRequestStatus.approved,
+        assignedSlot: 'V-07',
+        requestedOn: day(-2),
+      ),
+      VisitorParkingRequest(
+        id: 'visitor-parking-003',
+        visitorName: 'Kyaw Htet',
+        phone: '09 555 002 118',
+        vehicleType: ResidentVehicleType.van,
+        brandModel: 'Toyota Hiace',
+        color: 'White',
+        licensePlate: 'YGN 6G-7788',
+        visitDate: day(0),
+        startTime: '09:00',
+        endTime: '18:00',
+        purpose: 'Moving furniture',
+        status: VisitorRequestStatus.active,
+        assignedSlot: 'V-01',
+        requestedOn: day(-1),
+      ),
+      VisitorParkingRequest(
+        id: 'visitor-parking-004',
+        visitorName: 'Ko Zaw Lin',
+        phone: '09 255 671 002',
+        vehicleType: ResidentVehicleType.motorcycle,
+        brandModel: 'Honda Wave',
+        color: 'Black',
+        licensePlate: 'YGN 8E-1150',
+        visitDate: day(-7),
+        startTime: '09:00',
+        endTime: '11:00',
+        status: VisitorRequestStatus.completed,
+        assignedSlot: 'V-02',
+        requestedOn: day(-8),
+      ),
+      VisitorParkingRequest(
+        id: 'visitor-parking-005',
+        visitorName: 'Hnin Wai',
+        phone: '09 300 418 776',
+        vehicleType: ResidentVehicleType.car,
+        brandModel: 'Toyota Vitz',
+        color: 'Silver',
+        licensePlate: 'YGN 4F-3307',
+        visitDate: day(-3),
+        startTime: '13:00',
+        endTime: '16:00',
+        status: VisitorRequestStatus.cancelled,
+        requestedOn: day(-4),
+      ),
+      VisitorParkingRequest(
+        id: 'visitor-parking-006',
+        visitorName: 'Nyi Nyi',
+        phone: '09 111 222 333',
+        vehicleType: ResidentVehicleType.car,
+        brandModel: 'Kia Morning',
+        color: 'Blue',
+        licensePlate: 'YGN 9H-2210',
+        visitDate: day(-10),
+        startTime: '08:00',
+        endTime: '10:00',
+        status: VisitorRequestStatus.rejected,
+        requestedOn: day(-11),
+      ),
+      VisitorParkingRequest(
+        id: 'visitor-parking-007',
+        visitorName: 'Mya Mya',
+        phone: '09 444 555 666',
+        vehicleType: ResidentVehicleType.car,
+        brandModel: 'Nissan Leaf',
+        color: 'Green',
+        licensePlate: 'YGN 7K-1188',
+        visitDate: day(-14),
+        startTime: '15:00',
+        endTime: '17:00',
+        status: VisitorRequestStatus.expired,
+        assignedSlot: 'V-05',
+        requestedOn: day(-15),
+      ),
+    ];
   }
 
-  Future<List<ParkingEvent>> getEvents() async => List.unmodifiable(_events);
+  Future<List<ParkingSlot>> getMySlots() async => List.unmodifiable(_slots);
 
-  Future<List<GuestParkingRequest>> getGuestRequests() async =>
-      List.unmodifiable(_guestRequests);
+  Future<List<ResidentVehicle>> getMyVehicles() async =>
+      List.unmodifiable(_vehicles);
 
-  Future<ParkingSpace> updateVehicle(
-    ParkingSpace space,
-    String vehicle,
-    String plate,
+  Future<List<VisitorParkingRequest>> getVisitorRequests() async =>
+      List.unmodifiable(_requests);
+
+  /// Creates a pending request. No slot is assigned here: management does that
+  /// after approval, and residents never choose one.
+  Future<VisitorParkingRequest> registerVisitorParking(
+    VisitorParkingRequest request,
   ) async {
-    if (vehicle.trim().isEmpty || plate.trim().isEmpty) {
-      throw const AppException('Vehicle model and plate are required.');
-    }
-    for (final other in _spaces) {
-      if (other.id != space.id && other.licensePlate == plate.trim()) {
-        throw const AppException(
-          'That plate is already registered in the building.',
-        );
-      }
-    }
-    final index = _spaces.indexWhere((item) => item.id == space.id);
-    if (index == -1) {
-      throw const AppException('Parking space could not be found.');
-    }
-    final updated = _spaces[index].copyWith(
-      vehicle: vehicle.trim(),
-      licensePlate: plate.trim().toUpperCase(),
-      status: ParkingStatus.occupied,
+    final validation = VisitorParkingRules.validate(
+      visitorName: request.visitorName,
+      phone: request.phone,
+      brandModel: request.brandModel,
+      color: request.color,
+      licensePlate: request.licensePlate,
+      visitDate: request.visitDate,
+      startTime: request.startTime,
+      endTime: request.endTime,
+      now: _now(),
     );
-    _spaces[index] = updated;
-    return updated;
-  }
+    if (validation != null) {
+      throw AppException(validation);
+    }
 
-  Future<GuestParkingRequest> requestGuestParking(
-    GuestParkingRequest request,
-  ) async {
-    if (request.guestName.trim().isEmpty) {
-      throw const AppException('Guest name is required.');
-    }
-    if (request.licensePlate.trim().length < 3) {
-      throw const AppException('Enter the guest vehicle plate.');
-    }
-    final created = GuestParkingRequest(
-      id: 'guest-parking-${DateTime.now().microsecondsSinceEpoch}',
-      guestName: request.guestName.trim(),
-      vehicle: request.vehicle.trim(),
+    final created = VisitorParkingRequest(
+      id: 'visitor-parking-${_now().microsecondsSinceEpoch}',
+      visitorName: request.visitorName.trim(),
+      phone: request.phone.trim(),
+      vehicleType: request.vehicleType,
+      brandModel: request.brandModel.trim(),
+      color: request.color.trim(),
       licensePlate: request.licensePlate.trim().toUpperCase(),
-      date: request.date,
-      window: request.window,
-      status: 'Pending review',
-      requestedOn: 'Sep 25, 2026',
-      note: request.note,
+      visitDate: VisitorParkingRules.dateOnly(request.visitDate),
+      startTime: request.startTime,
+      endTime: request.endTime,
+      purpose: request.purpose.trim(),
+      status: VisitorRequestStatus.pending,
+      requestedOn: _now(),
     );
-    _guestRequests.insert(0, created);
+    _requests.insert(0, created);
     return created;
   }
 
-  Future<GuestParkingRequest> cancelGuestParking(
-    GuestParkingRequest request,
+  /// Cancels an existing request in place, never creating a duplicate.
+  Future<VisitorParkingRequest> cancelVisitorParking(
+    VisitorParkingRequest request,
   ) async {
-    final index = _guestRequests.indexWhere((item) => item.id == request.id);
+    final index = _requests.indexWhere((item) => item.id == request.id);
     if (index == -1) {
-      throw const AppException('Guest parking request could not be found.');
+      throw const AppException('Parking request could not be found.');
     }
-    if (_guestRequests[index].status == 'Cancelled') {
-      throw const AppException('This request is already cancelled.');
+    if (!_requests[index].status.isCancellable) {
+      throw const AppException(
+        'Only pending or approved requests can be cancelled.',
+      );
     }
-    final updated = GuestParkingRequest(
-      id: _guestRequests[index].id,
-      guestName: _guestRequests[index].guestName,
-      vehicle: _guestRequests[index].vehicle,
-      licensePlate: _guestRequests[index].licensePlate,
-      date: _guestRequests[index].date,
-      window: _guestRequests[index].window,
-      status: 'Cancelled',
-      requestedOn: _guestRequests[index].requestedOn,
-      note: _guestRequests[index].note,
+    final updated = _requests[index].copyWith(
+      status: VisitorRequestStatus.cancelled,
     );
-    _guestRequests[index] = updated;
+    _requests[index] = updated;
     return updated;
   }
 }

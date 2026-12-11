@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../session/presentation/controllers/session_controller.dart';
 import '../../domain/entities/parking.dart';
 import '../../domain/usecases/parking_usecases.dart';
 
@@ -8,10 +9,14 @@ class ParkingController extends GetxController {
   ParkingController(this.useCases);
 
   final ParkingUseCases useCases;
-  final spaces = <ParkingSpace>[].obs;
-  final events = <ParkingEvent>[].obs;
-  final guestRequests = <GuestParkingRequest>[].obs;
-  final mySpace = Rxn<ParkingSpace>();
+
+  final slots = <ParkingSlot>[].obs;
+  final vehicles = <ResidentVehicle>[].obs;
+  final requests = <VisitorParkingRequest>[].obs;
+
+  final selectedSection = ParkingSection.myParking.obs;
+  final requestFilter = ParkingRequestFilter.upcoming.obs;
+
   final isLoading = false.obs;
   final isSubmitting = false.obs;
   final errorMessage = RxnString();
@@ -22,20 +27,61 @@ class ParkingController extends GetxController {
     loadParking();
   }
 
-  int get availableCount =>
-      spaces.where((space) => space.status == ParkingStatus.available).length;
+  int get slotCount => slots.length;
 
-  int get activeGuestRequests =>
-      guestRequests.where((request) => request.status != 'Cancelled').length;
+  int get activeRequestCount => requests
+      .where((request) => request.status == VisitorRequestStatus.active)
+      .length;
+
+  List<VisitorParkingRequest> get visibleRequests => requests
+      .where((request) => requestFilter.value.matches(request.status))
+      .toList();
+
+  List<VisitorParkingRequest> get upcomingRequests => requests
+      .where((request) => ParkingRequestFilter.upcoming.matches(request.status))
+      .toList();
+
+  /// Resident identity for the slot summary, falling back to demo values when
+  /// no session is available (tests, previews).
+  String get residentName {
+    if (Get.isRegistered<SessionController>()) {
+      final name =
+          Get.find<SessionController>().currentUser?.displayName.trim() ?? '';
+      if (name.isNotEmpty) return name;
+    }
+    return 'Thant Zin Oo';
+  }
+
+  String get unitLabel {
+    if (Get.isRegistered<SessionController>()) {
+      final unit = Get.find<SessionController>().unitLabel.trim();
+      if (unit.isNotEmpty) return unit;
+    }
+    return 'Unit A-1205';
+  }
+
+  void selectSection(ParkingSection section) {
+    selectedSection.value = section;
+  }
+
+  void selectRequestFilter(ParkingRequestFilter filter) {
+    requestFilter.value = filter;
+  }
+
+  VisitorParkingRequest? requestById(String id) {
+    for (final request in requests) {
+      if (request.id == id) return request;
+    }
+    return null;
+  }
 
   Future<void> loadParking() async {
     isLoading.value = true;
     errorMessage.value = null;
     try {
-      mySpace.value = await useCases.getMySpace();
-      spaces.assignAll(await useCases.getSpaces());
-      events.assignAll(await useCases.getEvents());
-      guestRequests.assignAll(await useCases.getGuestRequests());
+      slots.assignAll(await useCases.getMySlots());
+      vehicles.assignAll(await useCases.getMyVehicles());
+      requests.assignAll(await useCases.getVisitorRequests());
     } on AppException catch (error) {
       errorMessage.value = error.message;
     } catch (_) {
@@ -45,87 +91,92 @@ class ParkingController extends GetxController {
     }
   }
 
-  Future<ParkingSpace?> updateVehicle(String vehicle, String plate) async {
-    final space = mySpace.value;
-    if (space == null) {
-      errorMessage.value = 'No parking space is assigned to your unit.';
-      return null;
-    }
-    isSubmitting.value = true;
-    errorMessage.value = null;
-    try {
-      final updated = await useCases.updateVehicle(space, vehicle, plate);
-      mySpace.value = updated;
-      final index = spaces.indexWhere((item) => item.id == updated.id);
-      if (index != -1) {
-        spaces[index] = updated;
-      }
-      return updated;
-    } on AppException catch (error) {
-      errorMessage.value = error.message;
-      return null;
-    } catch (_) {
-      errorMessage.value = 'Unable to update the vehicle.';
-      return null;
-    } finally {
-      isSubmitting.value = false;
-    }
-  }
-
-  Future<GuestParkingRequest?> requestGuestParking({
-    required String guestName,
-    required String vehicle,
-    required String plate,
-    required String date,
-    required String window,
-    String note = '',
+  /// Registers a visitor vehicle. The resident never chooses a slot; the
+  /// request starts pending and management assigns one later.
+  Future<VisitorParkingRequest?> registerVisitorParking({
+    required String visitorName,
+    required String phone,
+    required ResidentVehicleType vehicleType,
+    required String brandModel,
+    required String color,
+    required String licensePlate,
+    required DateTime visitDate,
+    required String startTime,
+    required String endTime,
+    String purpose = '',
   }) async {
+    if (isSubmitting.value) return null;
+
+    final validation = VisitorParkingRules.validate(
+      visitorName: visitorName,
+      phone: phone,
+      brandModel: brandModel,
+      color: color,
+      licensePlate: licensePlate,
+      visitDate: visitDate,
+      startTime: startTime,
+      endTime: endTime,
+    );
+    if (validation != null) {
+      errorMessage.value = validation;
+      return null;
+    }
+
     isSubmitting.value = true;
     errorMessage.value = null;
     try {
-      final created = await useCases.requestGuestParking(
-        GuestParkingRequest(
-          id: 'local-guest-parking',
-          guestName: guestName,
-          vehicle: vehicle,
-          licensePlate: plate,
-          date: date,
-          window: window,
-          status: 'Pending review',
-          requestedOn: 'Sep 25, 2026',
-          note: note,
+      final created = await useCases.registerVisitorParking(
+        VisitorParkingRequest(
+          id: '',
+          visitorName: visitorName.trim(),
+          phone: phone.trim(),
+          vehicleType: vehicleType,
+          brandModel: brandModel.trim(),
+          color: color.trim(),
+          licensePlate: licensePlate.trim().toUpperCase(),
+          visitDate: VisitorParkingRules.dateOnly(visitDate),
+          startTime: startTime,
+          endTime: endTime,
+          purpose: purpose.trim(),
+          status: VisitorRequestStatus.pending,
+          requestedOn: DateTime.now(),
         ),
       );
-      guestRequests.insert(0, created);
+      requests.insert(0, created);
+      requestFilter.value = ParkingRequestFilter.upcoming;
+      selectedSection.value = ParkingSection.requests;
       return created;
     } on AppException catch (error) {
       errorMessage.value = error.message;
       return null;
     } catch (_) {
-      errorMessage.value = 'Unable to request guest parking.';
+      errorMessage.value = 'Unable to register the visitor parking request.';
       return null;
     } finally {
       isSubmitting.value = false;
     }
   }
 
-  Future<GuestParkingRequest?> cancelGuestParking(
-    GuestParkingRequest request,
+  /// Cancels a pending or approved request in place.
+  Future<VisitorParkingRequest?> cancelVisitorParking(
+    VisitorParkingRequest request,
   ) async {
+    if (isSubmitting.value || !request.status.isCancellable) return null;
+
     isSubmitting.value = true;
     errorMessage.value = null;
     try {
-      final updated = await useCases.cancelGuestParking(request);
-      final index = guestRequests.indexWhere((item) => item.id == updated.id);
+      final updated = await useCases.cancelVisitorParking(request);
+      final index = requests.indexWhere((item) => item.id == updated.id);
       if (index != -1) {
-        guestRequests[index] = updated;
+        requests[index] = updated;
       }
       return updated;
     } on AppException catch (error) {
       errorMessage.value = error.message;
       return null;
     } catch (_) {
-      errorMessage.value = 'Unable to cancel the request.';
+      errorMessage.value = 'Unable to cancel the parking request.';
       return null;
     } finally {
       isSubmitting.value = false;

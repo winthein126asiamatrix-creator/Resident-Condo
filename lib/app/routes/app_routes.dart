@@ -38,6 +38,7 @@ abstract final class AppRoutes {
   static const serviceRequest = '/services/request';
   static const serviceRequestDetail = '/services/request/detail';
   static const parking = '/parking';
+  static const visitorParking = '/parking/visitor';
   static const complaints = '/complaints';
   static const complaintCreate = '/complaints/create';
   static const complaintDetail = '/complaints/detail';
