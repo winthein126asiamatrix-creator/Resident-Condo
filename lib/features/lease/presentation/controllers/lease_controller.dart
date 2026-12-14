@@ -6,12 +6,17 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/connectivity_service.dart';
 import '../../../../core/network/refresh_registry.dart';
 import '../../../../core/utils/app_dates.dart';
+import '../../../config/presentation/controllers/condo_config_controller.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../domain/entities/lease.dart';
+import '../../domain/services/lease_renewal_terms.dart';
 import '../../domain/usecases/lease_usecases.dart';
 
 class LeaseController extends GetxController {
-  LeaseController(this.useCases);
+  LeaseController(this.useCases, {CondoConfigController? configController})
+    : _configOverride = configController;
+
+  final CondoConfigController? _configOverride;
 
   /// The registry key this controller re-fetches under.
   static const String screen = 'lease';
@@ -43,6 +48,18 @@ class LeaseController extends GetxController {
   SessionController? get _session => Get.isRegistered<SessionController>()
       ? Get.find<SessionController>()
       : null;
+
+  /// The condo config is app scoped, but a unit test can construct this
+  /// controller without the full graph.
+  CondoConfigController? get _configController =>
+      _configOverride ??
+      (Get.isRegistered<CondoConfigController>()
+          ? Get.find<CondoConfigController>()
+          : null);
+
+  /// Duration limits for a renewal, resolved from the condo config.
+  LeaseRenewalTerms get renewalTerms =>
+      LeaseRenewalTerms(config: _configController?.leaseConfig);
 
   RefreshRegistry? get _registry =>
       Get.isRegistered<RefreshRegistry>() ? Get.find<RefreshRegistry>() : null;
@@ -141,7 +158,8 @@ class LeaseController extends GetxController {
     final text = value.trim();
     if (text.isEmpty) return null;
     final isIso = RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(text);
-    final isDisplay = RegExp(r'^[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}$').hasMatch(text);
+    final isDisplay = RegExp(r'^[A-Z][a-z]{2}\s+\d{1,2},\s+\d{4}$')
+        .hasMatch(text);
     if (!isIso && !isDisplay) return null;
     return AppDates.dateOnly(AppDates.parse(text));
   }
@@ -152,10 +170,7 @@ class LeaseController extends GetxController {
     return !start.isAfter(AppDates.dateOnly(DateTime.now()));
   }
 
-  LeaseRenewal? approvedRenewalFor(
-    Lease lease, {
-    required bool effective,
-  }) {
+  LeaseRenewal? approvedRenewalFor(Lease lease, {required bool effective}) {
     LeaseRenewal? best;
     DateTime? bestStart;
     for (final renewal in renewalsFor(lease)) {
@@ -297,6 +312,7 @@ class LeaseController extends GetxController {
     required DateTime proposedEnd,
     required double proposedRent,
     String note = '',
+    LeaseRenewalTerms? terms,
   }) async {
     if (isSubmitting.value) {
       return null;
@@ -311,6 +327,24 @@ class LeaseController extends GetxController {
     }
     if (!proposedEnd.isAfter(proposedStart)) {
       errorMessage.value = 'The end date must be after the start date.';
+      return null;
+    }
+
+    // The page restricts the pickers, but submission is validated here too so
+    // a caller can never send a term outside the configured range.
+    final configController = _configController;
+    if (configController != null && configController.config.value == null) {
+      errorMessage.value =
+          'Lease term limits are still loading. Please try again.';
+      return null;
+    }
+    final resolvedTerms = terms ?? renewalTerms;
+    final durationError = resolvedTerms.validateTerm(
+      proposedStart,
+      proposedEnd,
+    );
+    if (durationError != null) {
+      errorMessage.value = durationError;
       return null;
     }
 

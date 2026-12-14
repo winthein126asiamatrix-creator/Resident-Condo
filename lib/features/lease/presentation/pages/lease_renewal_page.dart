@@ -25,7 +25,11 @@ import '../../../../core/widgets/app_state_message.dart';
 
 import '../../../../core/widgets/app_status_pill.dart';
 
+import '../../../config/presentation/controllers/condo_config_controller.dart';
+
 import '../../domain/entities/lease.dart';
+
+import '../../domain/services/lease_renewal_terms.dart';
 
 import '../controllers/lease_controller.dart';
 
@@ -49,23 +53,46 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
   late DateTime _end;
   bool _seeded = false;
   String _error = '';
+  Worker? _configWorker;
+
+  CondoConfigController? get _configController =>
+      Get.isRegistered<CondoConfigController>()
+      ? Get.find<CondoConfigController>()
+      : null;
 
   /// The day after the current term ends, which is the earliest sensible start
   /// for a renewal and the day the form opens on.
   static DateTime _firstRenewalDay(Lease lease) =>
       AppDates.dateOnly(lease.endDate).add(Duration(days: 1));
 
-  /// Quick lengths, counted from the chosen start. A term usually ends the day
-  /// before the anniversary, so each option lands there. A year is the usual ask
-  /// and is what the form starts on.
-  static List<_DatePreset> _endPresets(DateTime start) {
+  /// Quick lengths generated from the configured duration range.
+  ///
+  /// The old fixed 4/6/12 list is only a preference seed inside
+  /// [LeaseRenewalTerms]; options outside the configured range are never shown.
+  List<_DatePreset> _endPresets(DateTime start) {
+    final terms = controller.renewalTerms;
     return [
-      for (final months in [4, 6, 12])
+      for (final months in terms.quickDurations())
         _DatePreset(
-          AppDates.addMonths(start, months).subtract(Duration(days: 1)),
-          '+$months months',
+          terms.endForMonths(start, months),
+          '+${_monthsLabel(months)}',
+          months,
         ),
     ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final config = _configController;
+    if (config != null) {
+      // Limits can arrive after the page opens (cache, then refresh). Re-clamp
+      // the selection instead of leaving an invalid term on screen.
+      _configWorker = ever(config.config, (_) {
+        if (!mounted || !_seeded) return;
+        _clampSelectionToTerms();
+      });
+    }
   }
 
   @override
@@ -83,12 +110,14 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
     }
     _seeded = true;
     _start = _firstRenewalDay(lease);
-    _end = _endPresets(_start).last.value;
+    final terms = controller.renewalTerms;
+    _end = terms.endForMonths(_start, terms.defaultMonths);
     _rentController.text = (lease.monthlyRent * 1.03).round().toString();
   }
 
   @override
   void dispose() {
+    _configWorker?.dispose();
     _rentController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -126,6 +155,11 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
       // }
 
       _seed(lease);
+      final terms = controller.renewalTerms;
+      final availability = _termsAvailability(terms);
+      final canSubmit =
+          availability == _TermsAvailability.ready ||
+          availability == _TermsAvailability.unconfigured;
 
       return Scaffold(
         appBar: AppDetailAppBar(title: 'Lease renewal'),
@@ -193,6 +227,10 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
               start: _start,
               end: _end,
               endPresets: _endPresets(_start),
+              selectedMonths: terms.monthsBetween(_start, _end),
+              rangeHint: _rangeHint(terms),
+              availability: availability,
+              onRetry: _retryConfig,
               onEndSelected: (value) => setState(() {
                 _end = value;
                 _error = '';
@@ -221,6 +259,10 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
               hint: 'Add context for the other party',
             ),
             24.h.heightBox(),
+            if (_error.isNotEmpty) ...[
+              10.h.heightBox(),
+              Text(_error, style: TextStyle(color: AppPalette.danger)),
+            ],
             if (controller.errorMessage.value != null) ...[
               10.h.heightBox(),
               Text(
@@ -231,7 +273,9 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
             10.h.heightBox(),
             FilledButton.icon(
               key: Key('submit-renewal'),
-              onPressed: controller.isSubmitting.value ? null : _submit,
+              onPressed: controller.isSubmitting.value || !canSubmit
+                  ? null
+                  : _submit,
               icon: controller.isSubmitting.value
                   ? SizedBox(
                       width: 18,
@@ -267,6 +311,26 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
       return;
     }
 
+    final terms = controller.renewalTerms;
+    final availability = _termsAvailability(terms);
+    if (availability == _TermsAvailability.loading ||
+        availability == _TermsAvailability.unavailable) {
+      setState(() => _error = 'Lease term limits are not available yet.');
+      return;
+    }
+    if (availability == _TermsAvailability.invalid) {
+      setState(
+        () => _error =
+            'Lease term limits are misconfigured. Please contact management.',
+      );
+      return;
+    }
+    final durationError = terms.validateTerm(_start, _end);
+    if (durationError != null) {
+      setState(() => _error = durationError);
+      return;
+    }
+
     final lease = controller.selectedLease.value;
     if (lease == null) {
       return;
@@ -296,9 +360,11 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
       return;
     }
     if (renewal == null) {
-      setState(() {
-        _error = controller.errorMessage.value ?? 'The request failed.';
-      });
+      // The controller's message is rendered separately, so only fill the
+      // inline error when it has nothing to say.
+      if (controller.errorMessage.value == null) {
+        setState(() => _error = 'The request failed.');
+      }
       return;
     }
     Get.offNamed(AppRoutes.leaseRenewalSent, arguments: renewal);
@@ -323,24 +389,33 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
     if (picked == null) {
       return;
     }
+    final terms = controller.renewalTerms;
     setState(() {
       // The resident has already chosen how long they want, so moving the start
       // moves the end by the same number of days and keeps the term intact.
+      // The result is re-clamped if the configured range no longer allows it.
       final span = AppDates.daysBetween(_start, _end).clamp(1, 36500);
       _start = AppDates.dateOnly(picked);
-      _end = _start.add(Duration(days: span));
+      _end = _clampedEnd(_start, _start.add(Duration(days: span)), terms);
       _error = '';
     });
   }
 
   /// Opens the calendar for the end date, bounded to a real term after the
-  /// chosen start.
+  /// chosen start and to the configured duration range.
   Future<void> _pickCustomEnd() async {
-    final first = _start.add(Duration(days: 1));
-    final last = AppDates.addMonths(_start, 120);
+    final terms = controller.renewalTerms;
+    final earliest = terms.isValid ? terms.earliestEnd(_start) : null;
+    final latest = terms.isValid ? terms.latestEnd(_start) : null;
+    final first = earliest ?? _start.add(const Duration(days: 1));
+    // Keep the previous technical guard when no configured maximum exists.
+    final last = latest ?? AppDates.addMonths(_start, 120);
+    final initial = _end.isBefore(first)
+        ? first
+        : (_end.isAfter(last) ? last : _end);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _end.isBefore(first) || _end.isAfter(last) ? first : _end,
+      initialDate: initial,
       firstDate: first,
       lastDate: last,
       helpText: 'New end date',
@@ -355,8 +430,11 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
   }
 
   /// How long the proposed term is, in the words the resident would use.
+  ///
+  /// Whole months come from the same calendar-month count used for validation,
+  /// so the label and the enforced limits can never disagree.
   String _durationLabel() {
-    final months = AppDates.monthsBetween(_start, _end);
+    final months = controller.renewalTerms.monthsBetween(_start, _end);
     final days = AppDates.inclusiveDaysBetween(_start, _end);
     final parts = <String>[];
     if (months == 12) {
@@ -369,16 +447,90 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
     parts.add('$days day${days == 1 ? '' : 's'}');
     return parts.join(' · ');
   }
+
+  /// The nearest end date that satisfies [terms], leaving a valid date alone.
+  DateTime _clampedEnd(DateTime start, DateTime end, LeaseRenewalTerms terms) {
+    if (!terms.isValid || !terms.isConfigured) return end;
+    final months = terms.monthsBetween(start, end);
+    if (terms.contains(months)) return end;
+    var clamped = months < 1 ? 1 : months;
+    final min = terms.minMonths;
+    final max = terms.maxMonths;
+    if (min != null && clamped < min) clamped = min;
+    if (max != null && clamped > max) clamped = max;
+    return terms.endForMonths(start, clamped);
+  }
+
+  void _clampSelectionToTerms() {
+    final next = _clampedEnd(_start, _end, controller.renewalTerms);
+    if (next == _end) return;
+    setState(() {
+      _end = next;
+      _error = '';
+    });
+  }
+
+  _TermsAvailability _termsAvailability(LeaseRenewalTerms terms) {
+    final configController = _configController;
+    if (configController == null) {
+      return terms.isConfigured
+          ? _TermsAvailability.ready
+          : _TermsAvailability.unconfigured;
+    }
+    final config = configController.config.value;
+    if (config == null) {
+      if (configController.isLoading.value) {
+        return _TermsAvailability.loading;
+      }
+      if (configController.errorMessage.value != null) {
+        return _TermsAvailability.unavailable;
+      }
+      return _TermsAvailability.loading;
+    }
+    // A config with no lease block is not an error: there are no limits to
+    // apply, so the form falls back to the basic date checks.
+    if (config.lease == null) return _TermsAvailability.unconfigured;
+    if (!terms.isValid) return _TermsAvailability.invalid;
+    if (!terms.isConfigured) return _TermsAvailability.unconfigured;
+    return _TermsAvailability.ready;
+  }
+
+  String? _rangeHint(LeaseRenewalTerms terms) {
+    if (!terms.isValid) return null;
+    final min = terms.minMonths;
+    final max = terms.maxMonths;
+    if (min != null && max != null) {
+      return min == max
+          ? 'Renewal term is fixed at ${_monthsLabel(min)}.'
+          : 'Renewal terms from $min to ${_monthsLabel(max)}.';
+    }
+    if (min != null) return 'Minimum renewal term is ${_monthsLabel(min)}.';
+    if (max != null) return 'Maximum renewal term is ${_monthsLabel(max)}.';
+    return null;
+  }
+
+  void _retryConfig() {
+    _configController?.retry();
+  }
 }
+
+String _monthsLabel(int months) => '$months month${months == 1 ? '' : 's'}';
+
+/// How the configured lease duration limits can be used on this screen.
+enum _TermsAvailability { ready, unconfigured, loading, unavailable, invalid }
 
 /// A quick date option: the day itself, plus the shorthand a resident would use
 /// to ask for it.
 @immutable
 class _DatePreset {
-  const _DatePreset(this.value, this.label);
+  const _DatePreset(this.value, this.label, this.months);
 
   final DateTime value;
   final String label;
+
+  /// Term length this preset represents, used to highlight the chip when the
+  /// selected dates fall in the same month window.
+  final int months;
 }
 
 /// The term a resident is proposing: both dates, how long they add up to, and
@@ -393,6 +545,10 @@ class _TermPicker extends StatelessWidget {
     required this.start,
     required this.end,
     required this.endPresets,
+    required this.selectedMonths,
+    required this.rangeHint,
+    required this.availability,
+    required this.onRetry,
     required this.onEndSelected,
     required this.onPickStart,
     required this.onPickEnd,
@@ -403,6 +559,10 @@ class _TermPicker extends StatelessWidget {
   final DateTime start;
   final DateTime end;
   final List<_DatePreset> endPresets;
+  final int selectedMonths;
+  final String? rangeHint;
+  final _TermsAvailability availability;
+  final VoidCallback onRetry;
   final ValueChanged<DateTime> onEndSelected;
   final VoidCallback onPickStart;
   final VoidCallback onPickEnd;
@@ -448,24 +608,86 @@ class _TermPicker extends StatelessWidget {
               ),
               12.h.heightBox(),
               _DurationStrip(lease: lease, start: start, label: durationLabel),
+              if (rangeHint != null) ...[
+                10.h.heightBox(),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    rangeHint!,
+                    style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
-        16.h.heightBox(),
-        Text(
-          'Quick lengths',
-          style: TextStyle(
-            color: tokens.mutedStrong,
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w700,
+        if (availability == _TermsAvailability.loading) ...[
+          12.h.heightBox(),
+          Row(
+            children: [
+              SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: tokens.brand,
+                ),
+              ),
+              8.w.widthBox(),
+              Expanded(
+                child: Text(
+                  'Loading lease term limits…',
+                  style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+                ),
+              ),
+            ],
           ),
-        ),
-        8.h.heightBox(),
-        _QuickDateRow(
-          presets: endPresets,
-          selected: end,
-          onSelected: onEndSelected,
-        ),
+        ],
+        if (availability == _TermsAvailability.unavailable ||
+            availability == _TermsAvailability.invalid) ...[
+          12.h.heightBox(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline_rounded,
+                size: 15,
+                color: AppPalette.danger,
+              ),
+              6.w.widthBox(),
+              Expanded(
+                child: Text(
+                  availability == _TermsAvailability.invalid
+                      ? 'Lease term limits are misconfigured. Please contact management.'
+                      : 'Lease term limits are unavailable.',
+                  style: TextStyle(
+                    color: AppPalette.danger,
+                    fontSize: 11.5.sp,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+              TextButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ),
+        ],
+        if (endPresets.isNotEmpty) ...[
+          16.h.heightBox(),
+          Text(
+            'Quick lengths',
+            style: TextStyle(
+              color: tokens.mutedStrong,
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          8.h.heightBox(),
+          _QuickDateRow(
+            presets: endPresets,
+            selectedMonths: selectedMonths,
+            onSelected: onEndSelected,
+          ),
+        ],
       ],
     );
   }
@@ -643,12 +865,12 @@ class _DurationStrip extends StatelessWidget {
 class _QuickDateRow extends StatelessWidget {
   const _QuickDateRow({
     required this.presets,
-    required this.selected,
+    required this.selectedMonths,
     required this.onSelected,
   });
 
   final List<_DatePreset> presets;
-  final DateTime selected;
+  final int selectedMonths;
   final ValueChanged<DateTime> onSelected;
 
   @override
@@ -661,7 +883,7 @@ class _QuickDateRow extends StatelessWidget {
           _QuickDateChip(
             key: Key('renewal-length-$index'),
             preset: presets[index],
-            selected: presets[index].value == selected,
+            selected: presets[index].months == selectedMonths,
             onTap: () {
               vibrateNow();
               onSelected(presets[index].value);

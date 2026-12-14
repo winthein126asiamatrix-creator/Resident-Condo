@@ -69,6 +69,15 @@ class CondoConfigController extends GetxController {
     });
   }
 
+  /// Re-attempts a load after a failure.
+  ///
+  /// [loadForSession] attempts once per account, so a retry has to clear that
+  /// guard first. Cached values stay visible until the fresh response lands.
+  Future<void> retry() {
+    _attempted = false;
+    return loadForSession(refresh: true);
+  }
+
   Future<void> _run(String accountKey, bool refresh) async {
     if (_accountKey != accountKey) {
       _accountKey = accountKey;

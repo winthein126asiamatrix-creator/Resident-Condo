@@ -420,7 +420,24 @@ class LeaseConfig {
   int? get effectiveMaxLeaseMonths =>
       maxLeaseMonths != null && maxLeaseMonths! > 0 ? maxLeaseMonths : null;
 
+  /// Whether the configured range can be satisfied at all.
+  ///
+  /// A missing side is fine (that limit simply does not apply), but a minimum
+  /// above the maximum leaves no valid term and must not be silently ignored.
+  bool get hasValidLeaseRange {
+    final min = effectiveMinLeaseMonths;
+    final max = effectiveMaxLeaseMonths;
+    return min == null || max == null || min <= max;
+  }
+
+  String? get leaseRangeError => hasValidLeaseRange
+      ? null
+      : 'Lease term limits are misconfigured. Please contact management.';
+
   String? validateRenewalMonths(int months) {
+    if (!hasValidLeaseRange) {
+      return leaseRangeError;
+    }
     final min = effectiveMinLeaseMonths;
     final max = effectiveMaxLeaseMonths;
     if (min != null && months < min) {
