@@ -414,6 +414,7 @@ class MaintenanceController extends GetxController {
   }
 
   bool canCancelRequest(MaintenanceRequest request) {
+   // if(request.status == .submitted) return true;
     if (!request.canCancel) return false;
     final appointment = MaintenanceBookingConfig.parseAppointment(
       request.preferredDate,
@@ -424,7 +425,7 @@ class MaintenanceController extends GetxController {
           DateTime.now(),
           appointment,
         ) ??
-        true;
+        true && request.status != .submitted;
   }
 
   Future<bool> cancelRequest(MaintenanceRequest request, String reason) async {

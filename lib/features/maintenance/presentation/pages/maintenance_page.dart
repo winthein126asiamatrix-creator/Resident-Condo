@@ -71,10 +71,6 @@ class MaintenancePage extends GetView<MaintenanceController> {
                             '${controller.inProgressCount} in progress  '
                             '${controller.completedCount} completed',
                         footnote: 'Our team reviews every request and keeps you posted.',
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: tokens.brandOnDark,
-                        ),
                       ),
                       18.h.heightBox(),
                       AppPrimaryAction(
@@ -126,45 +122,6 @@ class MaintenancePage extends GetView<MaintenanceController> {
                 ),
         ),
       ),
-    );
-  }
-}
-
-class _MaintenanceHeader extends StatelessWidget {
-  const _MaintenanceHeader({required this.onRefresh});
-  final Future<void> Function() onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Maintenance',
-                style: TextStyle(
-                  fontSize: 25.sp,
-                  fontWeight: FontWeight.w800,
-                  color: tokens.ink,
-                ),
-              ),
-              4.h.heightBox(),
-              Text(
-                'Keep your home running smoothly',
-                style: TextStyle(color: tokens.muted),
-              ),
-            ],
-          ),
-        ),
-        IconButton(
-          onPressed: onRefresh,
-          tooltip: 'Refresh maintenance requests',
-          icon: Icon(Icons.refresh_rounded, color: tokens.muted),
-        ),
-      ],
     );
   }
 }

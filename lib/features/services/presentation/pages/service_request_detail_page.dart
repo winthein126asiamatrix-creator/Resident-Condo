@@ -2,6 +2,7 @@ import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:test/core/widgets/app_primary_action.dart';
 
 import '../../../../core/theme/app_palette.dart';
 
@@ -114,6 +115,7 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                 title: 'Your notes',
                 child: Text(
                   current.notes,
+                  maxLines: 8,
                   style: TextStyle(color: tokens.mutedStrong, height: 1.4),
                 ),
               ),
@@ -124,7 +126,7 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
             _Timeline(status: current.status),
             20.h.heightBox(),
             if (current.canCancel)
-              OutlinedButton.icon(
+              FilledButton.icon(
                 onPressed:
                     controller.isSubmitting.value ||
                         controller.isCancelling.value
@@ -141,13 +143,19 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                           ),
                         ),
                       )
-                    : Icon(Icons.cancel_outlined, size: 18),
+                    : Icon(Icons.cancel_outlined, size: 18,color: tokens.infoTint,),
                 label: Text(
                   controller.isCancelling.value
                       ? 'Cancelling request...'
                       : 'Cancel request',
+                  style: TextStyle(
+                    color: tokens.infoTint,
+                    fontSize: 15.5.sp,
+                    letterSpacing: 0.1,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                style: OutlinedButton.styleFrom(
+                style: FilledButton.styleFrom(
                   foregroundColor: tokens.brand,
                   side: BorderSide(color: tokens.brand.withValues(alpha: 0.4)),
                   minimumSize: Size.fromHeight(50),
