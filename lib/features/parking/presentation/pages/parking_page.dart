@@ -3,19 +3,20 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
-import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/utils/sized_box_extensions.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_detail_app_bar.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_state_message.dart';
 import '../../domain/entities/parking.dart';
 import '../controllers/parking_controller.dart';
 import '../widgets/parking_widgets.dart';
+import '../widgets/slot_request_widgets.dart';
 
 class ParkingPage extends GetView<ParkingController> {
   const ParkingPage({super.key});
@@ -25,7 +26,7 @@ class ParkingPage extends GetView<ParkingController> {
     return Scaffold(
       appBar: AppDetailAppBar(
         title: 'Parking',
-        subtitle: 'Manage your parking and visitor access.',
+        subtitle: 'Manage your parking and guest access.',
         actions: <Widget>[
           IconButton(
             onPressed: controller.loadParking,
@@ -40,9 +41,14 @@ class ParkingPage extends GetView<ParkingController> {
         final slots = controller.slots.toList();
         final vehicles = controller.vehicles.toList();
         final requests = controller.requests.toList();
+        final slotRequests = controller.slotRequests.toList();
         final filter = controller.requestFilter.value;
         final section = controller.selectedSection.value;
-        final empty = slots.isEmpty && vehicles.isEmpty && requests.isEmpty;
+        final empty =
+            slots.isEmpty &&
+            vehicles.isEmpty &&
+            requests.isEmpty &&
+            slotRequests.isEmpty;
         if (controller.isLoading.value && empty) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -78,10 +84,7 @@ class ParkingPage extends GetView<ParkingController> {
                 ParkingSection.myParking => _MyParkingTab(
                   controller: controller,
                   slots: slots,
-                ),
-                ParkingSection.myVehicles => _MyVehiclesTab(
-                  controller: controller,
-                  vehicles: vehicles,
+                  slotRequests: slotRequests,
                 ),
                 ParkingSection.visitor => _VisitorTab(
                   controller: controller,
@@ -103,7 +106,6 @@ class ParkingPage extends GetView<ParkingController> {
 
 String _sectionTabKey(ParkingSection section) => switch (section) {
   ParkingSection.myParking => 'my-parking',
-  ParkingSection.myVehicles => 'my-vehicles',
   ParkingSection.visitor => 'visitor',
   ParkingSection.requests => 'requests',
 };
@@ -117,7 +119,6 @@ class _ParkingSectionTabs extends StatelessWidget {
 
   static IconData _iconFor(ParkingSection section) => switch (section) {
     ParkingSection.myParking => Icons.directions_car_filled_rounded,
-    ParkingSection.myVehicles => Icons.directions_car_outlined,
     ParkingSection.visitor => Icons.people_alt_outlined,
     ParkingSection.requests => Icons.assignment_outlined,
   };
@@ -227,61 +228,42 @@ class _ParkingSectionTab extends StatelessWidget {
 }
 
 class _MyParkingTab extends StatelessWidget {
-  const _MyParkingTab({required this.controller, required this.slots});
+  const _MyParkingTab({
+    required this.controller,
+    required this.slots,
+    required this.slotRequests,
+  });
 
   final ParkingController controller;
   final List<ParkingSlot> slots;
+  final List<ParkingSlotRequest> slotRequests;
+
+  Future<void> _openSlotRequestSheet(BuildContext context) async {
+    final submitted = await showAdditionalSlotRequestSheet(
+      context,
+      controller: controller,
+    );
+    if (!submitted || !context.mounted) return;
+    showAppFeedback(
+      context,
+      title: 'Request submitted',
+      message: 'Management will review your additional parking slot request.',
+      isError: false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        AppCard(
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Assigned slots',
-                      style: TextStyle(color: tokens.muted, fontSize: 12.5.sp),
-                    ),
-                    4.h.heightBox(),
-                    Text(
-                      '${slots.length}',
-                      style: TextStyle(
-                        color: tokens.brand,
-                        fontSize: 30.sp,
-                        fontWeight: FontWeight.w900,
-                        height: 1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(
-                    controller.residentName,
-                    style: TextStyle(
-                      color: tokens.ink,
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  2.h.heightBox(),
-                  Text(
-                    controller.unitLabel,
-                    style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        ParkingEntitlementCard(
+          entitledSlots: controller.entitledSlotCount,
+          assignedSlots: slots.length,
+          approvedExtraSlots: controller.approvedExtraSlots,
+          residentName: controller.residentName,
+          unitLabel: controller.unitLabel,
+          onNewSlotRequest: () => _openSlotRequestSheet(context),
         ),
         12.h.heightBox(),
         for (final slot in slots) ...<Widget>[
@@ -296,50 +278,24 @@ class _MyParkingTab extends StatelessWidget {
           ),
           12.h.heightBox(),
         ],
-      ],
-    );
-  }
-}
-
-class _MyVehiclesTab extends StatelessWidget {
-  const _MyVehiclesTab({required this.controller, required this.vehicles});
-
-  final ParkingController controller;
-  final List<ResidentVehicle> vehicles;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (final vehicle in vehicles) ...<Widget>[
-          ResidentVehicleCard(
-            vehicle: vehicle,
-            onTap: () => showVehicleDetailsSheet(
-              context,
-              vehicle: vehicle,
-              slots: controller.slots,
-              unitLabel: controller.unitLabel,
-            ),
-          ),
-          10.h.heightBox(),
-        ],
-        if (vehicles.isEmpty) ...<Widget>[
+        18.h.heightBox(),
+        AppSectionHeader(title: 'My Slot Requests', count: slotRequests.length),
+        8.h.heightBox(),
+        if (slotRequests.isEmpty)
           const ParkingEmptyState(
-            icon: Icons.directions_car_outlined,
-            title: 'No registered vehicles',
-            message:
-                'Vehicles are registered by management. Contact them to add '
-                'yours.',
-          ),
-          12.h.heightBox(),
-        ],
-        const ParkingInfoNote(
-          text:
-              'Your vehicles are registered by condominium management. '
-              'Contact management if you need to update your vehicle '
-              'information.',
-        ),
+            icon: Icons.playlist_add_outlined,
+            title: 'No parking requests yet',
+            message: 'Your additional parking requests will appear here.',
+          )
+        else
+          for (final request in slotRequests) ...<Widget>[
+            SlotRequestCard(
+              request: request,
+              onTap: () =>
+                  showSlotRequestDetailsSheet(context, request: request),
+            ),
+            10.h.heightBox(),
+          ],
       ],
     );
   }
@@ -397,7 +353,7 @@ class _VisitorTab extends StatelessWidget {
                         ),
                         4.h.heightBox(),
                         Text(
-                          "Register your visitor's vehicle for a time-based "
+                          "Register your guest's vehicle for a time-based "
                           'parking request. Management will approve and assign '
                           'a slot.',
                           style: TextStyle(
@@ -413,7 +369,7 @@ class _VisitorTab extends StatelessWidget {
               ),
               14.h.heightBox(),
               AppPrimaryAction(
-                label: 'Register Visitor',
+                label: 'Register Guest',
                 icon: Icons.add_rounded,
                 onPressed: () => Get.toNamed(AppRoutes.visitorParking),
               ),
@@ -421,13 +377,13 @@ class _VisitorTab extends StatelessWidget {
           ),
         ),
         16.h.heightBox(),
-        AppSectionHeader(title: 'Upcoming visitors', count: upcoming.length),
+        AppSectionHeader(title: 'Upcoming guests', count: upcoming.length),
         8.h.heightBox(),
         if (upcoming.isEmpty)
           const ParkingEmptyState(
             icon: Icons.event_note_outlined,
-            title: 'No visitor requests',
-            message: 'Register a visitor to get started.',
+            title: 'No guest requests',
+            message: 'Register a guest to get started.',
           )
         else
           for (final request in upcoming) ...<Widget>[
@@ -499,7 +455,7 @@ class _RequestsTab extends StatelessWidget {
           ParkingEmptyState(
             icon: Icons.receipt_long_outlined,
             title: 'No ${selected.label.toLowerCase()} requests',
-            message: 'Your visitor parking requests will appear here.',
+            message: 'Your guest parking requests will appear here.',
           )
         else
           for (final request in visible) ...<Widget>[

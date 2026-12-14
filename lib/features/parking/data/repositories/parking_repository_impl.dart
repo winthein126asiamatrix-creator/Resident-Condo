@@ -19,6 +19,14 @@ class ParkingRepositoryImpl implements ParkingRepository {
       localDataSource.getVisitorRequests();
 
   @override
+  Future<List<ParkingSlotRequest>> getSlotRequests() =>
+      localDataSource.getSlotRequests();
+
+  @override
+  Future<ParkingSlotRequest> submitSlotRequest(ParkingSlotRequest request) =>
+      localDataSource.submitSlotRequest(request);
+
+  @override
   Future<VisitorParkingRequest> registerVisitorParking(
     VisitorParkingRequest request,
   ) => localDataSource.registerVisitorParking(request);

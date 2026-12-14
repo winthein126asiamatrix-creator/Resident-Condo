@@ -13,12 +13,14 @@ class ParkingController extends GetxController {
   final slots = <ParkingSlot>[].obs;
   final vehicles = <ResidentVehicle>[].obs;
   final requests = <VisitorParkingRequest>[].obs;
+  final slotRequests = <ParkingSlotRequest>[].obs;
 
   final selectedSection = ParkingSection.myParking.obs;
   final requestFilter = ParkingRequestFilter.upcoming.obs;
 
   final isLoading = false.obs;
   final isSubmitting = false.obs;
+  final isSubmittingSlotRequest = false.obs;
   final errorMessage = RxnString();
 
   @override
@@ -28,6 +30,17 @@ class ParkingController extends GetxController {
   }
 
   int get slotCount => slots.length;
+
+  /// Additional slots management has approved so far.
+  ///
+  /// Pending and rejected requests deliberately add nothing: the entitlement
+  /// only grows after approval.
+  int get approvedExtraSlots => slotRequests
+      .where((request) => request.status.addsToEntitlement)
+      .fold(0, (total, request) => total + request.requestedSlots);
+
+  /// Assigned bays plus approved additional slots.
+  int get entitledSlotCount => slots.length + approvedExtraSlots;
 
   int get activeRequestCount => requests
       .where((request) => request.status == VisitorRequestStatus.active)
@@ -75,6 +88,13 @@ class ParkingController extends GetxController {
     return null;
   }
 
+  ParkingSlotRequest? slotRequestById(String id) {
+    for (final request in slotRequests) {
+      if (request.id == id) return request;
+    }
+    return null;
+  }
+
   Future<void> loadParking() async {
     isLoading.value = true;
     errorMessage.value = null;
@@ -82,12 +102,62 @@ class ParkingController extends GetxController {
       slots.assignAll(await useCases.getMySlots());
       vehicles.assignAll(await useCases.getMyVehicles());
       requests.assignAll(await useCases.getVisitorRequests());
+      slotRequests.assignAll(await useCases.getSlotRequests());
     } on AppException catch (error) {
       errorMessage.value = error.message;
     } catch (_) {
       errorMessage.value = 'Unable to load parking information.';
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  /// Submits a request for parking beyond the resident's entitlement.
+  ///
+  /// The request starts pending and is added to the list immediately. It never
+  /// changes the assigned slots or the entitled count until management
+  /// approves it.
+  Future<ParkingSlotRequest?> submitSlotRequest({
+    required int requestedSlots,
+    required DateTime preferredStartDate,
+    String notes = '',
+  }) async {
+    if (isSubmittingSlotRequest.value) return null;
+
+    final validation = SlotRequestRules.validate(
+      requestedSlots: requestedSlots,
+      preferredStartDate: preferredStartDate,
+    );
+    if (validation != null) {
+      errorMessage.value = validation;
+      return null;
+    }
+
+    isSubmittingSlotRequest.value = true;
+    errorMessage.value = null;
+    try {
+      final created = await useCases.submitSlotRequest(
+        ParkingSlotRequest(
+          id: '',
+          requestedSlots: requestedSlots,
+          requestDate: DateTime.now(),
+          preferredStartDate: preferredStartDate,
+          reason: '',
+          notes: notes.trim(),
+          parkingType: ParkingType.assigned,
+          status: ParkingSlotRequestStatus.pending,
+        ),
+      );
+      slotRequests.insert(0, created);
+      return created;
+    } on AppException catch (error) {
+      errorMessage.value = error.message;
+      return null;
+    } catch (_) {
+      errorMessage.value = 'Unable to submit the slot request.';
+      return null;
+    } finally {
+      isSubmittingSlotRequest.value = false;
     }
   }
 
@@ -150,7 +220,7 @@ class ParkingController extends GetxController {
       errorMessage.value = error.message;
       return null;
     } catch (_) {
-      errorMessage.value = 'Unable to register the visitor parking request.';
+      errorMessage.value = 'Unable to register the guest parking request.';
       return null;
     } finally {
       isSubmitting.value = false;

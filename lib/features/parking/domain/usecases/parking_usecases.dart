@@ -13,6 +13,12 @@ class ParkingUseCases {
   Future<List<VisitorParkingRequest>> getVisitorRequests() =>
       repository.getVisitorRequests();
 
+  Future<List<ParkingSlotRequest>> getSlotRequests() =>
+      repository.getSlotRequests();
+
+  Future<ParkingSlotRequest> submitSlotRequest(ParkingSlotRequest request) =>
+      repository.submitSlotRequest(request);
+
   Future<VisitorParkingRequest> registerVisitorParking(
     VisitorParkingRequest request,
   ) => repository.registerVisitorParking(request);

@@ -31,6 +31,85 @@ class ParkingSlot {
   final String note;
 }
 
+/// The kind of bay an additional slot request is for.
+enum ParkingType { assigned, covered, openAir, evCharging }
+
+extension ParkingTypeLabel on ParkingType {
+  String get label => switch (this) {
+    ParkingType.assigned => 'Assigned Parking',
+    ParkingType.covered => 'Covered Parking',
+    ParkingType.openAir => 'Open Parking',
+    ParkingType.evCharging => 'EV Charging',
+  };
+}
+
+enum ParkingSlotRequestStatus { pending, approved, rejected }
+
+extension ParkingSlotRequestStatusLabel on ParkingSlotRequestStatus {
+  String get label => switch (this) {
+    ParkingSlotRequestStatus.pending => 'Pending',
+    ParkingSlotRequestStatus.approved => 'Approved',
+    ParkingSlotRequestStatus.rejected => 'Rejected',
+  };
+
+  /// Only an approved request adds to the resident's entitlement.
+  bool get addsToEntitlement => this == ParkingSlotRequestStatus.approved;
+}
+
+/// A resident's request for parking beyond their current entitlement.
+///
+/// Pending and rejected requests never change the assigned slots: management
+/// approves first, and only then does the entitlement grow.
+class ParkingSlotRequest {
+  const ParkingSlotRequest({
+    required this.id,
+    required this.requestedSlots,
+    required this.requestDate,
+    required this.preferredStartDate,
+    required this.reason,
+    required this.status,
+    required this.parkingType,
+    this.notes = '',
+  });
+
+  final String id;
+  final int requestedSlots;
+  final DateTime requestDate;
+  final DateTime preferredStartDate;
+  final String reason;
+
+  /// Optional extra context the resident typed in the form.
+  final String notes;
+  final ParkingType parkingType;
+  final ParkingSlotRequestStatus status;
+}
+
+/// Validation shared by the slot request sheet and the local data source.
+abstract final class SlotRequestRules {
+  static const int maxSlotsPerRequest = 5;
+
+  static String? validate({
+    required int requestedSlots,
+    required DateTime? preferredStartDate,
+    DateTime? now,
+  }) {
+    if (requestedSlots < 1) {
+      return 'Request at least one additional slot.';
+    }
+    if (requestedSlots > maxSlotsPerRequest) {
+      return 'You can request up to $maxSlotsPerRequest slots at a time.';
+    }
+    if (preferredStartDate == null) {
+      return 'Choose the preferred start date.';
+    }
+    final today = VisitorParkingRules.dateOnly(now ?? DateTime.now());
+    if (VisitorParkingRules.dateOnly(preferredStartDate).isBefore(today)) {
+      return 'The preferred start date cannot be in the past.';
+    }
+    return null;
+  }
+}
+
 enum ResidentVehicleType { car, motorcycle, van }
 
 extension ResidentVehicleTypeLabel on ResidentVehicleType {
@@ -119,13 +198,12 @@ extension ParkingRequestFilterLabel on ParkingRequestFilter {
   };
 }
 
-enum ParkingSection { myParking, myVehicles, visitor, requests }
+enum ParkingSection { myParking, visitor, requests }
 
 extension ParkingSectionLabel on ParkingSection {
   String get label => switch (this) {
     ParkingSection.myParking => 'My Parking',
-    ParkingSection.myVehicles => 'My Vehicles',
-    ParkingSection.visitor => 'Visitors',
+    ParkingSection.visitor => 'Guests',
     ParkingSection.requests => 'Requests',
   };
 }
@@ -224,7 +302,7 @@ abstract final class VisitorParkingRules {
     DateTime? now,
   }) {
     if (visitorName.trim().isEmpty) {
-      return 'Enter the visitor name.';
+      return 'Enter the guest name.';
     }
     if (phone.trim().isEmpty) {
       return 'Enter the phone number.';

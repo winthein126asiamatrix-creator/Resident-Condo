@@ -100,6 +100,86 @@ void main() {
       );
     });
 
+    test('loads slot requests and counts only approved extra slots', () async {
+      final controller = _controller();
+      await controller.loadParking();
+
+      expect(controller.slotRequests.map((request) => request.id), <String>[
+        'PSR-001',
+        'PSR-002',
+        'PSR-003',
+      ]);
+      expect(
+        controller.slotRequests.map((request) => request.status),
+        <ParkingSlotRequestStatus>[
+          ParkingSlotRequestStatus.pending,
+          ParkingSlotRequestStatus.approved,
+          ParkingSlotRequestStatus.rejected,
+        ],
+      );
+      // 3 assigned bays + 2 approved additional slots. The pending and the
+      // rejected request add nothing.
+      expect(controller.slots, hasLength(3));
+      expect(controller.approvedExtraSlots, 2);
+      expect(controller.entitledSlotCount, 5);
+    });
+
+    test('submitting a slot request adds it as pending without raising the '
+        'entitlement', () async {
+      final controller = _controller();
+      await controller.loadParking();
+      final entitledBefore = controller.entitledSlotCount;
+      final countBefore = controller.slotRequests.length;
+
+      final created = await controller.submitSlotRequest(
+        requestedSlots: 1,
+        preferredStartDate: _fixedNow.add(const Duration(days: 3)),
+      );
+
+      expect(created, isNotNull);
+      expect(created!.id, 'PSR-004');
+      expect(created.status, ParkingSlotRequestStatus.pending);
+      expect(created.requestedSlots, 1);
+      expect(controller.slotRequests, hasLength(countBefore + 1));
+      expect(controller.slotRequests.first.id, 'PSR-004');
+      expect(controller.entitledSlotCount, entitledBefore);
+    });
+
+    test('slot request rules reject invalid input', () {
+      expect(
+        SlotRequestRules.validate(
+          requestedSlots: 1,
+          preferredStartDate: DateTime(2026, 12, 1),
+          now: _fixedNow,
+        ),
+        'The preferred start date cannot be in the past.',
+      );
+      expect(
+        SlotRequestRules.validate(
+          requestedSlots: 0,
+          preferredStartDate: DateTime(2026, 12, 20),
+          now: _fixedNow,
+        ),
+        'Request at least one additional slot.',
+      );
+      expect(
+        SlotRequestRules.validate(
+          requestedSlots: 1,
+          preferredStartDate: null,
+          now: _fixedNow,
+        ),
+        'Choose the preferred start date.',
+      );
+      expect(
+        SlotRequestRules.validate(
+          requestedSlots: 1,
+          preferredStartDate: DateTime(2026, 12, 20),
+          now: _fixedNow,
+        ),
+        isNull,
+      );
+    });
+
     test('registering a visitor adds a pending slot-less request', () async {
       final controller = _controller();
       await controller.loadParking();
@@ -233,7 +313,7 @@ void main() {
     });
 
     test('validates required fields', () {
-      expect(validate(name: ' '), 'Enter the visitor name.');
+      expect(validate(name: ' '), 'Enter the guest name.');
       expect(validate(phone: ''), 'Enter the phone number.');
       expect(validate(phone: '123'), 'Enter a valid phone number.');
       expect(validate(brand: ''), 'Enter the vehicle brand and model.');
@@ -252,43 +332,133 @@ void main() {
   });
 
   group('ParkingPage', () {
-    testWidgets('shows the four sections and every assigned slot', (
+    testWidgets('shows the three sections and every assigned slot', (
       tester,
     ) async {
       await _pumpParkingPage(tester);
 
       expect(find.text('My Parking'), findsOneWidget);
-      expect(find.text('My Vehicles'), findsOneWidget);
-      expect(find.text('Visitors'), findsOneWidget);
+      expect(find.text('My Vehicles'), findsNothing);
+      expect(find.text('Guests'), findsOneWidget);
       expect(find.text('Requests'), findsOneWidget);
       expect(find.text('P-01'), findsOneWidget);
       expect(find.text('P-02'), findsOneWidget);
       expect(find.text('P-03'), findsOneWidget);
     });
 
-    testWidgets('vehicles are view-only and list every usable slot', (
+    testWidgets('my parking shows the entitlement and slot requests', (
       tester,
     ) async {
       await _pumpParkingPage(tester);
 
-      await tester.tap(
-        find.byKey(const Key('parking-section-tab-my-vehicles')),
+      expect(find.text('Total Entitled Slots'), findsOneWidget);
+      final entitled = tester.widget<Text>(
+        find.byKey(const Key('parking-entitled-count')),
       );
+      expect(entitled.data, '5');
+      expect(find.text('My Slot Requests'), findsOneWidget);
+      expect(find.text('PSR-001'), findsOneWidget);
+      expect(find.text('PSR-002'), findsOneWidget);
+      expect(find.text('PSR-003'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('Approved'), findsOneWidget);
+      expect(find.text('Rejected'), findsOneWidget);
+    });
+
+    testWidgets('slot request details open from the request card', (
+      tester,
+    ) async {
+      await _pumpParkingPage(tester);
+
+      await tester.tap(find.byKey(const Key('slot-request-card-PSR-001')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Toyota Camry'), findsOneWidget);
-      expect(find.text('Honda Civic'), findsOneWidget);
-      expect(find.text('Add Vehicle'), findsNothing);
-      expect(find.text('Edit'), findsNothing);
-      expect(find.text('Delete'), findsNothing);
+      expect(find.text('Request Details'), findsOneWidget);
+      // Parking type and request reason are no longer part of a request.
+      expect(find.text('Reason'), findsNothing);
+      expect(find.text('Parking type'), findsNothing);
+      expect(find.text('A second car for the family.'), findsNothing);
+      expect(
+        find.text(
+          'Extra slots are added to your entitlement only after management '
+          'approves this request.',
+        ),
+        findsOneWidget,
+      );
+    });
 
-      await tester.tap(find.text('Toyota Camry'));
+    testWidgets('submitting the new slot request sheet updates the list', (
+      tester,
+    ) async {
+      final controller = await _pumpParkingPage(tester);
+
+      await tester.tap(find.byKey(const Key('new-slot-request-button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Vehicle Details'), findsOneWidget);
-      expect(find.text('Can park in'), findsOneWidget);
-      expect(find.text('P-01, P-02, P-03'), findsOneWidget);
-      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Request Additional Parking Slot'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('slot-request-slots-value')))
+            .data,
+        '1',
+      );
+
+      // Required fields are validated before anything is submitted.
+      await tester.ensureVisible(find.byKey(const Key('slot-request-submit')));
+      await tester.tap(find.byKey(const Key('slot-request-submit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose the preferred start date.'), findsOneWidget);
+      expect(controller.slotRequests, hasLength(3));
+
+      // The parking type and reason fields were removed from the form.
+      expect(find.byKey(const Key('slot-request-type-field')), findsNothing);
+      expect(find.byKey(const Key('slot-request-reason-field')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('slot-request-slots-plus')));
+      await tester.pump();
+      await tester.tap(find.text('Select date'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const Key('slot-request-submit')));
+      await tester.tap(find.byKey(const Key('slot-request-submit')));
+      await tester.pumpAndSettle();
+
+      expect(controller.slotRequests, hasLength(4));
+      expect(controller.slotRequests.first.id, 'PSR-004');
+      expect(controller.slotRequests.first.requestedSlots, 2);
+      expect(
+        controller.slotRequests.first.status,
+        ParkingSlotRequestStatus.pending,
+      );
+      // A pending request never raises the entitlement.
+      expect(controller.entitledSlotCount, 5);
+      expect(find.text('PSR-004'), findsOneWidget);
+      expect(
+        find.text(
+          'Request submitted: Management will review your additional '
+          'parking slot request.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('fits a 390 x 844 phone and opens the request sheet', (
+      tester,
+    ) async {
+      await _pumpParkingPage(tester, size: const Size(390, 844));
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('new-slot-request-button')),
+      );
+      await tester.tap(find.byKey(const Key('new-slot-request-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Request Additional Parking Slot'), findsOneWidget);
+      expect(find.byKey(const Key('slot-request-submit')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('tab underline animates to the selected section', (
@@ -367,7 +537,7 @@ void main() {
       await _pumpParkingPage(tester);
       await tester.tap(find.byKey(const Key('parking-section-tab-visitor')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Register Visitor'));
+      await tester.tap(find.text('Register Guest'));
       await tester.pumpAndSettle();
       expect(find.byType(VisitorParkingFormPage), findsOneWidget);
     });
@@ -380,7 +550,7 @@ void main() {
       await tester.tap(find.text('Review Request'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Enter the visitor name.'), findsOneWidget);
+      expect(find.text('Enter the guest name.'), findsOneWidget);
       expect(find.text('Confirm Request'), findsNothing);
     });
 
@@ -434,8 +604,11 @@ VisitorParkingRequest _demoRequest() {
   );
 }
 
-Future<ParkingController> _pumpParkingPage(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(1000, 2400);
+Future<ParkingController> _pumpParkingPage(
+  WidgetTester tester, {
+  Size size = const Size(1000, 2400),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   addTearDown(Get.reset);
@@ -446,7 +619,7 @@ Future<ParkingController> _pumpParkingPage(WidgetTester tester) async {
   await tester.pumpWidget(
     GetMaterialApp(
       home: ScreenUtilInit(
-        designSize: const Size(1000, 2400),
+        designSize: size,
         builder: (context, _) => const ParkingPage(),
       ),
       getPages: <GetPage<dynamic>>[

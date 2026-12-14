@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:test/core/widgets/app_primary_action.dart';
 
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -26,12 +27,6 @@ String parkingTimeLabel(String value) {
   return '${display.toString().padLeft(2, '0')}:'
       '${minute.toString().padLeft(2, '0')} $period';
 }
-
-IconData _vehicleIcon(ResidentVehicleType type) => switch (type) {
-  ResidentVehicleType.car => Icons.directions_car_outlined,
-  ResidentVehicleType.motorcycle => Icons.two_wheeler,
-  ResidentVehicleType.van => Icons.airport_shuttle,
-};
 
 Color _requestStatusColor(VisitorRequestStatus status, AppThemeTokens tokens) {
   return switch (status) {
@@ -157,6 +152,200 @@ class ParkingEmptyState extends StatelessWidget {
   }
 }
 
+/// Summary of the resident's current parking entitlement.
+///
+/// Only approved additional requests are folded into the entitled count, so a
+/// pending request never looks like extra parking.
+class ParkingEntitlementCard extends StatelessWidget {
+  const ParkingEntitlementCard({
+    required this.entitledSlots,
+    required this.assignedSlots,
+    required this.approvedExtraSlots,
+    required this.residentName,
+    required this.unitLabel,
+    required this.onNewSlotRequest,
+    super.key,
+  });
+
+  final int entitledSlots;
+  final int assignedSlots;
+  final int approvedExtraSlots;
+  final String residentName;
+  final String unitLabel;
+
+  /// Opens the additional slot request sheet from the Parking page.
+  final VoidCallback onNewSlotRequest;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: tokens.brandTint,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(
+                  Icons.local_parking_rounded,
+                  color: tokens.brand,
+                  size: 26,
+                ),
+              ),
+              12.w.widthBox(),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Resident Parking',
+                      style: TextStyle(
+                        color: tokens.ink,
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    2.h.heightBox(),
+                    Text(
+                      '$unitLabel · $residentName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+                    ),
+                  ],
+                ),
+              ),
+              8.w.widthBox(),
+              AppStatusPill(
+                label: 'Active',
+                color: AppPalette.success.withValues(alpha: 0.12),
+                textColor: AppPalette.success,
+                dense: true,
+              ),
+            ],
+          ),
+          14.h.heightBox(),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: tokens.brandTint,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Total Entitled Slots',
+                        style: TextStyle(
+                          color: tokens.mutedStrong,
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      4.h.heightBox(),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: <Widget>[
+                          Text(
+                            '$entitledSlots',
+                            key: const Key('parking-entitled-count'),
+                            style: TextStyle(
+                              color: tokens.brand,
+                              fontSize: 30.sp,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                            ),
+                          ),
+                          5.w.widthBox(),
+                          Text(
+                            entitledSlots == 1 ? 'slot' : 'slots',
+                            style: TextStyle(
+                              color: tokens.muted,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.confirmation_number_outlined,
+                  color: tokens.brand.withValues(alpha: 0.35),
+                  size: 30,
+                ),
+              ],
+            ),
+          ),
+          10.h.heightBox(),
+          Row(
+            children: <Widget>[
+              Text(
+                'Parking Type',
+                style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+              ),
+              10.w.widthBox(),
+              Expanded(
+                child: Text(
+                  ParkingType.assigned.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: tokens.ink,
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (approvedExtraSlots > 0) ...<Widget>[
+            6.h.heightBox(),
+            Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.check_circle_outline_rounded,
+                  size: 14,
+                  color: AppPalette.success,
+                ),
+                5.w.widthBox(),
+                Expanded(
+                  child: Text(
+                    '$assignedSlots assigned + $approvedExtraSlots approved '
+                    'additional '
+                    '${approvedExtraSlots == 1 ? 'slot' : 'slots'}',
+                    style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          16.h.heightBox(),
+          AppPrimaryAction(
+            key: const Key('new-slot-request-button'),
+            label: 'New Slot Request',
+            icon: Icons.add_rounded,
+            onPressed: onNewSlotRequest,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ParkingSlotCard extends StatelessWidget {
   const ParkingSlotCard({required this.slot, super.key});
 
@@ -231,106 +420,6 @@ class ParkingSlotCard extends StatelessWidget {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class ResidentVehicleCard extends StatelessWidget {
-  const ResidentVehicleCard({
-    required this.vehicle,
-    required this.onTap,
-    super.key,
-  });
-
-  final ResidentVehicle vehicle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return AppCard(
-      onTap: onTap,
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: tokens.brandTint,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: Icon(
-              _vehicleIcon(vehicle.type),
-              color: tokens.brand,
-              size: 24,
-            ),
-          ),
-          12.w.widthBox(),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        vehicle.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: tokens.ink,
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    if (vehicle.isPrimary) ...<Widget>[
-                      6.w.widthBox(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tokens.brand.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text(
-                          'Primary',
-                          style: TextStyle(
-                            color: tokens.brand,
-                            fontSize: 9.5.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                3.h.heightBox(),
-                Text(
-                  vehicle.licensePlate,
-                  style: TextStyle(
-                    color: tokens.mutedStrong,
-                    fontSize: 12.sp,
-                    letterSpacing: 0.8,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                3.h.heightBox(),
-                Text(
-                  '${vehicle.type.label} · ${vehicle.color}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.muted, fontSize: 11.sp),
-                ),
-              ],
-            ),
-          ),
-          4.w.widthBox(),
-          Icon(Icons.chevron_right_rounded, color: tokens.faint, size: 20),
         ],
       ),
     );
@@ -475,7 +564,7 @@ class VisitorRequestSummary extends StatelessWidget {
           12.h.heightBox(),
         ],
         AppSectionCard(
-          title: 'Visitor',
+          title: 'Guest',
           child: Column(
             children: <Widget>[
               AppLabelValueRow(label: 'Name', value: request.visitorName),
@@ -531,25 +620,6 @@ class VisitorRequestSummary extends StatelessWidget {
   }
 }
 
-Future<void> showVehicleDetailsSheet(
-  BuildContext context, {
-  required ResidentVehicle vehicle,
-  required List<ParkingSlot> slots,
-  required String unitLabel,
-}) {
-  final tokens = AppThemeTokens.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: tokens.surface,
-    builder: (_) => _VehicleDetailsSheet(
-      vehicle: vehicle,
-      slots: slots,
-      unitLabel: unitLabel,
-    ),
-  );
-}
-
 Future<void> showVisitorRequestDetailsSheet(
   BuildContext context, {
   required ParkingController controller,
@@ -565,145 +635,6 @@ Future<void> showVisitorRequestDetailsSheet(
       requestId: requestId,
     ),
   );
-}
-
-class _VehicleDetailsSheet extends StatelessWidget {
-  const _VehicleDetailsSheet({
-    required this.vehicle,
-    required this.slots,
-    required this.unitLabel,
-  });
-
-  final ResidentVehicle vehicle;
-  final List<ParkingSlot> slots;
-  final String unitLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final slotNumbers = slots.map((slot) => slot.number).join(', ');
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const _SheetHandle(),
-            12.h.heightBox(),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    'Vehicle Details',
-                    style: TextStyle(
-                      color: tokens.ink,
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const _SheetCloseButton(),
-              ],
-            ),
-            16.h.heightBox(),
-            Center(
-              child: Column(
-                children: <Widget>[
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      color: tokens.brandTint,
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                    ),
-                    child: Icon(
-                      _vehicleIcon(vehicle.type),
-                      size: 36,
-                      color: tokens.brand,
-                    ),
-                  ),
-                  10.h.heightBox(),
-                  Text(
-                    vehicle.displayName,
-                    style: TextStyle(
-                      color: tokens.ink,
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  5.h.heightBox(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tokens.surfaceMuted,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                    ),
-                    child: Text(
-                      vehicle.licensePlate,
-                      style: TextStyle(
-                        color: tokens.mutedStrong,
-                        fontSize: 12.sp,
-                        letterSpacing: 1,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (vehicle.isPrimary) ...<Widget>[
-                    6.h.heightBox(),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(Icons.star_rounded, size: 14, color: tokens.brand),
-                        3.w.widthBox(),
-                        Text(
-                          'Primary vehicle',
-                          style: TextStyle(
-                            color: tokens.brand,
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            16.h.heightBox(),
-            AppSectionCard(
-              title: 'Vehicle information',
-              child: Column(
-                children: <Widget>[
-                  AppLabelValueRow(label: 'Type', value: vehicle.type.label),
-                  AppLabelValueRow(label: 'Color', value: vehicle.color),
-                  if (vehicle.year.trim().isNotEmpty)
-                    AppLabelValueRow(label: 'Year', value: vehicle.year),
-                  AppLabelValueRow(label: 'Registered to', value: unitLabel),
-                  AppLabelValueRow(
-                    label: 'Can park in',
-                    value: slotNumbers.isEmpty
-                        ? 'No slots assigned'
-                        : slotNumbers,
-                  ),
-                ],
-              ),
-            ),
-            12.h.heightBox(),
-            const ParkingInfoNote(
-              text:
-                  'Vehicle information is managed by condominium management. '
-                  'Contact management to request changes.',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _VisitorRequestDetailsSheet extends StatelessWidget {
@@ -790,7 +721,7 @@ class _VisitorRequestDetailsSheet extends StatelessWidget {
       title: updated == null ? 'Unable to cancel' : 'Request cancelled',
       message: updated == null
           ? (controller.errorMessage.value ?? 'Please try again.')
-          : 'The visitor parking request was cancelled.',
+          : 'The guest parking request was cancelled.',
       isError: updated == null,
     );
   }

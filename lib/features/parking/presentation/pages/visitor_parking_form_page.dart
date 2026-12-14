@@ -11,7 +11,6 @@ import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_form_field.dart';
 import '../../../../core/widgets/app_picker_field.dart';
 import '../../../../core/widgets/app_primary_action.dart';
-import '../../../../core/widgets/app_segmented_control.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../domain/entities/parking.dart';
 import '../controllers/parking_controller.dart';
@@ -35,7 +34,6 @@ class _VisitorParkingFormPageState extends State<VisitorParkingFormPage> {
   final _plate = TextEditingController();
   final _purpose = TextEditingController();
 
-  ResidentVehicleType _vehicleType = ResidentVehicleType.car;
   DateTime? _visitDate;
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
@@ -115,7 +113,7 @@ class _VisitorParkingFormPageState extends State<VisitorParkingFormPage> {
         id: '',
         visitorName: _name.text.trim(),
         phone: _phone.text.trim(),
-        vehicleType: _vehicleType,
+        vehicleType: ResidentVehicleType.car,
         brandModel: _brandModel.text.trim(),
         color: _color.text.trim(),
         licensePlate: _plate.text.trim().toUpperCase(),
@@ -174,7 +172,7 @@ class _VisitorParkingFormPageState extends State<VisitorParkingFormPage> {
     return Scaffold(
       appBar: AppDetailAppBar(
         title: switch (_step) {
-          _VisitorStep.form => 'Register Visitor',
+          _VisitorStep.form => 'Register Guest',
           _VisitorStep.confirm => 'Confirm Request',
           _VisitorStep.done => 'Request Submitted',
         },
@@ -200,18 +198,18 @@ class _VisitorParkingFormPageState extends State<VisitorParkingFormPage> {
         ),
         children: <Widget>[
           AppSectionCard(
-            title: 'Visitor Information',
+            title: 'Guest Information',
             child: Column(
               children: <Widget>[
                 AppTextField(
                   fieldKey: const Key('visitor-name-field'),
-                  label: 'Visitor Name',
+                  label: 'Guest Name',
                   controller: _name,
-                  hint: 'e.g. Aung Min Thu',
+                  hint: 'e.g. Alex',
                   icon: Icons.person_outline_rounded,
                   textCapitalization: TextCapitalization.words,
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter the visitor name.'
+                      ? 'Enter the guest name.'
                       : null,
                 ),
                 AppSpacing.fieldGap.heightBox(),
@@ -234,22 +232,6 @@ class _VisitorParkingFormPageState extends State<VisitorParkingFormPage> {
             title: 'Vehicle Information',
             child: Column(
               children: <Widget>[
-                AppSegmentedControl<ResidentVehicleType>(
-                  segments: const <ResidentVehicleType, String>{
-                    ResidentVehicleType.car: 'Car',
-                    ResidentVehicleType.motorcycle: 'Motorcycle',
-                    ResidentVehicleType.van: 'Van',
-                  },
-                  value: _vehicleType,
-                  onChanged: (value) => setState(() => _vehicleType = value),
-                  icons: const <ResidentVehicleType, IconData>{
-                    ResidentVehicleType.car: Icons.directions_car_outlined,
-                    ResidentVehicleType.motorcycle: Icons.two_wheeler,
-                    ResidentVehicleType.van: Icons.airport_shuttle,
-                  },
-                  optionKey: (value) => 'visitor-type-${value.name}',
-                ),
-                12.h.heightBox(),
                 AppTextField(
                   fieldKey: const Key('visitor-brand-field'),
                   label: 'Brand / Model',
@@ -306,7 +288,7 @@ class _VisitorParkingFormPageState extends State<VisitorParkingFormPage> {
                     Expanded(
                       child: AppPickerField(
                         fieldKey: const Key('visitor-start-field'),
-                        label: 'Start Time',
+                        label: 'Checkin Time',
                         value: _startTime == null
                             ? 'Select'
                             : _startTime!.format(context),
@@ -318,7 +300,7 @@ class _VisitorParkingFormPageState extends State<VisitorParkingFormPage> {
                     Expanded(
                       child: AppPickerField(
                         fieldKey: const Key('visitor-end-field'),
-                        label: 'End Time',
+                        label: 'Checkout Time',
                         value: _endTime == null
                             ? 'Select'
                             : _endTime!.format(context),
@@ -434,7 +416,7 @@ class _VisitorParkingFormPageState extends State<VisitorParkingFormPage> {
             ),
             8.h.heightBox(),
             Text(
-              "Management will review your visitor parking request. You'll "
+              "Management will review your guest parking request. You'll "
               'see the status under Requests.',
               textAlign: TextAlign.center,
               style: TextStyle(

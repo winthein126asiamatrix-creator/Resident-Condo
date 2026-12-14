@@ -10,12 +10,14 @@ class ParkingLocalDataSource {
     : _now = now ?? DateTime.now,
       _slots = List.of(_demoSlots),
       _vehicles = List.of(_demoVehicles),
-      _requests = List.of(_demoRequests((now ?? DateTime.now)()));
+      _requests = List.of(_demoRequests((now ?? DateTime.now)())),
+      _slotRequests = List.of(_demoSlotRequests((now ?? DateTime.now)()));
 
   final DateTime Function() _now;
   final List<ParkingSlot> _slots;
   final List<ResidentVehicle> _vehicles;
   final List<VisitorParkingRequest> _requests;
+  final List<ParkingSlotRequest> _slotRequests;
 
   static const List<ParkingSlot> _demoSlots = <ParkingSlot>[
     ParkingSlot(
@@ -173,6 +175,41 @@ class ParkingLocalDataSource {
     ];
   }
 
+  static List<ParkingSlotRequest> _demoSlotRequests(DateTime now) {
+    final today = VisitorParkingRules.dateOnly(now);
+    DateTime day(int offset) => today.add(Duration(days: offset));
+    return <ParkingSlotRequest>[
+      ParkingSlotRequest(
+        id: 'PSR-001',
+        requestedSlots: 1,
+        requestDate: day(0),
+        preferredStartDate: day(5),
+        reason: 'A second car for the family.',
+        parkingType: ParkingType.assigned,
+        status: ParkingSlotRequestStatus.pending,
+      ),
+      ParkingSlotRequest(
+        id: 'PSR-002',
+        requestedSlots: 2,
+        requestDate: day(-5),
+        preferredStartDate: day(2),
+        reason: 'Visitors staying over the holidays.',
+        notes: 'Two covered bays if possible.',
+        parkingType: ParkingType.covered,
+        status: ParkingSlotRequestStatus.approved,
+      ),
+      ParkingSlotRequest(
+        id: 'PSR-003',
+        requestedSlots: 1,
+        requestDate: day(-12),
+        preferredStartDate: day(-9),
+        reason: 'Temporary slot while my car was repaired.',
+        parkingType: ParkingType.openAir,
+        status: ParkingSlotRequestStatus.rejected,
+      ),
+    ];
+  }
+
   Future<List<ParkingSlot>> getMySlots() async => List.unmodifiable(_slots);
 
   Future<List<ResidentVehicle>> getMyVehicles() async =>
@@ -180,6 +217,52 @@ class ParkingLocalDataSource {
 
   Future<List<VisitorParkingRequest>> getVisitorRequests() async =>
       List.unmodifiable(_requests);
+
+  Future<List<ParkingSlotRequest>> getSlotRequests() async =>
+      List.unmodifiable(_slotRequests);
+
+  /// Creates a pending additional-slot request.
+  ///
+  /// The entitlement never changes here: only management can approve a
+  /// request, and only an approved request adds slots to the resident.
+  Future<ParkingSlotRequest> submitSlotRequest(
+    ParkingSlotRequest request,
+  ) async {
+    final now = _now();
+    final validation = SlotRequestRules.validate(
+      requestedSlots: request.requestedSlots,
+      preferredStartDate: request.preferredStartDate,
+      now: now,
+    );
+    if (validation != null) {
+      throw AppException(validation);
+    }
+
+    final created = ParkingSlotRequest(
+      id: _nextSlotRequestId(),
+      requestedSlots: request.requestedSlots,
+      requestDate: VisitorParkingRules.dateOnly(now),
+      preferredStartDate: VisitorParkingRules.dateOnly(
+        request.preferredStartDate,
+      ),
+      reason: request.reason.trim(),
+      notes: request.notes.trim(),
+      parkingType: request.parkingType,
+      status: ParkingSlotRequestStatus.pending,
+    );
+    _slotRequests.insert(0, created);
+    return created;
+  }
+
+  /// Sequential `PSR-###` id, so a new request never repeats an existing one.
+  String _nextSlotRequestId() {
+    var highest = 0;
+    for (final request in _slotRequests) {
+      final suffix = int.tryParse(request.id.split('-').last) ?? 0;
+      if (suffix > highest) highest = suffix;
+    }
+    return 'PSR-${(highest + 1).toString().padLeft(3, '0')}';
+  }
 
   /// Creates a pending request. No slot is assigned here: management does that
   /// after approval, and residents never choose one.

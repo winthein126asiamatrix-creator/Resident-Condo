@@ -71,10 +71,6 @@ class MaintenancePage extends GetView<MaintenanceController> {
                             '${controller.inProgressCount} in progress  '
                             '${controller.completedCount} completed',
                         footnote: 'Our team reviews every request and keeps you posted.',
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: tokens.brandOnDark,
-                        ),
                       ),
                       18.h.heightBox(),
                       AppPrimaryAction(
