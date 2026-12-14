@@ -20,9 +20,9 @@ import '../../domain/entities/condo_service.dart';
 
 import '../controllers/condo_service_controller.dart';
 
-import '../widgets/service_widgets.dart';
+import '../widgets/service_progress_timeline.dart';
 
-import '../../../../core/widgets/app_card.dart';
+import '../widgets/service_widgets.dart';
 
 import '../../../../core/widgets/app_detail_app_bar.dart';
 
@@ -121,9 +121,7 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
               ),
             ],
             20.h.heightBox(),
-            AppSectionHeader(title: 'Progress'),
-            10.h.heightBox(),
-            _Timeline(status: current.status),
+            ServiceProgressTimeline(request: current),
             20.h.heightBox(),
             if (current.canCancel)
               FilledButton.icon(
@@ -143,7 +141,11 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                           ),
                         ),
                       )
-                    : Icon(Icons.cancel_outlined, size: 18,color: tokens.infoTint,),
+                    : Icon(
+                        Icons.cancel_outlined,
+                        size: 18,
+                        color: tokens.infoTint,
+                      ),
                 label: Text(
                   controller.isCancelling.value
                       ? 'Cancelling request...'
@@ -255,102 +257,6 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
           ? (controller.errorMessage.value ?? 'Please try again.')
           : 'Your rating was saved.',
       isError: updated == null,
-    );
-  }
-}
-
-class _Timeline extends StatelessWidget {
-  const _Timeline({required this.status});
-  final ServiceRequestStatus status;
-
-  static const _steps = [
-    ServiceRequestStatus.requested,
-    ServiceRequestStatus.scheduled,
-    ServiceRequestStatus.inProgress,
-    ServiceRequestStatus.completed,
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final currentIndex = _steps.indexOf(status);
-    final cancelled = status == ServiceRequestStatus.cancelled;
-    return AppCard(
-      child: Column(
-        children: [
-          for (var i = 0; i < _steps.length; i++)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
-                  children: [
-                    Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: !cancelled && i <= currentIndex
-                            ? tokens.brand
-                            : tokens.surfaceMuted,
-                        shape: BoxShape.circle,
-                      ),
-                      child: !cancelled && i <= currentIndex
-                          ? Icon(
-                              Icons.check_rounded,
-                              size: 14,
-                              color: tokens.onBrand,
-                            )
-                          : null,
-                    ),
-                    if (i < _steps.length - 1)
-                      Container(
-                        width: 2,
-                        height: 26,
-                        color: !cancelled && i < currentIndex
-                            ? tokens.brand
-                            : tokens.surfaceMuted,
-                      ),
-                  ],
-                ),
-                12.w.widthBox(),
-                Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Text(
-                    _steps[i].label,
-                    style: TextStyle(
-                      fontWeight: !cancelled && i <= currentIndex
-                          ? FontWeight.w800
-                          : FontWeight.w400,
-                      color: !cancelled && i <= currentIndex
-                          ? tokens.ink
-                          : tokens.faint,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          if (cancelled)
-            Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.cancel_rounded,
-                    size: 18,
-                    color: AppPalette.danger,
-                  ),
-                  10.w.widthBox(),
-                  Text(
-                    'Cancelled',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppPalette.danger,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
     );
   }
 }
