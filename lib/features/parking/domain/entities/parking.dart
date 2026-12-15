@@ -148,6 +148,18 @@ class ResidentVehicle {
   String get displayName => '$brand $model'.trim();
 }
 
+/// Guest vehicle parking lifecycle.
+///
+/// Current implemented flow: a request starts [pending], management approves
+/// it and assigns a slot, and the resident can cancel pending or approved
+/// requests.
+///
+/// Agreed future flow (not implemented yet): instant availability-based
+/// reservation. If a bay is available the reservation is confirmed and a slot
+/// assigned immediately; if not, no reservation is created. Normal guest
+/// reservations have no pending/rejected approval stage, and admin handles
+/// check-in and check-out. This is deliberately separate from the additional
+/// parking slot approval workflow.
 enum VisitorRequestStatus {
   pending,
   approved,

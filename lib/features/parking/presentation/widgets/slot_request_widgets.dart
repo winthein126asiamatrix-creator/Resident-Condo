@@ -510,6 +510,34 @@ class SlotRequestCard extends StatelessWidget {
   }
 }
 
+/// Renders submitted additional parking slot requests.
+///
+/// The overview passes [ParkingController.recentSlotRequests]; the full page
+/// passes every request. Cards and the details sheet are shared, so the two
+/// surfaces cannot drift. The approval workflow is untouched: a pending
+/// request never adds to the entitlement here.
+class SlotRequestsList extends StatelessWidget {
+  const SlotRequestsList({required this.requests, super.key});
+
+  final List<ParkingSlotRequest> requests;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        for (var index = 0; index < requests.length; index++) ...<Widget>[
+          if (index > 0) 10.h.heightBox(),
+          SlotRequestCard(
+            request: requests[index],
+            onTap: () =>
+                showSlotRequestDetailsSheet(context, request: requests[index]),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _SlotRequestMeta extends StatelessWidget {
   const _SlotRequestMeta({required this.icon, required this.text});
 

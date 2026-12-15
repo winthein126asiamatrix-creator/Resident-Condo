@@ -54,6 +54,32 @@ class ParkingController extends GetxController {
       .where((request) => ParkingRequestFilter.upcoming.matches(request.status))
       .toList();
 
+  /// Latest-first preview lists for the Parking overview.
+  ///
+  /// They sort a copy and take three, so the full lists keep their existing
+  /// order and filtering behavior on the detail pages. No API call is made:
+  /// the data is already loaded by [loadParking].
+  List<ParkingSlotRequest> get recentSlotRequests => _latestFirst(
+    slotRequests,
+    (request) => request.requestDate,
+  ).take(3).toList();
+
+  List<VisitorParkingRequest> get recentVisitorRequests =>
+      _latestFirst(requests, (request) => request.requestedOn).take(3).toList();
+
+  static List<T> _latestFirst<T>(
+    Iterable<T> items,
+    DateTime Function(T) dateOf,
+  ) {
+    final indexed = items.indexed.toList()
+      ..sort((a, b) {
+        final byDate = dateOf(b.$2).compareTo(dateOf(a.$2));
+        // Equal dates keep the source order so the preview is deterministic.
+        return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+      });
+    return <T>[for (final entry in indexed) entry.$2];
+  }
+
   /// Resident identity for the slot summary, falling back to demo values when
   /// no session is available (tests, previews).
   String get residentName {

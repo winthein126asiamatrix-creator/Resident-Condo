@@ -32,7 +32,9 @@ import '../../features/maintenance/presentation/pages/create_maintenance_request
 import '../../features/maintenance/presentation/pages/maintenance_detail_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/parking/presentation/pages/parking_page.dart';
+import '../../features/parking/presentation/pages/slot_requests_page.dart';
 import '../../features/parking/presentation/pages/visitor_parking_form_page.dart';
+import '../../features/parking/presentation/pages/visitor_requests_page.dart';
 import '../../features/payments/domain/entities/invoice.dart';
 import '../../features/payments/domain/entities/payment.dart';
 import '../../features/payments/presentation/pages/invoice_detail_page.dart';
@@ -271,6 +273,16 @@ abstract final class AppPages {
     GetPage<dynamic>(
       name: AppRoutes.visitorParking,
       page: () => VisitorParkingFormPage(),
+      middlewares: [FeatureGateMiddleware(CondoFeature.parking)],
+    ),
+    GetPage<dynamic>(
+      name: AppRoutes.parkingSlotRequests,
+      page: () => const SlotRequestsPage(),
+      middlewares: [FeatureGateMiddleware(CondoFeature.parking)],
+    ),
+    GetPage<dynamic>(
+      name: AppRoutes.parkingGuestRequests,
+      page: () => const VisitorRequestsPage(),
       middlewares: [FeatureGateMiddleware(CondoFeature.parking)],
     ),
     GetPage<dynamic>(

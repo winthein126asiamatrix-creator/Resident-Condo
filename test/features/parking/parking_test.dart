@@ -4,13 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import 'package:test/app/routes/app_routes.dart';
+import 'package:test/core/widgets/app_state_message.dart';
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
 import 'package:test/features/parking/domain/entities/parking.dart';
+import 'package:test/features/parking/domain/repositories/parking_repository.dart';
 import 'package:test/features/parking/domain/usecases/parking_usecases.dart';
 import 'package:test/features/parking/presentation/controllers/parking_controller.dart';
 import 'package:test/features/parking/presentation/pages/parking_page.dart';
+import 'package:test/features/parking/presentation/pages/slot_requests_page.dart';
 import 'package:test/features/parking/presentation/pages/visitor_parking_form_page.dart';
+import 'package:test/features/parking/presentation/pages/visitor_requests_page.dart';
 import 'package:test/features/parking/presentation/widgets/parking_widgets.dart';
 
 final _fixedNow = DateTime(2026, 12, 10, 9, 30);
@@ -124,6 +128,51 @@ void main() {
       expect(controller.entitledSlotCount, 5);
     });
 
+    test('recent previews are latest-first, capped at three, and leave the '
+        'full lists in order', () async {
+      final controller = _controller();
+      await controller.loadParking();
+
+      final slotPreview = controller.recentSlotRequests;
+      expect(slotPreview, hasLength(3));
+      expect(slotPreview.map((request) => request.id), <String>[
+        'PSR-001',
+        'PSR-002',
+        'PSR-003',
+      ]);
+      for (var index = 1; index < slotPreview.length; index++) {
+        expect(
+          slotPreview[index - 1].requestDate.isBefore(
+            slotPreview[index].requestDate,
+          ),
+          isFalse,
+        );
+      }
+
+      final guestPreview = controller.recentVisitorRequests;
+      expect(guestPreview, hasLength(3));
+      // 001 and 003 share a requested-on day; source order breaks the tie.
+      expect(guestPreview.map((request) => request.id), <String>[
+        'visitor-parking-001',
+        'visitor-parking-003',
+        'visitor-parking-002',
+      ]);
+      for (var index = 1; index < guestPreview.length; index++) {
+        expect(
+          guestPreview[index - 1].requestedOn.isBefore(
+            guestPreview[index].requestedOn,
+          ),
+          isFalse,
+        );
+      }
+
+      // The full lists are untouched for the detail pages.
+      expect(controller.requests, hasLength(7));
+      expect(controller.requests.first.id, 'visitor-parking-001');
+      expect(controller.slotRequests, hasLength(3));
+      expect(controller.slotRequests.first.id, 'PSR-001');
+    });
+
     test('submitting a slot request adds it as pending without raising the '
         'entitlement', () async {
       final controller = _controller();
@@ -133,7 +182,8 @@ void main() {
 
       final created = await controller.submitSlotRequest(
         requestedSlots: 1,
-        preferredStartDate: _fixedNow.add(const Duration(days: 3)),
+        // Far enough ahead of both the fixed demo clock and the real clock.
+        preferredStartDate: _fixedNow.add(const Duration(days: 30)),
       );
 
       expect(created, isNotNull);
@@ -332,21 +382,22 @@ void main() {
   });
 
   group('ParkingPage', () {
-    testWidgets('shows the three sections and every assigned slot', (
+    testWidgets('shows the overview sections and every assigned slot', (
       tester,
     ) async {
       await _pumpParkingPage(tester);
 
-      expect(find.text('My Parking'), findsOneWidget);
-      expect(find.text('My Vehicles'), findsNothing);
-      expect(find.text('Guests'), findsOneWidget);
-      expect(find.text('Requests'), findsOneWidget);
+      expect(find.text('Resident Parking'), findsOneWidget);
+      expect(find.text('New slot requests'), findsOneWidget);
+      expect(find.text('Guest vehicle requests'), findsOneWidget);
+      // Access Log is not part of the restored overview.
+      expect(find.textContaining('Access log'), findsNothing);
       expect(find.text('P-01'), findsOneWidget);
       expect(find.text('P-02'), findsOneWidget);
       expect(find.text('P-03'), findsOneWidget);
     });
 
-    testWidgets('my parking shows the entitlement and slot requests', (
+    testWidgets('overview shows the entitlement and recent slot requests', (
       tester,
     ) async {
       await _pumpParkingPage(tester);
@@ -356,13 +407,25 @@ void main() {
         find.byKey(const Key('parking-entitled-count')),
       );
       expect(entitled.data, '5');
-      expect(find.text('My Slot Requests'), findsOneWidget);
+      expect(find.text('New slot requests'), findsOneWidget);
       expect(find.text('PSR-001'), findsOneWidget);
       expect(find.text('PSR-002'), findsOneWidget);
       expect(find.text('PSR-003'), findsOneWidget);
-      expect(find.text('Pending'), findsOneWidget);
-      expect(find.text('Approved'), findsOneWidget);
-      expect(find.text('Rejected'), findsOneWidget);
+      // Scope the status pills to the slot section: the guest preview uses
+      // some of the same labels.
+      Finder inSlotSection(String text) => find.descendant(
+        of: find.byKey(const Key('slot-requests-section')),
+        matching: find.text(text),
+      );
+      expect(inSlotSection('Pending'), findsOneWidget);
+      expect(inSlotSection('Approved'), findsOneWidget);
+      expect(inSlotSection('Rejected'), findsOneWidget);
+    });
+
+    testWidgets('guest preview is capped at three cards', (tester) async {
+      await _pumpParkingPage(tester);
+
+      expect(find.byType(VisitorRequestCard), findsNWidgets(3));
     });
 
     testWidgets('slot request details open from the request card', (
@@ -461,32 +524,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('tab underline animates to the selected section', (
-      tester,
-    ) async {
-      await _pumpParkingPage(tester);
-
-      final underline = find.byKey(const Key('parking-section-underline'));
-      final initial = tester.getTopLeft(underline).dx;
-
-      await tester.tap(find.byKey(const Key('parking-section-tab-requests')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      final mid = tester.getTopLeft(underline).dx;
-
-      await tester.pumpAndSettle();
-      final end = tester.getTopLeft(underline).dx;
-
-      expect(end, greaterThan(initial));
-      expect(mid, greaterThan(initial));
-      expect(mid, lessThan(end));
-    });
-
     testWidgets('request filters show the matching statuses', (tester) async {
       final controller = await _pumpParkingPage(tester);
 
-      await tester.tap(find.byKey(const Key('parking-section-tab-requests')));
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('guest-requests-section')),
+          matching: find.text('View all'),
+        ),
+      );
       await tester.pumpAndSettle();
+      expect(find.byType(VisitorRequestsPage), findsOneWidget);
 
       // Upcoming: pending + approved.
       expect(find.text('Aung Min Thu'), findsOneWidget);
@@ -516,7 +564,12 @@ void main() {
       tester,
     ) async {
       await _pumpParkingPage(tester);
-      await tester.tap(find.byKey(const Key('parking-section-tab-requests')));
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('guest-requests-section')),
+          matching: find.text('View all'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Aung Min Thu'));
@@ -535,11 +588,78 @@ void main() {
 
     testWidgets('opens the visitor registration form', (tester) async {
       await _pumpParkingPage(tester);
-      await tester.tap(find.byKey(const Key('parking-section-tab-visitor')));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Register Guest'));
       await tester.pumpAndSettle();
       expect(find.byType(VisitorParkingFormPage), findsOneWidget);
+    });
+
+    testWidgets('empty request sections are hidden with their headers', (
+      tester,
+    ) async {
+      final controller = ParkingController(
+        ParkingUseCases(_EmptyParkingRepository()),
+      );
+      await _pumpParkingPage(tester, controller: controller);
+
+      expect(find.text('New slot requests'), findsNothing);
+      expect(find.text('Guest vehicle requests'), findsNothing);
+      expect(find.text('View all'), findsNothing);
+      // The rest of the overview is still there, including the shared empty
+      // state for the assigned slots.
+      expect(find.text('Resident Parking'), findsOneWidget);
+      expect(find.text('Register Guest'), findsOneWidget);
+      expect(find.byType(AppStateMessage), findsOneWidget);
+      expect(find.text('No assigned parking slots'), findsOneWidget);
+    });
+
+    testWidgets('full slot list uses the shared empty state', (tester) async {
+      tester.view.physicalSize = const Size(1000, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      addTearDown(Get.reset);
+
+      Get.put<ParkingController>(
+        ParkingController(ParkingUseCases(_EmptyParkingRepository())),
+      );
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          home: ScreenUtilInit(
+            designSize: const Size(1000, 2400),
+            builder: (context, _) => const SlotRequestsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppStateMessage), findsOneWidget);
+      expect(find.text('No parking requests yet'), findsOneWidget);
+    });
+
+    testWidgets('View all opens both full request lists', (tester) async {
+      await _pumpParkingPage(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('slot-requests-section')),
+          matching: find.text('View all'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SlotRequestsPage), findsOneWidget);
+      expect(find.text('PSR-003'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('guest-requests-section')),
+          matching: find.text('View all'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(VisitorRequestsPage), findsOneWidget);
     });
   });
 
@@ -607,14 +727,15 @@ VisitorParkingRequest _demoRequest() {
 Future<ParkingController> _pumpParkingPage(
   WidgetTester tester, {
   Size size = const Size(1000, 2400),
+  ParkingController? controller,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   addTearDown(Get.reset);
 
-  final controller = _controller();
-  Get.put<ParkingController>(controller);
+  final resolved = controller ?? _controller();
+  Get.put<ParkingController>(resolved);
 
   await tester.pumpWidget(
     GetMaterialApp(
@@ -627,11 +748,51 @@ Future<ParkingController> _pumpParkingPage(
           name: AppRoutes.visitorParking,
           page: () => const VisitorParkingFormPage(),
         ),
+        GetPage(
+          name: AppRoutes.parkingSlotRequests,
+          page: () => const SlotRequestsPage(),
+        ),
+        GetPage(
+          name: AppRoutes.parkingGuestRequests,
+          page: () => const VisitorRequestsPage(),
+        ),
       ],
     ),
   );
   await tester.pumpAndSettle();
-  return controller;
+  return resolved;
+}
+
+class _EmptyParkingRepository implements ParkingRepository {
+  @override
+  Future<List<ParkingSlot>> getMySlots() async => const <ParkingSlot>[];
+
+  @override
+  Future<List<ResidentVehicle>> getMyVehicles() async =>
+      const <ResidentVehicle>[];
+
+  @override
+  Future<List<VisitorParkingRequest>> getVisitorRequests() async =>
+      const <VisitorParkingRequest>[];
+
+  @override
+  Future<List<ParkingSlotRequest>> getSlotRequests() async =>
+      const <ParkingSlotRequest>[];
+
+  @override
+  Future<ParkingSlotRequest> submitSlotRequest(
+    ParkingSlotRequest request,
+  ) async => request;
+
+  @override
+  Future<VisitorParkingRequest> registerVisitorParking(
+    VisitorParkingRequest request,
+  ) async => request;
+
+  @override
+  Future<VisitorParkingRequest> cancelVisitorParking(
+    VisitorParkingRequest request,
+  ) async => request;
 }
 
 Future<void> _pumpVisitorForm(WidgetTester tester) async {

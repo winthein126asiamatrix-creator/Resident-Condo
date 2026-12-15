@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_section.dart';
+import '../../../../core/widgets/app_state_message.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/parking.dart';
 import '../controllers/parking_controller.dart';
@@ -88,63 +89,6 @@ class ParkingInfoNote extends StatelessWidget {
                 height: 1.4,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Compact empty state matching the Parking cards.
-class ParkingEmptyState extends StatelessWidget {
-  const ParkingEmptyState({
-    required this.icon,
-    required this.title,
-    required this.message,
-    super.key,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: tokens.border),
-      ),
-      child: Column(
-        children: <Widget>[
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: tokens.brandTint,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 24, color: tokens.brand),
-          ),
-          12.h.heightBox(),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: tokens.ink,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          4.h.heightBox(),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: tokens.muted, fontSize: 12.sp, height: 1.4),
           ),
         ],
       ),
@@ -500,6 +444,91 @@ class VisitorRequestCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Filter chips plus the guest vehicle requests they match.
+///
+/// The full page shows every request with [showFilters]; the overview preview
+/// passes the three most recent with filters hidden. Cards, status pills and
+/// the details sheet are the same widgets in both places, and the current
+/// request/approval/cancellation flow is untouched.
+class VisitorRequestsList extends StatelessWidget {
+  const VisitorRequestsList({
+    required this.controller,
+    required this.requests,
+    required this.selectedFilter,
+    this.showFilters = true,
+    super.key,
+  });
+
+  final ParkingController controller;
+  final List<VisitorParkingRequest> requests;
+
+  /// Passed in rather than read here so the hosting `Obx` tracks the change.
+  final ParkingRequestFilter selectedFilter;
+  final bool showFilters;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final selected = selectedFilter;
+    final visible = showFilters
+        ? requests.where((request) => selected.matches(request.status)).toList()
+        : requests;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (showFilters) ...<Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final filter in ParkingRequestFilter.values)
+                ChoiceChip(
+                  key: Key('parking-filter-${filter.name}'),
+                  label: Text(filter.label),
+                  selected: selected == filter,
+                  showCheckmark: false,
+                  onSelected: (_) => controller.selectRequestFilter(filter),
+                  selectedColor: tokens.brand,
+                  backgroundColor: tokens.surface,
+                  side: BorderSide(
+                    color: selected == filter ? tokens.brand : tokens.border,
+                  ),
+                  shape: const StadiumBorder(),
+                  labelStyle: TextStyle(
+                    color: selected == filter
+                        ? tokens.brandOnDark
+                        : tokens.mutedStrong,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          12.h.heightBox(),
+        ],
+        if (visible.isEmpty)
+          AppStateMessage(
+            icon: Icons.receipt_long_outlined,
+            title: 'No ${selected.label.toLowerCase()} requests',
+            message: 'Your guest parking requests will appear here.',
+          )
+        else
+          for (var index = 0; index < visible.length; index++) ...<Widget>[
+            if (index > 0) 10.h.heightBox(),
+            VisitorRequestCard(
+              request: visible[index],
+              onTap: () => showVisitorRequestDetailsSheet(
+                context,
+                controller: controller,
+                requestId: visible[index].id,
+              ),
+            ),
+          ],
+      ],
     );
   }
 }

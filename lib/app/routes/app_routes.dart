@@ -19,7 +19,7 @@ abstract final class AppRoutes {
   static const paymentHistory = '/payments/history';
   static const maintenanceDetail = '/maintenance/detail';
   static const maintenanceCreate = '/maintenance/create';
-   static const maintenance = '/maintenance';
+  static const maintenance = '/maintenance';
   static const facilityDetail = '/facilities/detail';
   static const facilityReserve = '/facilities/reserve';
   static const bookingConfirmed = '/facilities/confirmed';
@@ -39,6 +39,8 @@ abstract final class AppRoutes {
   static const serviceRequestDetail = '/services/request/detail';
   static const parking = '/parking';
   static const visitorParking = '/parking/visitor';
+  static const parkingSlotRequests = '/parking/slot-requests';
+  static const parkingGuestRequests = '/parking/guest-requests';
   static const complaints = '/complaints';
   static const complaintCreate = '/complaints/create';
   static const complaintDetail = '/complaints/detail';
