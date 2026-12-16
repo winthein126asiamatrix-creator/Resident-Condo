@@ -168,7 +168,7 @@ class Lease {
     required this.tenant,
     required this.lastRentPaymentDate,
     required this.documentNames,
-    required this.terms,
+    required this.terms, required this.isActive,
   });
 
   final String id;
@@ -187,6 +187,7 @@ class Lease {
   final String lastRentPaymentDate;
   final List<String> documentNames;
   final List<String> terms;
+  final bool isActive;
 
   int get totalDays {
     final days = AppDates.daysBetween(startDate, endDate);
@@ -237,7 +238,8 @@ class Lease {
       tenant: tenant,
       lastRentPaymentDate: lastRentPaymentDate,
       documentNames: documentNames,
-      terms: terms,
+      terms: terms, isActive: isActive,
+      
     );
   }
 }

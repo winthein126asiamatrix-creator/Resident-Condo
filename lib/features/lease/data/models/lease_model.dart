@@ -19,7 +19,7 @@ class LeaseModel extends Lease {
     required super.tenant,
     required super.lastRentPaymentDate,
     required super.documentNames,
-    required super.terms,
+    required super.terms, required super.isActive,
   });
 
   factory LeaseModel.fromEntity(Lease lease) {
@@ -40,6 +40,7 @@ class LeaseModel extends Lease {
       lastRentPaymentDate: lease.lastRentPaymentDate,
       documentNames: lease.documentNames,
       terms: lease.terms,
+      isActive: lease.isActive
     );
   }
 
@@ -98,6 +99,7 @@ class LeaseModel extends Lease {
         json['document_names'] ?? json['documents'],
       ),
       terms: _terms(json['terms']),
+      isActive: json['is_active'] ?? false
     );
   }
 
