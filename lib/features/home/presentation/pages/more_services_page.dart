@@ -31,7 +31,6 @@ import '../../../lease/presentation/controllers/lease_controller.dart';
 import '../../../parking/presentation/controllers/parking_controller.dart';
 
 import '../../../rules/presentation/controllers/rules_controller.dart';
-
 import '../../../services/presentation/controllers/condo_service_controller.dart';
 
 import '../../../session/presentation/controllers/session_controller.dart';
@@ -172,7 +171,6 @@ class MoreServicesPage extends StatelessWidget {
                 title: 'Notifications',
                 subtitle: 'All your resident updates',
               ),
-             
             ],
           ),
         ),
@@ -197,10 +195,14 @@ class MoreServicesPage extends StatelessWidget {
   }
 
   String? _parkingBadge() {
+    // Same authoritative source as the Parking page's My parking spaces.
+    // The parking controller already loads `GET /parking/my` app-wide, so
+    // reading it here adds no request.
     if (!Get.isRegistered<ParkingController>()) return null;
-    final controller = Get.find<ParkingController>();
-    final space = controller.mySpace.value;
-    return space == null ? null : 'Slot ${space.slot}';
+    final allocations =
+        Get.find<ParkingController>().myParking.value?.allocations;
+    if (allocations == null || allocations.isEmpty) return null;
+    return 'Slot ${allocations.first.slot}';
   }
 
   String? _serviceBadge() {

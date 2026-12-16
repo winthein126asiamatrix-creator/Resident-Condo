@@ -107,54 +107,60 @@ class AppDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
             // the same bar as a screen without them.
             child: SizedBox(
               height: _contentHeight,
-              child: Row(
-                children: [
-                  if (showBackButton)
-                    leading ?? _AppBarBackButton(onBack: onBack)
-                  else
-                    ?leading,
-                  12.w.widthBox(),
-                  // Single lines with ellipsis so a narrow phone or a large text
-                  // scale can never push the toolbar out of its bounds.
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: tokens.ink,
-                            fontSize: 18.sp,
-                            // Tight single-line boxes: .sp scales with the
-                            // device while the row height below stays fixed,
-                            // so a generous line height overflows the bar.
-                            height: 1.1,
-                            letterSpacing: -0.2,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (subtitle != null) ...[
+              // The bar has a fixed height, so text scaling is clamped here:
+              // at very large accessibility scales the title and subtitle
+              // would otherwise overflow the bar on every screen.
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: Row(
+                  children: [
+                    if (showBackButton)
+                      leading ?? _AppBarBackButton(onBack: onBack)
+                    else
+                      ?leading,
+                    12.w.widthBox(),
+                    // Single lines with ellipsis so a narrow phone or a large text
+                    // scale can never push the toolbar out of its bounds.
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            subtitle!,
+                            title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: tokens.muted,
-                              fontSize: 12.5.sp,
+                              color: tokens.ink,
+                              fontSize: 18.sp,
+                              // Tight single-line boxes: .sp scales with the
+                              // device while the row height below stays fixed,
+                              // so a generous line height overflows the bar.
                               height: 1.1,
-                              fontWeight: FontWeight.w500,
+                              letterSpacing: -0.2,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
+                          if (subtitle != null) ...[
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: tokens.muted,
+                                fontSize: 12.5.sp,
+                                height: 1.1,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  for (final action in actions)
-                    Padding(padding: EdgeInsets.only(left: 4), child: action),
-                ],
+                    for (final action in actions)
+                      Padding(padding: EdgeInsets.only(left: 4), child: action),
+                  ],
+                ),
               ),
             ),
           ),

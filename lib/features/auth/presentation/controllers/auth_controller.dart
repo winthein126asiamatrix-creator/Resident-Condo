@@ -14,6 +14,7 @@ import '../../../appearance/presentation/controllers/appearance_controller.dart'
 import '../../../config/presentation/controllers/condo_config_controller.dart';
 import '../../../notifications/data/datasources/notification_remote_data_source.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
+import '../../../parking/presentation/controllers/parking_controller.dart';
 import '../../../payments/presentation/controllers/payment_controller.dart';
 import '../../../session/domain/entities/resident_session.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
@@ -466,6 +467,10 @@ class AuthController extends GetxController {
       }
       if (Get.isRegistered<UnitController>()) {
         Get.find<UnitController>().clear();
+      }
+      if (Get.isRegistered<ParkingController>()) {
+        // Drops the previous resident's parking allocations.
+        Get.find<ParkingController>().clear();
       }
       if (Get.isRegistered<PaymentController>()) {
         await Get.find<PaymentController>().clear();

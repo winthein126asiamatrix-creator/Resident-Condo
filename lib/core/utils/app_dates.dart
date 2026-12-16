@@ -1,3 +1,6 @@
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
+
 /// Date helpers so mock data can be written as plain strings while the
 /// features still do real date maths (lease progress, expiry, due dates).
 abstract final class AppDates {
@@ -85,6 +88,37 @@ abstract final class AppDates {
       '${_weekdays[value.weekday - 1]}, ${_months[value.month - 1]} ${value.day}';
 
   static String weekday(DateTime value) => _weekdays[value.weekday - 1];
+
+  static final Set<String> _initializedDateLocales = <String>{};
+
+  /// Locale-aware abbreviated weekday (`Sat`, `စနေ`, `周六`).
+  ///
+  /// Uses `DateFormat.E` with [locale] and initializes the bundled intl date
+  /// symbols on first use. Falls back to English when the locale has no date
+  /// symbols, so a card always gets a label. Never derive this by slicing a
+  /// localized string: Myanmar and Chinese labels have no fixed prefix.
+  static String weekdayShort(DateTime value, {String locale = 'en'}) {
+    final tag = _dateLocaleTag(locale);
+    if (_initializedDateLocales.add(tag)) {
+      try {
+        initializeDateFormatting(tag);
+      } catch (_) {
+        // Fall through to the English fallback below.
+      }
+    }
+    try {
+      return DateFormat.E(tag).format(value);
+    } catch (_) {
+      return DateFormat.E('en').format(value);
+    }
+  }
+
+  /// Normalizes `en_US`, `zh-Hans` and friends to the language intl knows.
+  static String _dateLocaleTag(String locale) {
+    final normalized = locale.trim().replaceAll('-', '_');
+    if (normalized.isEmpty) return 'en';
+    return normalized.split('_').first.toLowerCase();
+  }
 
   /// Number of whole days between two dates, ignoring the time of day.
   static int daysBetween(DateTime from, DateTime to) => DateTime(

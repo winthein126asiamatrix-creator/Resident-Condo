@@ -3,44 +3,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
-import '../../../../core/theme/app_palette.dart';
-
-import '../../../../core/theme/app_theme_tokens.dart';
-
-import '../../../../core/utils/app_formatters.dart';
-
-import '../../../../core/utils/text_input_formatters.dart';
-
-import '../../../../core/widgets/app_card.dart';
-
-import '../../../../core/widgets/app_dialogs.dart';
-
-import '../../../../core/widgets/app_section.dart';
-
-import '../../../../core/widgets/app_state_message.dart';
-
-import '../../../../core/widgets/app_status_pill.dart';
-
-import '../../domain/entities/parking.dart';
-
-import '../controllers/parking_controller.dart';
-
-import '../../../../core/widgets/app_detail_app_bar.dart';
-
+import '../../../../app/routes/app_routes.dart';
 import '../../../../core/theme/app_spacing.dart';
-
+import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_detail_app_bar.dart';
+import '../../../../core/widgets/app_dialogs.dart';
+import '../../../../core/widgets/app_section.dart';
+import '../../../../core/widgets/app_state_message.dart';
+import '../../../../core/widgets/app_status_pill.dart';
+import '../../domain/entities/my_parking.dart';
+import '../../domain/entities/parking_summary.dart';
+import '../controllers/parking_controller.dart';
+import '../widgets/guest_parking_reservation_widgets.dart';
+import '../widgets/parking_summary_card.dart';
+import '../widgets/slot_request_widgets.dart';
 
-import '../../../../core/widgets/app_form_field.dart';
-
-import '../../../../core/widgets/app_primary_action.dart';
-
+/// Parking overview for the signed-in resident.
+///
+/// * My parking spaces and the assigned-space summary come from
+///   `GET /parking/my` ([MyParkingResponse]). `free`/`permanent` are never
+///   shown as occupancy.
+/// * Guest parking (instant reservations) and additional slot requests
+///   (management approval) stay separate workflows.
 class ParkingPage extends GetView<ParkingController> {
   const ParkingPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
     return Scaffold(
       appBar: AppDetailAppBar(
         title: 'parking'.tr,
@@ -52,230 +43,210 @@ class ParkingPage extends GetView<ParkingController> {
           ),
         ],
       ),
-      body: Obx(() {
-        if (controller.isLoading.value && controller.spaces.isEmpty) {
-          return Center(child: CircularProgressIndicator());
-        }
-        if (controller.errorMessage.value != null &&
-            controller.spaces.isEmpty) {
-          return AppStateMessage(
-            title: 'Unable to load parking',
-            message: controller.errorMessage.value!,
-            icon: Icons.directions_car_outlined,
-            actionLabel: 'Try again',
-            onAction: controller.loadParking,
-          );
-        }
-        final space = controller.mySpace.value;
-        if (space == null) {
-          return AppStateMessage(
-            title: 'No parking space',
-            message: 'No parking space is assigned to your unit.',
-            icon: Icons.local_parking_outlined,
-            actionLabel: 'Refresh',
-            onAction: controller.loadParking,
-          );
-        }
-
-        return RefreshIndicator(
-          onRefresh: controller.loadParking,
-          child: ListView(
-            key: Key('parking-scroll'),
-            physics: AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.gutter,
-              AppSpacing.pageTop,
-              AppSpacing.gutter,
-              32,
-            ),
-            children: [
-              _MySpaceCard(controller: controller, space: space),
-              16.h.heightBox(),
-              _QuickActions(controller: controller),
-              20.h.heightBox(),
-              AppSectionHeader(
-                title: 'Building spaces',
-                count: controller.spaces.length,
-              ),
-              10.h.heightBox(),
-              for (final item in controller.spaces)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 10),
-                  child: _SpaceTile(space: item, isMine: item.id == space.id),
-                ),
-              14.h.heightBox(),
-              AppSectionHeader(
-                title: 'Access log',
-                count: controller.events.length,
-              ),
-              10.h.heightBox(),
-              for (final event in controller.events)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: AppCard(
-                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    child: Row(
-                      children: [
-                        Icon(
-                          event.type == ParkingEventType.entry
-                              ? Icons.south_rounded
-                              : Icons.north_rounded,
-                          size: 18,
-                          color: event.type == ParkingEventType.entry
-                              ? AppPalette.success
-                              : AppPalette.danger,
-                        ),
-                        12.w.widthBox(),
-                        Expanded(
-                          child: Text(
-                            '${event.type.label} ? ${event.slot}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12.sp,
-                            ),
-                          ),
-                        ),
-                        8.w.widthBox(),
-                        // Flexible so a long timestamp cannot overflow the card.
-                        Flexible(
-                          child: Text(
-                            event.timestamp,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              color: tokens.muted,
-                              fontSize: 11.sp,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              14.h.heightBox(),
-              AppSectionHeader(
-                title: 'Guest parking',
-                count: controller.activeGuestRequests,
-              ),
-              10.h.heightBox(),
-              if (controller.guestRequests.isEmpty)
-                Text(
-                  'No guest parking requests yet.',
-                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-                )
-              else
-                for (final request in controller.guestRequests)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: _GuestRequestCard(
-                      controller: controller,
-                      request: request,
-                    ),
-                  ),
-            ],
+      body: RefreshIndicator(
+        onRefresh: controller.loadParking,
+        child: ListView(
+          key: const Key('parking-scroll'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.gutter,
+            AppSpacing.pageTop,
+            AppSpacing.gutter,
+            AppSpacing.pageBottom,
           ),
-        );
-      }),
+          children: [
+            _ParkingSummarySection(controller: controller),
+            16.h.heightBox(),
+            _MyParkingSpacesSection(controller: controller),
+            16.h.heightBox(),
+            _QuickActions(controller: controller),
+            _SlotRequestsPreview(controller: controller),
+            _GuestReservationsPreview(controller: controller),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _MySpaceCard extends StatelessWidget {
-  const _MySpaceCard({required this.controller, required this.space});
+/// Summary card composed from already-loaded controller data.
+///
+/// The assigned-space metric comes from `GET /parking/my`; slot request and
+/// guest reservation metrics keep their existing sources.
+class _ParkingSummarySection extends StatelessWidget {
+  const _ParkingSummarySection({required this.controller});
+
   final ParkingController controller;
-  final ParkingSpace space;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final parking = controller.myParking.value;
+      final isLoading = controller.isMyParkingLoading.value && parking == null;
+      return ParkingSummaryCard(
+        summary: parking == null
+            ? null
+            : ParkingSummary.fromSources(
+                allocations: parking.allocations,
+                slotRequests: controller.slotRequests,
+                guestReservations: controller.guestParkingReservations,
+              ),
+        isLoading: isLoading,
+        errorMessage: controller.myParkingError.value,
+      );
+    });
+  }
+}
+
+/// The resident's allocated parking spaces, from `GET /parking/my`.
+///
+/// `free` and `permanent` are never rendered as occupancy: only the slot, its
+/// zone and a Permanent / Rented pill are shown.
+class _MyParkingSpacesSection extends StatelessWidget {
+  const _MyParkingSpacesSection({required this.controller});
+
+  final ParkingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final parking = controller.myParking.value;
+      final error = controller.myParkingError.value;
+      final loading = controller.isMyParkingLoading.value && parking == null;
+      final allocations = parking?.allocations ?? const <MyParkingAllocation>[];
+
+      final Widget content;
+      if (loading) {
+        content = const _SectionLoading(
+          message: 'Loading your parking spaces…',
+        );
+      } else if (error != null && parking == null) {
+        content = AppStateMessage(
+          title: 'Unable to load parking spaces',
+          message: error,
+          icon: Icons.local_parking_outlined,
+          actionLabel: 'Try again',
+          // The controller reuses an in-flight request, so retry cannot fire a
+          // duplicate parallel call.
+          onAction: () => controller.loadMyParking(force: true),
+        );
+      } else if (allocations.isEmpty) {
+        content = const AppStateMessage(
+          title: 'No parking space assigned',
+          message: 'No parking space is currently assigned to your unit.',
+          icon: Icons.local_parking_outlined,
+        );
+      } else {
+        content = Column(
+          children: [
+            for (final allocation in allocations)
+              Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: _AllocationCard(allocation: allocation),
+              ),
+          ],
+        );
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppSectionHeader(
+            title: 'My parking spaces',
+            count: allocations.length,
+          ),
+          10.h.heightBox(),
+          content,
+        ],
+      );
+    });
+  }
+}
+
+class _AllocationCard extends StatelessWidget {
+  const _AllocationCard({required this.allocation});
+
+  final MyParkingAllocation allocation;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    return AppHeroPanel(
-      icon: Icons.directions_car_filled_rounded,
-      title: 'Slot ${space.slot}',
-      subtitle: '${space.level}  · ${space.type.label}',
-      footnote:
-          'Monthly parking fee '
-          '${AppFormatters.currency(space.monthlyFee)}  · billed separately',
-      trailing: AppStatusPill(
-        label: space.status.label,
-        color: space.status == ParkingStatus.occupied
-            ? AppPalette.success
-            : AppPalette.warning,
-      ),
-      leading: Row(
+    final zone = allocation.zone;
+    final zoneName = zone?.name.trim() ?? '';
+    return AppCard(
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
         children: [
+          AppIconTile(
+            icon: Icons.local_parking_rounded,
+            color: tokens.brand,
+            size: 38,
+          ),
+          12.w.widthBox(),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  space.vehicle,
+                  allocation.slot,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: tokens.brandOnDark,
                     fontWeight: FontWeight.w800,
-                    fontSize: 16.sp,
+                    fontSize: 15.sp,
                   ),
                 ),
-                4.h.heightBox(),
-                Text(
-                  space.licensePlate,
-                  style: TextStyle(
-                    color: tokens.brandOnDarkMuted,
-                    fontSize: 13.sp,
-                    letterSpacing: 1.2,
+                if (zoneName.isNotEmpty) ...[
+                  3.h.heightBox(),
+                  Text(
+                    zoneName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: tokens.muted, fontSize: 11.sp),
                   ),
-                ),
+                ],
               ],
             ),
           ),
-          TextButton.icon(
-            onPressed: () => _editVehicle(context),
-            style: TextButton.styleFrom(foregroundColor: tokens.brandOnDark),
-            icon: Icon(Icons.edit_rounded, size: 16),
-            label: Text('Edit'),
+          8.w.widthBox(),
+          AppStatusPill(
+            label: allocation.permanent ? 'Permanent' : 'Rented',
+            color: allocation.permanent
+                ? tokens.brandTint
+                : tokens.surfaceMuted,
+            dense: true,
           ),
         ],
       ),
     );
   }
+}
 
-  Future<void> _editVehicle(BuildContext context) async {
-    final result = await showModalBottomSheet<({String vehicle, String plate})>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: false,
-      builder: (_) => _VehicleSheet(space: space),
-    );
-    if (result == null || !context.mounted) {
-      return;
-    }
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: 'Update vehicle?',
-      message:
-          'Slot ${space.slot} will be linked to ${result.plate} '
-          '(${result.vehicle}).',
-      confirmLabel: 'Save vehicle',
-    );
-    if (!confirmed || !context.mounted) {
-      return;
-    }
-    final updated = await controller.updateVehicle(
-      result.vehicle,
-      result.plate,
-    );
-    if (!context.mounted) {
-      return;
-    }
-    showAppFeedback(
-      context,
-      title: updated == null ? 'Unable to update' : 'Vehicle updated',
-      message: updated == null
-          ? (controller.errorMessage.value ?? 'Please try again.')
-          : 'Slot ${updated.slot} is now linked to ${updated.licensePlate}.',
-      isError: updated == null,
+class _SectionLoading extends StatelessWidget {
+  const _SectionLoading({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return AppCard(
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          10.w.widthBox(),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -286,12 +257,11 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
     return Row(
       children: [
         Expanded(
           child: AppOutlinedButton(
-            onPressed: () => _requestGuest(context),
+            onPressed: () => Get.toNamed(AppRoutes.guestParkingForm),
             label: 'Guest parking',
             icon: Icons.local_taxi_outlined,
           ),
@@ -299,367 +269,118 @@ class _QuickActions extends StatelessWidget {
         10.w.widthBox(),
         Expanded(
           child: AppOutlinedButton(
-            onPressed: controller.loadParking,
-            label: 'Refresh',
-            icon: Icons.refresh_rounded,
-            foregroundColor: tokens.mutedStrong,
+            onPressed: () => _requestParking(context),
+            label: 'Request parking',
+            icon: Icons.add_road_outlined,
           ),
         ),
       ],
     );
   }
 
-  Future<void> _requestGuest(BuildContext context) async {
-    final details =
-        await showDialog<({String name, String vehicle, String plate})>(
-          context: context,
-          builder: (dialogContext) => _GuestParkingDialog(),
-        );
-    if (details == null || !context.mounted) {
-      return;
-    }
-    final created = await controller.requestGuestParking(
-      guestName: details.name,
-      vehicle: details.vehicle,
-      plate: details.plate,
-      date: 'Sep 26, 2026',
-      window: '10:00 AM â€“ 6:00 PM',
+  /// Opens the Additional Parking Request sheet.
+  ///
+  /// Deliberately does not refresh the parking data: this is a separate
+  /// approval workflow from the guest parking reservations.
+  Future<void> _requestParking(BuildContext context) async {
+    final submitted = await showAdditionalSlotRequestSheet(
+      context,
+      controller: controller,
     );
-    if (!context.mounted) {
-      return;
-    }
+    if (!submitted || !context.mounted) return;
     showAppFeedback(
       context,
-      title: created == null ? 'Unable to request' : 'Guest parking requested',
-      message: created == null
-          ? (controller.errorMessage.value ?? 'Please try again.')
-          : '${created.licensePlate} on ${created.date} is pending review.',
-      isError: created == null,
+      title: 'Request submitted',
+      message: 'Management will review your additional parking slot request.',
+      isError: false,
     );
   }
 }
 
-class _GuestParkingDialog extends StatefulWidget {
-  const _GuestParkingDialog();
-
-  @override
-  State<_GuestParkingDialog> createState() => _GuestParkingDialogState();
-}
-
-class _GuestParkingDialogState extends State<_GuestParkingDialog> {
-  final TextEditingController _name = TextEditingController();
-  final TextEditingController _vehicle = TextEditingController();
-  final TextEditingController _plate = TextEditingController();
-  String _error = '';
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _vehicle.dispose();
-    _plate.dispose();
-    super.dispose();
-  }
+/// Up to three latest Additional Parking Requests, hidden when there are none.
+class _SlotRequestsPreview extends StatelessWidget {
+  const _SlotRequestsPreview({required this.controller});
+  final ParkingController controller;
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-      title: Text('requestGuestParking'.tr),
-      content: SingleChildScrollView(
+    return Obx(() {
+      final requests = controller.recentSlotRequests;
+      if (requests.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: EdgeInsets.only(top: 20),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          key: const Key('slot-requests-section'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppTextField(
-              fieldKey: Key('guest-name-field'),
-              label: 'guestName'.tr,
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              hint: 'guestNameHint'.tr,
-              icon: Icons.person_outline_rounded,
+            AppSectionHeader(
+              title: 'Parking request',
+              count: controller.slotRequests.length,
+              actionLabel: 'View all',
+              onAction: () => Get.toNamed(AppRoutes.parkingSlotRequests),
             ),
-            AppSpacing.fieldGap.heightBox(),
-            AppTextField(
-              label: 'guestVehicle'.tr,
-              controller: _vehicle,
-              hint: 'guestVehicleHint'.tr,
-              icon: Icons.directions_car_outlined,
-            ),
-            AppSpacing.fieldGap.heightBox(),
-            AppTextField(
-              fieldKey: Key('guest-plate-field'),
-              label: 'guestPlate'.tr,
-              controller: _plate,
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [UpperCaseTextFormatter()],
-              hint: 'guestPlateHint'.tr,
-              icon: Icons.confirmation_number_outlined,
-            ),
-            AppSpacing.fieldGap.heightBox(),
-            if (_error.isNotEmpty) ...[
-              Text(
-                _error,
-                style: TextStyle(color: AppPalette.danger, fontSize: 12.sp),
-              ),
-            ],
+            10.h.heightBox(),
+            SlotRequestsList(requests: requests),
+            18.h.heightBox(),
           ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text('cancel'.tr),
-        ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text('request'.tr),
-        ),
-      ],
-    );
-  }
-
-  void _submit() {
-    if (_name.text.trim().isEmpty) {
-      setState(() => _error = 'guestNameRequired'.tr);
-      return;
-    }
-    if (_plate.text.trim().length < 3) {
-      setState(() => _error = 'guestPlateRequired'.tr);
-      return;
-    }
-    Navigator.pop(context, (
-      name: _name.text.trim(),
-      vehicle: _vehicle.text.trim(),
-      plate: _plate.text.trim(),
-    ));
+      );
+    });
   }
 }
 
-class _SpaceTile extends StatelessWidget {
-  const _SpaceTile({required this.space, required this.isMine});
-  final ParkingSpace space;
-  final bool isMine;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final color = switch (space.status) {
-      ParkingStatus.occupied => AppPalette.success,
-      ParkingStatus.available => tokens.brand,
-      ParkingStatus.reserved => AppPalette.warning,
-      ParkingStatus.blocked => AppPalette.danger,
-    };
-    return AppCard(
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          AppIconTile(
-            icon: Icons.local_parking_rounded,
-            color: color,
-            size: 38,
-          ),
-          12.w.widthBox(),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    // Flexible so a long slot code cannot push the badge out.
-                    Flexible(
-                      child: Text(
-                        space.slot,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    if (isMine) ...[
-                      8.w.widthBox(),
-                      AppStatusPill(
-                        label: 'Yours',
-                        color: tokens.brand,
-                        dense: true,
-                      ),
-                    ],
-                  ],
-                ),
-                3.h.heightBox(),
-                Text(
-                  space.licensePlate.isEmpty
-                      ? '${space.level} ? ${space.assignedTo}'
-                      : '${space.level} ? ${space.licensePlate}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.muted, fontSize: 11.sp),
-                ),
-              ],
-            ),
-          ),
-          AppStatusPill(label: space.status.label, color: color, dense: true),
-        ],
-      ),
-    );
-  }
-}
-
-class _GuestRequestCard extends StatelessWidget {
-  const _GuestRequestCard({required this.controller, required this.request});
+/// Up to three latest Guest Vehicle Parking reservations.
+///
+/// Hidden once the list is loaded and empty; the loading and error states stay
+/// inside the section so the rest of the page keeps working.
+class _GuestReservationsPreview extends StatelessWidget {
+  const _GuestReservationsPreview({required this.controller});
   final ParkingController controller;
-  final GuestParkingRequest request;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final cancelled = request.status == 'Cancelled';
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  request.guestName,
-                  style: TextStyle(fontWeight: FontWeight.w800),
+    return Obx(() {
+      final reservations = controller.recentGuestParkingReservations;
+      final error = controller.errorMessage.value;
+      final loading = controller.isLoading.value && reservations.isEmpty;
+      if (reservations.isEmpty && !loading && error == null) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: EdgeInsets.only(top: 20),
+        child: Column(
+          key: const Key('guest-reservations-section'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppSectionHeader(
+              title: 'Guest parking',
+              count: controller.guestParkingReservations.length,
+              actionLabel: 'View all',
+              onAction: () => Get.toNamed(AppRoutes.parkingGuestReservations),
+            ),
+            10.h.heightBox(),
+            if (loading)
+              const _SectionLoading(message: 'Loading guest parking…')
+            else if (error != null && reservations.isEmpty)
+              AppStateMessage(
+                title: 'Unable to load guest parking',
+                message: error,
+                icon: Icons.local_taxi_outlined,
+                actionLabel: 'Try again',
+                onAction: controller.loadParking,
+              )
+            else
+              for (final reservation in reservations)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: GuestParkingReservationCard(
+                    controller: controller,
+                    reservation: reservation,
+                  ),
                 ),
-              ),
-              AppStatusPill(
-                label: request.status,
-                color: cancelled ? AppPalette.danger : AppPalette.warning,
-                dense: true,
-              ),
-            ],
-          ),
-          8.h.heightBox(),
-          Text(
-            '${request.licensePlate}  · ${request.date}  · ${request.window}',
-            style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
-          ),
-          if (request.vehicle.isNotEmpty) ...[
-            3.h.heightBox(),
-            Text(
-              request.vehicle,
-              style: TextStyle(color: tokens.faint, fontSize: 11.sp),
-            ),
           ],
-          if (!cancelled) ...[
-            12.h.heightBox(),
-            AppOutlinedButton(
-              onPressed: controller.isSubmitting.value
-                  ? null
-                  : () => _cancel(context),
-              label: 'Cancel request',
-              icon: Icons.cancel_outlined,
-              foregroundColor: AppPalette.danger,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Future<void> _cancel(BuildContext context) async {
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: 'Cancel guest parking?',
-      message:
-          'The bay reserved for ${request.licensePlate} on ${request.date} will '
-          'be released.',
-      confirmLabel: 'Cancel request',
-      destructive: true,
-    );
-    if (!confirmed || !context.mounted) {
-      return;
-    }
-    final updated = await controller.cancelGuestParking(request);
-    if (!context.mounted) {
-      return;
-    }
-    showAppFeedback(
-      context,
-      title: updated == null ? 'Unable to cancel' : 'Request cancelled',
-      message: updated == null
-          ? (controller.errorMessage.value ?? 'Please try again.')
-          : 'The guest bay has been released.',
-      isError: updated == null,
-    );
-  }
-}
-
-class _VehicleSheet extends StatefulWidget {
-  const _VehicleSheet({required this.space});
-  final ParkingSpace space;
-
-  @override
-  State<_VehicleSheet> createState() => _VehicleSheetState();
-}
-
-class _VehicleSheetState extends State<_VehicleSheet> {
-  late final TextEditingController _vehicle;
-  late final TextEditingController _plate;
-
-  @override
-  void initState() {
-    super.initState();
-    _vehicle = TextEditingController(text: widget.space.vehicle);
-    _plate = TextEditingController(text: widget.space.licensePlate);
-  }
-
-  @override
-  void dispose() {
-    _vehicle.dispose();
-    _plate.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        16,
-        20,
-        MediaQuery.viewInsetsOf(context).bottom + 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Update vehicle',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20.sp),
-          ),
-          4.h.heightBox(),
-          Text(
-            'Slot ${widget.space.slot}',
-            style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-          ),
-          16.h.heightBox(),
-          AppTextField(
-            fieldKey: Key('vehicle-model-field'),
-            label: 'Vehicle model',
-            controller: _vehicle,
-          ),
-          AppSpacing.fieldGap.heightBox(),
-          AppTextField(
-            fieldKey: Key('vehicle-plate-field'),
-            label: 'License plate',
-            controller: _plate,
-            textCapitalization: TextCapitalization.characters,
-          ),
-          18.h.heightBox(),
-          AppPrimaryAction(
-            onPressed: () => Navigator.pop(context, (
-              vehicle: _vehicle.text,
-              plate: _plate.text,
-            )),
-            label: 'Continue',
-            icon: Icons.arrow_forward_rounded,
-          ),
-        ],
-      ),
-    );
+        ),
+      );
+    });
   }
 }

@@ -44,6 +44,7 @@ class AppPickerField extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     final field = Semantics(
+      key: fieldKey,
       button: true,
       enabled: enabled,
       label: label == null ? value : '$label, $value',

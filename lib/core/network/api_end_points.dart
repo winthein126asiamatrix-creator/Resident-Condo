@@ -104,6 +104,12 @@ abstract final class ApiEndPoints {
 
   // --- Parking -------------------------------------------------------------
 
+  /// The signed-in resident's unit parking allocations.
+  ///
+  /// Resolves to `GET {baseUrl}/parking/my` (the base URL already carries
+  /// `/api/v1`), so the path must not repeat the version prefix.
+  static const String parkingMy = '/parking/my';
+
   static const String parkingSpaces = '/api/parking/spaces';
   static const String parkingMySpace = '/api/parking/my-space';
   static const String parkingRequests = '/api/parking/requests';

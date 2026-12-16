@@ -1,3 +1,5 @@
+import '../entities/guest_parking_reservation.dart';
+import '../entities/my_parking.dart';
 import '../entities/parking.dart';
 import '../repositories/parking_repository.dart';
 
@@ -6,25 +8,38 @@ class ParkingUseCases {
 
   final ParkingRepository repository;
 
+  Future<MyParkingResponse> getMyParking() => repository.getMyParking();
+
   Future<List<ParkingSpace>> getSpaces() => repository.getSpaces();
 
   Future<ParkingSpace?> getMySpace() => repository.getMySpace();
 
   Future<List<ParkingEvent>> getEvents() => repository.getEvents();
 
-  Future<List<GuestParkingRequest>> getGuestRequests() =>
-      repository.getGuestRequests();
+  Future<List<GuestParkingReservation>> getGuestParkingReservations() =>
+      repository.getGuestParkingReservations();
+
+  Future<List<ParkingSlotRequest>> getSlotRequests() =>
+      repository.getSlotRequests();
+
+  Future<ParkingSlotRequest> submitSlotRequest(ParkingSlotRequest request) =>
+      repository.submitSlotRequest(request);
+
+  Future<List<ParkingAvailabilityEntry>> getAvailabilityForRange({
+    required DateTime start,
+    required DateTime end,
+  }) => repository.getAvailabilityForRange(start: start, end: end);
+
+  Future<GuestParkingReservation> createGuestParkingReservation(
+    GuestParkingReservation request,
+  ) => repository.createGuestParkingReservation(request);
+
+  Future<GuestParkingReservation?> cancelGuestParkingReservation(String id) =>
+      repository.cancelGuestParkingReservation(id);
 
   Future<ParkingSpace> updateVehicle(
     ParkingSpace space,
     String vehicle,
     String plate,
   ) => repository.updateVehicle(space, vehicle, plate);
-
-  Future<GuestParkingRequest> requestGuestParking(
-    GuestParkingRequest request,
-  ) => repository.requestGuestParking(request);
-
-  Future<GuestParkingRequest> cancelGuestParking(GuestParkingRequest request) =>
-      repository.cancelGuestParking(request);
 }

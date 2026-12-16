@@ -1,11 +1,18 @@
+import '../../domain/entities/guest_parking_reservation.dart';
+import '../../domain/entities/my_parking.dart';
 import '../../domain/entities/parking.dart';
 import '../../domain/repositories/parking_repository.dart';
 import '../datasources/parking_local_data_source.dart';
+import '../datasources/parking_remote_data_source.dart';
 
 class ParkingRepositoryImpl implements ParkingRepository {
-  const ParkingRepositoryImpl(this.localDataSource);
+  const ParkingRepositoryImpl(this.localDataSource, this.remoteDataSource);
 
   final ParkingLocalDataSource localDataSource;
+  final ParkingRemoteDataSource remoteDataSource;
+
+  @override
+  Future<MyParkingResponse> getMyParking() => remoteDataSource.getMyParking();
 
   @override
   Future<List<ParkingSpace>> getSpaces() => localDataSource.getSpaces();
@@ -17,8 +24,31 @@ class ParkingRepositoryImpl implements ParkingRepository {
   Future<List<ParkingEvent>> getEvents() => localDataSource.getEvents();
 
   @override
-  Future<List<GuestParkingRequest>> getGuestRequests() =>
-      localDataSource.getGuestRequests();
+  Future<List<GuestParkingReservation>> getGuestParkingReservations() =>
+      localDataSource.getGuestParkingReservations();
+
+  @override
+  Future<List<ParkingSlotRequest>> getSlotRequests() =>
+      localDataSource.getSlotRequests();
+
+  @override
+  Future<ParkingSlotRequest> submitSlotRequest(ParkingSlotRequest request) =>
+      localDataSource.submitSlotRequest(request);
+
+  @override
+  Future<List<ParkingAvailabilityEntry>> getAvailabilityForRange({
+    required DateTime start,
+    required DateTime end,
+  }) => localDataSource.getAvailabilityForRange(start: start, end: end);
+
+  @override
+  Future<GuestParkingReservation> createGuestParkingReservation(
+    GuestParkingReservation request,
+  ) => localDataSource.createGuestParkingReservation(request);
+
+  @override
+  Future<GuestParkingReservation?> cancelGuestParkingReservation(String id) =>
+      localDataSource.cancelGuestParkingReservation(id);
 
   @override
   Future<ParkingSpace> updateVehicle(
@@ -26,13 +56,4 @@ class ParkingRepositoryImpl implements ParkingRepository {
     String vehicle,
     String plate,
   ) => localDataSource.updateVehicle(space, vehicle, plate);
-
-  @override
-  Future<GuestParkingRequest> requestGuestParking(
-    GuestParkingRequest request,
-  ) => localDataSource.requestGuestParking(request);
-
-  @override
-  Future<GuestParkingRequest> cancelGuestParking(GuestParkingRequest request) =>
-      localDataSource.cancelGuestParking(request);
 }
