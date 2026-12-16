@@ -1,6 +1,9 @@
+import '../../domain/entities/guest_parking_request.dart';
 import '../../domain/entities/guest_parking_reservation.dart';
 import '../../domain/entities/my_parking.dart';
 import '../../domain/entities/parking.dart';
+import '../../domain/entities/parking_visitor.dart';
+import '../../domain/entities/parking_vehicle_type.dart';
 import '../../domain/repositories/parking_repository.dart';
 import '../datasources/parking_local_data_source.dart';
 import '../datasources/parking_remote_data_source.dart';
@@ -13,6 +16,25 @@ class ParkingRepositoryImpl implements ParkingRepository {
 
   @override
   Future<MyParkingResponse> getMyParking() => remoteDataSource.getMyParking();
+
+  @override
+  Future<VisitorRegistrationResponse> registerVisitor(
+    VisitorRegistrationRequest request,
+  ) => remoteDataSource.registerVisitor(request);
+
+  @override
+  Future<ParkingVehicleTypesResponse> getVehicleTypes() =>
+      remoteDataSource.getVehicleTypes();
+
+  @override
+  Future<GuestParkingRequestsResponse> getGuestParkingRequests({
+    required int page,
+    required int limit,
+  }) => remoteDataSource.getGuestParkingRequests(page: page, limit: limit);
+
+  @override
+  Future<GuestParkingRequestDetails> getGuestParkingRequestDetails(int id) =>
+      remoteDataSource.getGuestParkingRequestDetails(id);
 
   @override
   Future<List<ParkingSpace>> getSpaces() => localDataSource.getSpaces();

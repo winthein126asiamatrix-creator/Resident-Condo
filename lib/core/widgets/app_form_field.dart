@@ -149,6 +149,7 @@ class AppSelectField<T> extends StatelessWidget {
     this.icon,
     this.helperText,
     this.itemBuilder,
+    this.validator,
     this.focusedBorder,
     super.key,
   });
@@ -162,6 +163,9 @@ class AppSelectField<T> extends StatelessWidget {
   final IconData? icon;
   final String? helperText;
   final String Function(T value)? itemBuilder;
+
+  /// Optional inline validation, matching [AppTextField.validator].
+  final String? Function(T?)? validator;
 
   /// Optional override for the focus ring. When null the field keeps the
   /// shared brand focus colour from [appFormFieldDecoration].
@@ -182,6 +186,7 @@ class AppSelectField<T> extends StatelessWidget {
           dropdownColor: tokens.surface,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           style: AppTextStyles.of(context).fieldValue,
+          validator: validator,
           items: items
               .map(
                 (item) => DropdownMenuItem<T>(

@@ -1,4 +1,4 @@
-import 'guest_parking_reservation.dart';
+import 'guest_parking_request.dart';
 import 'my_parking.dart';
 import 'parking.dart';
 
@@ -6,8 +6,8 @@ import 'parking.dart';
 ///
 /// The values are derived from data that is already loaded by the Parking
 /// controller; no extra API call is made. [isDemoData] marks the metrics that
-/// still come from the local/demo parking data source (slot requests and guest
-/// reservations) while the assigned-space count comes from `GET /parking/my`.
+/// still come from the local/demo parking data source (additional slot
+/// requests) while assigned spaces and guest requests come from the backend.
 class ParkingSummary {
   const ParkingSummary({
     required this.assignedSpaces,
@@ -27,19 +27,22 @@ class ParkingSummary {
   final int guestReservations;
   final int activeGuestReservations;
 
-  /// True while slot requests / guest reservations come from the local demo
-  /// data source rather than a backend.
+  /// True while slot requests come from the local demo data source rather
+  /// than a backend.
   final bool isDemoData;
 
   /// Maps already-loaded sources to the summary.
   ///
   /// [allocations] is `MyParkingResponse.allocations`, the authoritative
-  /// assigned-space source. Slot requests and guest reservations are separate
-  /// workflows and are only counted here, never merged.
+  /// assigned-space source. [guestRequestsTotal] is the server total for guest
+  /// requests, so the count stays right when only the first page is loaded.
+  /// Slot requests and guest requests are separate workflows and are only
+  /// counted here, never merged.
   factory ParkingSummary.fromSources({
     required List<MyParkingAllocation> allocations,
     required List<ParkingSlotRequest> slotRequests,
-    required List<GuestParkingReservation> guestReservations,
+    required List<GuestParkingRequestSummary> guestRequests,
+    int? guestRequestsTotal,
     bool isDemoData = true,
   }) {
     return ParkingSummary(
@@ -50,9 +53,9 @@ class ParkingSummary {
             (request) => request.status == ParkingSlotRequestStatus.pending,
           )
           .length,
-      guestReservations: guestReservations.length,
-      activeGuestReservations: guestReservations
-          .where((reservation) => !reservation.isResolved)
+      guestReservations: guestRequestsTotal ?? guestRequests.length,
+      activeGuestReservations: guestRequests
+          .where((request) => request.state.isActive)
           .length,
       isDemoData: isDemoData,
     );

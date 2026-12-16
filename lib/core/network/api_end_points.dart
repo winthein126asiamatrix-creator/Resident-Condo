@@ -112,7 +112,26 @@ abstract final class ApiEndPoints {
 
   static const String parkingSpaces = '/api/parking/spaces';
   static const String parkingMySpace = '/api/parking/my-space';
-  static const String parkingRequests = '/api/parking/requests';
+
+  /// Guest parking requests for the resident's unit.
+  ///
+  /// Paths are relative to the base URL, which already ends with `/api/v1`.
+  static const String parkingRequests = '/parking/requests';
+
+  static String parkingRequest(int id) => '/parking/requests/$id';
+
+  /// Registers a visitor (and, with a vehicle, an unassigned parking request).
+  static const String parkingVisitors = '/parking/visitors';
+
+  /// Vehicle type catalogue used by the visitor registration form.
+  static const String parkingVehicleTypes = '/parking/vehicle-types';
+
+  /// Cancel/pass take a Visitor ID, never a Request ID.
+  static String parkingVisitor(int id) => '/parking/visitors/$id';
+
+  static String parkingVisitorCancel(int id) => '/parking/visitors/$id/cancel';
+
+  static String parkingVisitorPass(int id) => '/parking/visitors/$id/pass';
 
   static String parkingSpaceEvents(int spaceId) =>
       '/api/parking/spaces/$spaceId/events';

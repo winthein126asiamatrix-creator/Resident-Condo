@@ -1,11 +1,15 @@
 import 'package:get/get.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../data/datasources/my_parking_local_data_source.dart';
+import '../../domain/entities/guest_parking_request.dart';
 import '../../domain/entities/guest_parking_reservation.dart';
 import '../../domain/entities/my_parking.dart';
 import '../../domain/entities/parking.dart';
+import '../../domain/entities/parking_visitor.dart';
+import '../../domain/entities/parking_vehicle_type.dart';
 import '../../domain/usecases/parking_usecases.dart';
 
 class ParkingController extends GetxController {
@@ -32,6 +36,32 @@ class ParkingController extends GetxController {
   final isMyParkingLoading = false.obs;
   final myParkingError = RxnString();
 
+  /// Guest parking requests from `GET /parking/requests`.
+  ///
+  /// Kept separate from [guestParkingReservations], which still backs the
+  /// registration form's local create/cancel flow.
+  final guestParkingRequests = <GuestParkingRequestSummary>[].obs;
+  final guestParkingRequestsTotal = 0.obs;
+  final guestParkingRequestsPage = 0.obs;
+  final isGuestParkingRequestsLoading = false.obs;
+  final isGuestParkingRequestsLoadingMore = false.obs;
+  final guestParkingRequestsError = RxnString();
+
+  /// Details from `GET /parking/requests/{id}`.
+  final guestParkingRequestDetails = Rxn<GuestParkingRequestDetails>();
+  final isGuestParkingRequestDetailsLoading = false.obs;
+  final guestParkingRequestDetailsError = RxnString();
+
+  /// Visitor registration (`POST /parking/visitors`).
+  final isRegisteringVisitor = false.obs;
+  final visitorRegistrationError = RxnString();
+  final lastVisitorRegistration = Rxn<VisitorRegistrationResponse>();
+
+  /// Vehicle type catalogue (`GET /parking/vehicle-types`).
+  final vehicleTypes = <ParkingVehicleType>[].obs;
+  final isVehicleTypesLoading = false.obs;
+  final vehicleTypesError = RxnString();
+
   /// Availability entries for the range currently selected in the guest
   /// vehicle parking form.
   final parkingAvailability = <ParkingAvailabilityEntry>[].obs;
@@ -43,6 +73,16 @@ class ParkingController extends GetxController {
 
   Future<MyParkingResponse?>? _myParkingInFlight;
   int _myParkingSeq = 0;
+
+  Future<void>? _vehicleTypesInFlight;
+
+  Future<void>? _guestRequestsInFlight;
+  Future<void>? _guestRequestsMoreInFlight;
+  Future<GuestParkingRequestDetails?>? _guestDetailsInFlight;
+  int? _guestDetailsInFlightId;
+  int _guestRequestsSeq = 0;
+
+  static const int guestParkingRequestsPageSize = 20;
 
   SessionController? get _session =>
       _sessionController ??
@@ -57,6 +97,7 @@ class ParkingController extends GetxController {
     super.onInit();
     loadParking();
     loadMyParking();
+    loadGuestParkingRequests();
   }
 
   /// Number of allocated parking spaces for the resident.
@@ -135,14 +176,285 @@ class ParkingController extends GetxController {
     myParkingError.value = null;
     isMyParkingLoading.value = false;
     _myParkingCache?.clear();
+
+    _guestRequestsSeq++;
+    _guestRequestsInFlight = null;
+    _guestRequestsMoreInFlight = null;
+    _guestDetailsInFlight = null;
+    _guestDetailsInFlightId = null;
+    guestParkingRequests.clear();
+    guestParkingRequestsTotal.value = 0;
+    guestParkingRequestsPage.value = 0;
+    isGuestParkingRequestsLoading.value = false;
+    isGuestParkingRequestsLoadingMore.value = false;
+    guestParkingRequestsError.value = null;
+    guestParkingRequestDetails.value = null;
+    isGuestParkingRequestDetailsLoading.value = false;
+    guestParkingRequestDetailsError.value = null;
+    isRegisteringVisitor.value = false;
+    visitorRegistrationError.value = null;
+    lastVisitorRegistration.value = null;
+  }
+
+  /// True while the backend reports more requests than are loaded.
+  bool get hasMoreGuestParkingRequests =>
+      guestParkingRequests.length < guestParkingRequestsTotal.value;
+
+  /// First three loaded requests for the Parking page preview.
+  ///
+  /// Keeps the server order: the list API's ordering is not re-sorted on the
+  /// client, since the summary carries no `created_at` to sort by.
+  List<GuestParkingRequestSummary> get recentGuestParkingRequests =>
+      guestParkingRequests.take(3).toList();
+
+  /// Loads the first page of guest parking requests.
+  ///
+  /// Reuses an in-flight request, keeps previously loaded items while
+  /// refreshing, and keeps API errors distinct from an empty list.
+  Future<void> loadGuestParkingRequests() async {
+    final existing = _guestRequestsInFlight;
+    if (existing != null) return existing;
+    final future = _runGuestRequests();
+    _guestRequestsInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_guestRequestsInFlight, future)) {
+        _guestRequestsInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _runGuestRequests() async {
+    final seq = ++_guestRequestsSeq;
+    final userId = _currentUserId;
+    isGuestParkingRequestsLoading.value = true;
+    guestParkingRequestsError.value = null;
+    try {
+      final response = await useCases.getGuestParkingRequests(
+        page: 1,
+        limit: guestParkingRequestsPageSize,
+      );
+      if (seq != _guestRequestsSeq || userId != _currentUserId) return;
+      guestParkingRequests.assignAll(response.items);
+      guestParkingRequestsTotal.value = response.total;
+      guestParkingRequestsPage.value = response.page;
+    } on AppException catch (error) {
+      if (seq == _guestRequestsSeq) {
+        guestParkingRequestsError.value = error.message;
+      }
+    } catch (_) {
+      if (seq == _guestRequestsSeq) {
+        guestParkingRequestsError.value =
+            'Unable to load guest parking requests.';
+      }
+    } finally {
+      if (seq == _guestRequestsSeq) {
+        isGuestParkingRequestsLoading.value = false;
+      }
+    }
+  }
+
+  /// Loads the next page, if any, without duplicating requests or items.
+  Future<void> loadMoreGuestParkingRequests() async {
+    final existing = _guestRequestsMoreInFlight;
+    if (existing != null) return existing;
+    if (isGuestParkingRequestsLoading.value ||
+        isGuestParkingRequestsLoadingMore.value ||
+        !hasMoreGuestParkingRequests) {
+      return;
+    }
+    final future = _runMoreGuestRequests();
+    _guestRequestsMoreInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_guestRequestsMoreInFlight, future)) {
+        _guestRequestsMoreInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _runMoreGuestRequests() async {
+    final seq = _guestRequestsSeq;
+    final userId = _currentUserId;
+    final nextPage = guestParkingRequestsPage.value + 1;
+    isGuestParkingRequestsLoadingMore.value = true;
+    try {
+      final response = await useCases.getGuestParkingRequests(
+        page: nextPage,
+        limit: guestParkingRequestsPageSize,
+      );
+      if (seq != _guestRequestsSeq || userId != _currentUserId) return;
+      final loadedIds = guestParkingRequests.map((item) => item.id).toSet();
+      guestParkingRequests.addAll(
+        response.items.where((item) => !loadedIds.contains(item.id)),
+      );
+      guestParkingRequestsTotal.value = response.total;
+      guestParkingRequestsPage.value = response.page;
+    } on AppException catch (error) {
+      if (seq == _guestRequestsSeq) {
+        guestParkingRequestsError.value = error.message;
+      }
+    } catch (_) {
+      if (seq == _guestRequestsSeq) {
+        guestParkingRequestsError.value =
+            'Unable to load more guest parking requests.';
+      }
+    } finally {
+      if (seq == _guestRequestsSeq) {
+        isGuestParkingRequestsLoadingMore.value = false;
+      }
+    }
+  }
+
+  /// Loads one request's details, reusing an in-flight request and skipping a
+  /// request whose details are already loaded.
+  Future<GuestParkingRequestDetails?> loadGuestParkingRequestDetails(
+    int id, {
+    bool force = false,
+  }) async {
+    final existing = _guestDetailsInFlight;
+    if (existing != null && _guestDetailsInFlightId == id) return existing;
+    final loaded = guestParkingRequestDetails.value;
+    if (!force && loaded != null && loaded.id == id) return loaded;
+
+    final future = _runGuestDetails(id);
+    _guestDetailsInFlight = future;
+    _guestDetailsInFlightId = id;
+    try {
+      return await future;
+    } finally {
+      if (identical(_guestDetailsInFlight, future)) {
+        _guestDetailsInFlight = null;
+        _guestDetailsInFlightId = null;
+      }
+    }
+  }
+
+  Future<GuestParkingRequestDetails?> _runGuestDetails(int id) async {
+    final userId = _currentUserId;
+    if (guestParkingRequestDetails.value?.id != id) {
+      guestParkingRequestDetails.value = null;
+    }
+    isGuestParkingRequestDetailsLoading.value = true;
+    guestParkingRequestDetailsError.value = null;
+    try {
+      final details = await useCases.getGuestParkingRequestDetails(id);
+      if (userId != _currentUserId) return null;
+      guestParkingRequestDetails.value = details;
+      return details;
+    } on AppException catch (error) {
+      if (userId == _currentUserId) {
+        guestParkingRequestDetailsError.value = error.message;
+      }
+      return null;
+    } catch (_) {
+      if (userId == _currentUserId) {
+        guestParkingRequestDetailsError.value =
+            'Unable to load the parking request details.';
+      }
+      return null;
+    } finally {
+      if (userId == _currentUserId) {
+        isGuestParkingRequestDetailsLoading.value = false;
+      }
+    }
+  }
+
+  /// Registers a visitor through `POST /parking/visitors`.
+  ///
+  /// A vehicle registration also creates an *unassigned* parking request on
+  /// the backend; the success UI must never claim a slot was assigned.
+  /// Duplicate submissions are ignored while one is in flight.
+  Future<VisitorRegistrationResponse?> registerVisitor(
+    VisitorRegistrationRequest request,
+  ) async {
+    if (isRegisteringVisitor.value) return null;
+
+    final validation = request.validate(maxVisitHours: maxVisitHours);
+    if (validation != null) {
+      visitorRegistrationError.value = validation;
+      return null;
+    }
+
+    isRegisteringVisitor.value = true;
+    visitorRegistrationError.value = null;
+    try {
+      final response = await useCases.registerVisitor(request);
+      lastVisitorRegistration.value = response;
+      // A vehicle creates a new request: refresh the API list.
+      await loadGuestParkingRequests();
+      return response;
+    } on AppException catch (error) {
+      visitorRegistrationError.value = _visitorRegistrationErrorMessage(error);
+      return null;
+    } catch (_) {
+      visitorRegistrationError.value = 'Unable to register the visitor.';
+      return null;
+    } finally {
+      isRegisteringVisitor.value = false;
+    }
+  }
+
+  String _visitorRegistrationErrorMessage(AppException error) {
+    if (error is ApiException) {
+      switch (error.statusCode) {
+        case 403:
+          return 'You are not allowed to register visitors.';
+        case 404:
+          return 'Your unit could not be found.';
+        case 409:
+          // DUPLICATE_ACTIVE_REQUEST / OVERDUE_INVOICES_BLOCK / idempotency.
+          return error.message;
+        case 422:
+          return error.message;
+        case 503:
+          return 'Visitor parking is not available right now.';
+      }
+      if (error.isRetryable) {
+        return 'No connection. Check your network and try again.';
+      }
+    }
+    return error.message;
+  }
+
+  /// Loads the vehicle type catalogue once, reusing an in-flight request.
+  ///
+  /// Reference data shared by every resident, so it is not account-scoped and
+  /// survives sign-out.
+  Future<void> loadVehicleTypes({bool force = false}) async {
+    final existing = _vehicleTypesInFlight;
+    if (existing != null) return existing;
+    if (!force && vehicleTypes.isNotEmpty) return;
+    final future = _runVehicleTypes();
+    _vehicleTypesInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_vehicleTypesInFlight, future)) {
+        _vehicleTypesInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _runVehicleTypes() async {
+    isVehicleTypesLoading.value = true;
+    vehicleTypesError.value = null;
+    try {
+      final response = await useCases.getVehicleTypes();
+      vehicleTypes.assignAll(response.items);
+    } on AppException catch (error) {
+      vehicleTypesError.value = error.message;
+    } catch (_) {
+      vehicleTypesError.value = 'Unable to load vehicle types.';
+    } finally {
+      isVehicleTypesLoading.value = false;
+    }
   }
 
   int get availableCount =>
       spaces.where((space) => space.status == ParkingStatus.available).length;
-
-  int get activeGuestParkingReservations => guestParkingReservations
-      .where((reservation) => !reservation.isResolved)
-      .length;
 
   /// Additional slots management has approved so far.
   ///
@@ -173,20 +485,6 @@ class ParkingController extends GetxController {
       if (request.id == id) return request;
     }
     return null;
-  }
-
-  /// Latest-first guest reservation preview for the Parking page, capped at
-  /// three. The full list stays available on the reservations page.
-  List<GuestParkingReservation> get recentGuestParkingReservations {
-    final indexed = guestParkingReservations.indexed.toList()
-      ..sort((a, b) {
-        final byDate = b.$2.createdAt.compareTo(a.$2.createdAt);
-        // Equal dates keep the source order so the preview is deterministic.
-        return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
-      });
-    return <GuestParkingReservation>[for (final entry in indexed) entry.$2]
-        .take(3)
-        .toList();
   }
 
   Future<void> loadParking() async {

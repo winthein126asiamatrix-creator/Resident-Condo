@@ -158,6 +158,18 @@ class AppTranslations extends Translations {
       'parkingSpaceTypeGuest': 'Guest',
       'parkingSpaceTypeVisitor': 'Visitor',
       'optionalLabel': '(optional)',
+      'vehicleType': 'Vehicle Type',
+      'vehicleTypeSedanDescription':
+          'Standard passenger car (Toyota Corolla, Honda Civic, Crown)',
+      'vehicleTypeSuvDescription':
+          'High-clearance 4WD / crossover (Harrier, CR-V, Prado, Pajero)',
+      'vehicleTypeHatchbackDescription':
+          'Small car with a rear hatch (Honda Fit, Toyota Vitz, Suzuki Swift)',
+      'vehicleTypeCoupeDescription':
+          'Two-door sport/performance cars (Mustang, GT86)',
+      'vehicleTypeWagonDescription':
+          'Long-cargo or family estate (Probox, Fielder, Caldina)',
+      'vehicleTypeConvertibleDescription': 'Cars with an opening roof',
       'entry': 'Entry',
       'exit': 'Exit',
       'changePassword': 'Change password',
@@ -362,6 +374,16 @@ class AppTranslations extends Translations {
       'parkingSpaceTypeGuest': 'ရန်သူ',
       'parkingSpaceTypeVisitor': 'ရန်သူ',
       'optionalLabel': '(ရွေးချယ်နိုင်သည်)',
+      'vehicleType': 'ယာဉ်အမျိုးအစား',
+      'vehicleTypeSedanDescription':
+          'အိမ်စီးကား ပုံမှန် (Toyota Corolla, Honda Civic, Crown)',
+      'vehicleTypeSuvDescription': 'မြေပြင်အမြင့် 4WD / Crossover ကားများ (Harrier, CR-V, Prado, Pajero)',
+      'vehicleTypeHatchbackDescription': 'နောက်ဖုံးတံခါးပါသော ကားအသေးများ (Honda Fit, Toyota Vitz, Suzuki Swift)',
+      'vehicleTypeCoupeDescription':
+          'တံခါး ၂ ပေါက်ပါ ပြိုင်ကား/စတိုင်လ်ကားများ (Mustang, GT86)',
+      'vehicleTypeWagonDescription':
+          'နောက်ခန်းရှည် ဝန်တင်/မိသားစုစီးကားများ (Probox, Fielder, Caldina)',
+      'vehicleTypeConvertibleDescription': 'အမိုးဖွင့်ကားများ',
       'entry': 'ဝင်ရောက်မှု',
       'exit': 'ထွက်ရောက်မှု',
       'changePassword': 'စကားဝှက် ပြောင်းလဲရန်',
@@ -563,6 +585,14 @@ class AppTranslations extends Translations {
       'parkingSpaceTypeGuest': '访客',
       'parkingSpaceTypeVisitor': '访客',
       'optionalLabel': '(选填)',
+      'vehicleType': '车辆类型',
+      'vehicleTypeSedanDescription': '标准家用轿车（Toyota Corolla、Honda Civic、Crown）',
+      'vehicleTypeSuvDescription': '高底盘四驱 / 跨界车（Harrier、CR-V、Prado、Pajero）',
+      'vehicleTypeHatchbackDescription':
+          '带后尾门的小型车（Honda Fit、Toyota Vitz、Suzuki Swift）',
+      'vehicleTypeCoupeDescription': '双门跑车/轿跑（Mustang、GT86）',
+      'vehicleTypeWagonDescription': '长后厢载货/家用旅行车（Probox、Fielder、Caldina）',
+      'vehicleTypeConvertibleDescription': '敞篷车',
       'entry': '入场',
       'exit': '出场',
       'changePassword': '修改密码',

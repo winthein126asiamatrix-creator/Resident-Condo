@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:test/features/parking/domain/entities/guest_parking_reservation.dart';
+import 'package:test/features/parking/domain/entities/guest_parking_request.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
 import 'package:test/features/parking/domain/entities/parking.dart';
 import 'package:test/features/parking/domain/entities/parking_summary.dart';
@@ -24,24 +24,21 @@ ParkingSlotRequest slotRequest(ParkingSlotRequestStatus status) {
   );
 }
 
-GuestParkingReservation guestReservation(GuestParkingReservationStatus status) {
-  return GuestParkingReservation(
-    id: 'guest-${status.name}',
+GuestParkingRequestSummary guestRequest(String state) {
+  return GuestParkingRequestSummary(
+    id: 21,
+    name: 'Guest Parking',
+    stateValue: state,
     visitorName: 'Visitor',
-    phone: '555',
-    vehicleMake: 'Car',
-    licensePlate: 'ABC-1',
-    spotId: 'space-b2-126',
-    spotLabel: 'B2-126',
-    arrivalAt: DateTime.utc(2026, 9, 25, 9),
-    expectedDepartureAt: DateTime.utc(2026, 9, 25, 12),
-    status: status,
-    createdAt: DateTime.utc(2026, 9, 24),
+    plateNumber: 'ABC-1',
+    tower: 'Tower A',
+    slot: 'P-01',
+    canCancel: true,
   );
 }
 
 void main() {
-  test('summarises allocations, requests and reservations', () {
+  test('summarises allocations, slot requests and guest requests', () {
     final summary = ParkingSummary.fromSources(
       allocations: const [allocation, allocation],
       slotRequests: [
@@ -49,10 +46,10 @@ void main() {
         slotRequest(ParkingSlotRequestStatus.approved),
         slotRequest(ParkingSlotRequestStatus.rejected),
       ],
-      guestReservations: [
-        guestReservation(GuestParkingReservationStatus.reserved),
-        guestReservation(GuestParkingReservationStatus.checkedIn),
-        guestReservation(GuestParkingReservationStatus.cancelled),
+      guestRequests: [
+        guestRequest('confirm'),
+        guestRequest('pending'),
+        guestRequest('cancel'),
       ],
     );
 
@@ -60,16 +57,27 @@ void main() {
     expect(summary.slotRequests, 3);
     expect(summary.pendingSlotRequests, 1);
     expect(summary.guestReservations, 3);
-    // Reserved + checked in are active; cancelled is resolved.
+    // Pending + confirmed are active; cancelled is not.
     expect(summary.activeGuestReservations, 2);
     expect(summary.isDemoData, isTrue);
   });
 
-  test('no allocations counts as zero spaces', () {
+  test('the server total wins over the loaded page', () {
     final summary = ParkingSummary.fromSources(
       allocations: const [],
       slotRequests: const [],
-      guestReservations: const [],
+      guestRequests: [guestRequest('confirm')],
+      guestRequestsTotal: 25,
+    );
+
+    expect(summary.guestReservations, 25);
+  });
+
+  test('no data counts as zero', () {
+    final summary = ParkingSummary.fromSources(
+      allocations: const [],
+      slotRequests: const [],
+      guestRequests: const [],
     );
 
     expect(summary.assignedSpaces, 0);
@@ -83,7 +91,7 @@ void main() {
     final summary = ParkingSummary.fromSources(
       allocations: const [allocation],
       slotRequests: const [],
-      guestReservations: const [],
+      guestRequests: const [],
       isDemoData: false,
     );
 

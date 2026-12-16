@@ -12,6 +12,7 @@ import 'package:test/core/widgets/app_buttons.dart';
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
 import 'package:test/features/parking/domain/entities/guest_parking_reservation.dart';
+import 'package:test/features/parking/domain/entities/guest_parking_request.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
 import 'package:test/features/parking/domain/entities/parking.dart';
 import 'package:test/features/parking/domain/usecases/parking_usecases.dart';
@@ -55,22 +56,18 @@ ParkingSlotRequest _buildSlotRequest(int index) {
   );
 }
 
-GuestParkingReservation _buildGuestReservation(
-  int index, {
-  GuestParkingReservationStatus status = GuestParkingReservationStatus.reserved,
-}) {
-  return GuestParkingReservation(
-    id: 'guest-$index',
+GuestParkingRequestSummary _buildGuestRequest(int index) {
+  return GuestParkingRequestSummary(
+    id: index,
+    name: 'Guest Parking',
+    stateValue: 'confirm',
     visitorName: 'Guest $index',
-    phone: '555',
-    vehicleMake: 'Toyota',
-    licensePlate: 'KLM-221$index',
-    spotId: 'space-b2-126',
-    spotLabel: 'B2-126',
-    arrivalAt: DateTime.utc(2026, 9, 25, 14, 0),
-    expectedDepartureAt: DateTime.utc(2026, 9, 25, 20, 0),
-    status: status,
-    createdAt: DateTime.utc(2026, 9, 20 + index),
+    plateNumber: 'KLM-221$index',
+    tower: 'Tower A',
+    slot: 'P-0$index',
+    visitFrom: DateTime.utc(2026, 12, 16, 9),
+    visitTo: DateTime.utc(2026, 12, 16, 13),
+    canCancel: false,
   );
 }
 
@@ -84,7 +81,7 @@ Future<ParkingHarness> _pumpParkingPage(
   WidgetTester tester, {
   FakeParkingRemoteDataSource? remote,
   List<ParkingSlotRequest>? slotRequests,
-  List<GuestParkingReservation>? guestReservations,
+  List<GuestParkingRequestSummary>? guestRequests,
   ThemeData? theme,
   Size size = const Size(390, 844),
   bool settle = true,
@@ -95,10 +92,18 @@ Future<ParkingHarness> _pumpParkingPage(
   addTearDown(Get.reset);
 
   final remoteDataSource = remote ?? FakeParkingRemoteDataSource();
+  if (guestRequests != null) {
+    remoteDataSource.listResponse = GuestParkingRequestsResponse(
+      items: guestRequests,
+      page: 1,
+      limit: 20,
+      total: guestRequests.length,
+    );
+  }
   final repository = _RecordingParkingRepository(
     ParkingLocalDataSource(
       slotRequests: slotRequests ?? const [],
-      guestParkingReservations: guestReservations ?? const [],
+      guestParkingReservations: const [],
     ),
     remoteDataSource,
   );
@@ -264,13 +269,11 @@ void main() {
   ) async {
     await _pumpParkingPage(
       tester,
-      guestReservations: [
-        for (var i = 1; i <= 4; i++) _buildGuestReservation(i),
-      ],
+      guestRequests: [for (var i = 1; i <= 4; i++) _buildGuestRequest(i)],
     );
 
     expect(find.byKey(const Key('guest-reservations-section')), findsOneWidget);
-    expect(find.byType(GuestParkingReservationCard), findsNWidgets(3));
+    expect(find.byType(GuestParkingRequestCard), findsNWidgets(3));
 
     await tester.tap(find.text('View all'));
     await tester.pumpAndSettle();
@@ -283,7 +286,7 @@ void main() {
       tester,
       size: const Size(390, 1600),
       slotRequests: [_buildSlotRequest(1)],
-      guestReservations: [_buildGuestReservation(1)],
+      guestRequests: [_buildGuestRequest(1)],
     );
 
     double top(Finder finder) => tester.getTopLeft(finder).dy;

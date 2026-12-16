@@ -1,10 +1,31 @@
+import '../entities/guest_parking_request.dart';
 import '../entities/guest_parking_reservation.dart';
 import '../entities/my_parking.dart';
 import '../entities/parking.dart';
+import '../entities/parking_visitor.dart';
+import '../entities/parking_vehicle_type.dart';
 
 abstract interface class ParkingRepository {
   /// The resident's parking allocations from `GET /parking/my`.
   Future<MyParkingResponse> getMyParking();
+
+  /// Registers a visitor through `POST /parking/visitors`.
+  Future<VisitorRegistrationResponse> registerVisitor(
+    VisitorRegistrationRequest request,
+  );
+
+  /// Vehicle type catalogue from `GET /parking/vehicle-types`.
+  Future<ParkingVehicleTypesResponse> getVehicleTypes();
+
+  /// Guest parking requests for the resident's unit, paginated.
+  Future<GuestParkingRequestsResponse> getGuestParkingRequests({
+    required int page,
+    required int limit,
+  });
+
+  /// One guest parking request, fetched from the backend so another
+  /// resident's request can never be read.
+  Future<GuestParkingRequestDetails> getGuestParkingRequestDetails(int id);
 
   Future<List<ParkingSpace>> getSpaces();
 

@@ -32,6 +32,7 @@ import '../../features/maintenance/presentation/pages/create_maintenance_request
 import '../../features/maintenance/presentation/pages/maintenance_detail_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/parking/presentation/pages/guest_parking_form_page.dart';
+import '../../features/parking/presentation/pages/guest_parking_request_detail_page.dart';
 import '../../features/parking/presentation/pages/guest_parking_reservations_page.dart';
 import '../../features/parking/presentation/pages/parking_page.dart';
 import '../../features/parking/presentation/pages/slot_requests_page.dart';
@@ -283,6 +284,17 @@ abstract final class AppPages {
     GetPage<dynamic>(
       name: AppRoutes.parkingGuestReservations,
       page: () => const GuestParkingReservationsPage(),
+      middlewares: [FeatureGateMiddleware(CondoFeature.parking)],
+    ),
+    GetPage<dynamic>(
+      name: AppRoutes.parkingGuestReservationDetail,
+      page: () {
+        final arguments = Get.arguments;
+        final id = arguments is int
+            ? arguments
+            : int.tryParse('$arguments') ?? 0;
+        return GuestParkingRequestDetailPage(requestId: id);
+      },
       middlewares: [FeatureGateMiddleware(CondoFeature.parking)],
     ),
     GetPage<dynamic>(

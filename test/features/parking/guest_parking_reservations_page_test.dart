@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import 'package:test/app/routes/app_routes.dart';
+import 'package:test/app/theme/app_theme.dart';
+import 'package:test/core/network/api_exception.dart';
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
-import 'package:test/features/parking/domain/entities/guest_parking_reservation.dart';
+import 'package:test/features/parking/domain/entities/guest_parking_request.dart';
 import 'package:test/features/parking/domain/usecases/parking_usecases.dart';
 import 'package:test/features/parking/presentation/controllers/parking_controller.dart';
 import 'package:test/features/parking/presentation/pages/guest_parking_reservations_page.dart';
@@ -14,45 +18,57 @@ import 'package:test/features/parking/presentation/widgets/guest_parking_reserva
 
 import 'support/parking_test_support.dart';
 
-GuestParkingReservation reservation({
-  required String id,
-  required String visitorName,
-  GuestParkingReservationStatus status = GuestParkingReservationStatus.reserved,
-  DateTime? createdAt,
+GuestParkingRequestSummary request({
+  required int id,
+  String state = 'confirm',
+  String visitorName = 'Aung Aung',
+  bool canCancel = false,
 }) {
-  return GuestParkingReservation(
-    id: id,
-    visitorName: visitorName,
-    phone: '555',
-    vehicleMake: 'Toyota',
-    licensePlate: 'KLM-2210',
-    spotId: 'space-b2-126',
-    spotLabel: 'B2-126',
-    arrivalAt: DateTime.utc(2026, 9, 25, 14),
-    expectedDepartureAt: DateTime.utc(2026, 9, 25, 20),
-    status: status,
-    createdAt: createdAt ?? DateTime.utc(2026, 9, 24),
+  return GuestParkingRequestSummary.fromJson(
+    guestRequestJson(
+      id: id,
+      state: state,
+      visitorName: visitorName,
+      canCancel: canCancel,
+    ),
   );
 }
 
-Future<void> pumpGuestReservationsPage(
+GuestParkingRequestsResponse listResponse(
+  List<GuestParkingRequestSummary> items, {
+  int page = 1,
+  int total = 0,
+}) {
+  return GuestParkingRequestsResponse(
+    items: items,
+    page: page,
+    limit: 20,
+    total: total == 0 ? items.length : total,
+  );
+}
+
+Future<FakeParkingRemoteDataSource> pumpGuestReservationsPage(
   WidgetTester tester, {
-  List<GuestParkingReservation>? reservations,
+  FakeParkingRemoteDataSource? remote,
+  ThemeData? theme,
+  Size size = const Size(390, 844),
+  bool settle = true,
 }) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   addTearDown(Get.reset);
 
+  final remoteDataSource = remote ?? FakeParkingRemoteDataSource();
   Get.put<ParkingController>(
     ParkingController(
       ParkingUseCases(
         ParkingRepositoryImpl(
           ParkingLocalDataSource(
-            guestParkingReservations: reservations ?? const [],
+            guestParkingReservations: const [],
             slotRequests: const [],
           ),
-          FakeParkingRemoteDataSource(),
+          remoteDataSource,
         ),
       ),
     ),
@@ -60,82 +76,178 @@ Future<void> pumpGuestReservationsPage(
 
   await tester.pumpWidget(
     ScreenUtilInit(
-      designSize: const Size(390, 844),
-      builder: (context, _) =>
-          GetMaterialApp(home: const GuestParkingReservationsPage()),
+      designSize: const Size(390, 2400),
+      builder: (context, _) => GetMaterialApp(
+        theme: theme,
+        initialRoute: AppRoutes.parkingGuestReservations,
+        getPages: [
+          GetPage(
+            name: AppRoutes.parkingGuestReservations,
+            page: () => const GuestParkingReservationsPage(),
+          ),
+          GetPage(
+            name: AppRoutes.parkingGuestReservationDetail,
+            page: () => const Scaffold(body: Text('details-marker')),
+          ),
+        ],
+      ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  return remoteDataSource;
 }
 
 void main() {
-  test('the full-list route is not the registration form route', () {
-    expect(
-      AppRoutes.parkingGuestReservations,
-      isNot(AppRoutes.guestParkingForm),
-    );
+  testWidgets('lists requests from the API', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([
+        request(id: 21, visitorName: 'Aung Aung'),
+        request(id: 22, visitorName: 'Su Su'),
+      ]);
+
+    await pumpGuestReservationsPage(tester, remote: remote);
+
+    expect(find.text('Aung Aung'), findsOneWidget);
+    expect(find.text('Su Su'), findsOneWidget);
+    expect(find.byType(GuestParkingRequestCard), findsNWidgets(2));
+    expect(find.textContaining('YGN-1234'), findsNWidgets(2));
   });
 
-  testWidgets('lists every reservation', (tester) async {
-    await pumpGuestReservationsPage(
-      tester,
-      reservations: [
-        reservation(id: 'g1', visitorName: 'First Guest'),
-        reservation(id: 'g2', visitorName: 'Second Guest'),
-        reservation(id: 'g3', visitorName: 'Third Guest'),
-        reservation(id: 'g4', visitorName: 'Fourth Guest'),
-      ],
-    );
+  testWidgets('renders all four backend statuses', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([
+        request(id: 1, state: 'pending'),
+        request(id: 2, state: 'confirm'),
+        request(id: 3, state: 'rejected'),
+        request(id: 4, state: 'cancel'),
+      ]);
 
-    expect(find.byType(GuestParkingReservationCard), findsNWidgets(4));
-    expect(find.text('First Guest'), findsOneWidget);
-    expect(find.text('Fourth Guest'), findsOneWidget);
+    await pumpGuestReservationsPage(tester, remote: remote);
+
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('Confirmed'), findsOneWidget);
+    expect(find.text('Rejected'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
   });
 
-  testWidgets('shows an empty state when there are no reservations', (
-    tester,
-  ) async {
-    await pumpGuestReservationsPage(tester);
+  testWidgets('unknown states render as Unknown', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([request(id: 1, state: 'expired')]);
+
+    await pumpGuestReservationsPage(tester, remote: remote);
+
+    expect(find.text('Unknown'), findsOneWidget);
+    expect(find.text('Confirmed'), findsNothing);
+  });
+
+  testWidgets('shows the empty state', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse(const []);
+
+    await pumpGuestReservationsPage(tester, remote: remote);
 
     expect(find.text('No guest parking reservations'), findsOneWidget);
   });
 
-  testWidgets('cancelling a reserved reservation updates its status', (
-    tester,
-  ) async {
-    await pumpGuestReservationsPage(
-      tester,
-      reservations: [reservation(id: 'g1', visitorName: 'First Guest')],
-    );
+  testWidgets('shows a loading state', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listPending = Completer<GuestParkingRequestsResponse>();
 
-    expect(find.text('Reserved'), findsOneWidget);
+    await pumpGuestReservationsPage(tester, remote: remote, settle: false);
 
-    await tester.tap(find.text('Cancel reservation'));
-    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
 
-    // Confirm inside the dialog (the card button has the same label).
-    await tester.tap(find.widgetWithText(FilledButton, 'Cancel reservation'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Cancelled'), findsOneWidget);
-    expect(find.text('Cancel reservation'), findsNothing);
+    remote.listPending!.complete(listResponse([request(id: 1)]));
+    await tester.pump();
+    await tester.pump();
   });
 
-  testWidgets('no Admin check-in or check-out actions are exposed', (
-    tester,
-  ) async {
-    await pumpGuestReservationsPage(
-      tester,
-      reservations: [
-        reservation(
-          id: 'g1',
-          visitorName: 'First Guest',
-          status: GuestParkingReservationStatus.checkedIn,
-        ),
-      ],
+  testWidgets('shows an error with retry', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listError = const ApiException(
+        'No connection. Check your network and try again.',
+        kind: ApiFailureKind.network,
+      );
+
+    await pumpGuestReservationsPage(tester, remote: remote);
+
+    expect(find.text('Unable to load guest parking'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+
+    remote.listError = null;
+    remote.listResponse = listResponse([request(id: 21)]);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GuestParkingRequestCard), findsOneWidget);
+  });
+
+  testWidgets('loads the next page on request', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([
+        request(id: 1, visitorName: 'First'),
+        request(id: 2, visitorName: 'Second'),
+      ], total: 3);
+
+    await pumpGuestReservationsPage(tester, remote: remote);
+    expect(find.byType(GuestParkingRequestCard), findsNWidgets(2));
+    expect(
+      find.byKey(const Key('guest-reservations-load-more')),
+      findsOneWidget,
     );
 
-    expect(find.text('Check in'), findsNothing);
-    expect(find.text('Check out'), findsNothing);
+    remote.listResponse = listResponse(
+      [request(id: 3, visitorName: 'Third')],
+      page: 2,
+      total: 3,
+    );
+    await tester.tap(find.byKey(const Key('guest-reservations-load-more')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GuestParkingRequestCard), findsNWidgets(3));
+    expect(find.text('Third'), findsOneWidget);
+    expect(find.byKey(const Key('guest-reservations-load-more')), findsNothing);
+  });
+
+  testWidgets('can_cancel controls the cancel action', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([
+        request(id: 1, canCancel: true),
+        request(id: 2, canCancel: false),
+      ]);
+
+    await pumpGuestReservationsPage(tester, remote: remote);
+
+    expect(find.text('Cancel request'), findsOneWidget);
+  });
+
+  testWidgets('a request card opens its details route', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([request(id: 21)]);
+
+    await pumpGuestReservationsPage(tester, remote: remote);
+    await tester.tap(find.byType(GuestParkingRequestCard).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('details-marker'), findsOneWidget);
+  });
+
+  testWidgets('renders in dark theme on a narrow screen', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([request(id: 21)]);
+    await pumpGuestReservationsPage(
+      tester,
+      remote: remote,
+      theme: AppTheme.dark,
+      size: const Size(320, 640),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GuestParkingRequestCard), findsOneWidget);
   });
 }

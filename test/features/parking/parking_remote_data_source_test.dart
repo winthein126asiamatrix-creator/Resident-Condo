@@ -8,6 +8,7 @@ import 'package:test/core/network/token_storage.dart';
 import 'package:test/features/parking/data/datasources/parking_remote_data_source.dart';
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
+import 'package:test/features/parking/domain/entities/parking_visitor.dart';
 
 import 'support/parking_test_support.dart';
 
@@ -37,6 +38,8 @@ class _FakeDioApiService extends DioApiService {
       );
 
   final List<String> requestedPaths = <String>[];
+  final List<Object?> postedBodies = <Object?>[];
+  Map<String, dynamic>? lastQuery;
   Object? payload = sampleMyParkingJson;
   Object? error;
 
@@ -49,6 +52,23 @@ class _FakeDioApiService extends DioApiService {
     CancelToken? cancelToken,
   }) async {
     requestedPaths.add(path);
+    lastQuery = query;
+    final failure = error;
+    if (failure != null) throw failure;
+    return parse!(payload);
+  }
+
+  @override
+  Future<T> post<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? query,
+    JsonParser<T>? parse,
+    Options? options,
+    CancelToken? cancelToken,
+  }) async {
+    requestedPaths.add(path);
+    postedBodies.add(data);
     final failure = error;
     if (failure != null) throw failure;
     return parse!(payload);
@@ -75,6 +95,76 @@ void main() {
 
     expect(remote.calls, 1);
     expect(response.unitId, 12);
+  });
+
+  test('requests the paginated guest list with page and limit', () async {
+    final service = _FakeDioApiService()
+      ..payload = guestRequestsJson(
+        items: [guestRequestJson(id: 21), guestRequestJson(id: 22)],
+        page: 2,
+        limit: 10,
+        total: 12,
+      );
+
+    final response = await ApiParkingRemoteDataSource(service)
+        .getGuestParkingRequests(page: 2, limit: 10);
+
+    expect(service.requestedPaths, ['/parking/requests']);
+    expect(service.lastQuery, {'page': 2, 'limit': 10});
+    expect(response.items.length, 2);
+    expect(response.page, 2);
+    expect(response.limit, 10);
+    expect(response.total, 12);
+  });
+
+  test('requests one guest request by id', () async {
+    final service = _FakeDioApiService()
+      ..payload = guestRequestDetailsJson(id: 7);
+
+    final details = await ApiParkingRemoteDataSource(service)
+        .getGuestParkingRequestDetails(7);
+
+    expect(service.requestedPaths, ['/parking/requests/7']);
+    expect(details.id, 7);
+    expect(details.hostResident, 'Alex Johnson');
+  });
+
+  test('posts the visitor registration body to /parking/visitors', () async {
+    final service = _FakeDioApiService()
+      ..payload = <String, dynamic>{
+        'visitor': {'id': 5, 'name': 'Ko Aung'},
+        'request': null,
+        'pass_url': null,
+        'available_slots_count': 2,
+        'next_action': null,
+      };
+    final request = VisitorRegistrationRequest(
+      name: 'Ko Aung',
+      visitFrom: DateTime.utc(2026, 12, 18, 9),
+      visitTo: DateTime.utc(2026, 12, 18, 12),
+      hasVehicle: false,
+    );
+
+    final response = await ApiParkingRemoteDataSource(service)
+        .registerVisitor(request);
+
+    expect(ApiEndPoints.parkingVisitors, '/parking/visitors');
+    expect(service.requestedPaths, ['/parking/visitors']);
+    expect(service.postedBodies.single, request.toJson());
+    expect(response.visitor.id, 5);
+    expect(response.request, isNull);
+    expect(response.availableSlotsCount, 2);
+  });
+
+  test('requests the vehicle type catalogue', () async {
+    final service = _FakeDioApiService()..payload = sampleVehicleTypesJson;
+
+    final response = await ApiParkingRemoteDataSource(service)
+        .getVehicleTypes();
+
+    expect(ApiEndPoints.parkingVehicleTypes, '/parking/vehicle-types');
+    expect(service.requestedPaths, ['/parking/vehicle-types']);
+    expect(response.items.length, 6);
   });
 
   group('API failures are never an empty allocation list', () {
@@ -116,6 +206,73 @@ void main() {
 
         await expectLater(
           dataSource.getMyParking(),
+          throwsA(same(entry.value)),
+        );
+      });
+    }
+  });
+
+  group('guest list failures are not an empty list', () {
+    final failures = <String, ApiException>{
+      '401': const ApiException(
+        'Your session has expired. Please sign in again.',
+        kind: ApiFailureKind.unauthorized,
+        statusCode: 401,
+      ),
+      '404 unit': const ApiException(
+        'That information is no longer available.',
+        kind: ApiFailureKind.notFound,
+        statusCode: 404,
+      ),
+      '503': const ApiException(
+        'The parking feature is not installed.',
+        kind: ApiFailureKind.server,
+        statusCode: 503,
+      ),
+      'network': const ApiException(
+        'No connection. Check your network and try again.',
+        kind: ApiFailureKind.network,
+      ),
+    };
+
+    for (final entry in failures.entries) {
+      test(entry.key, () async {
+        final service = _FakeDioApiService()..error = entry.value;
+        final dataSource = ApiParkingRemoteDataSource(service);
+
+        await expectLater(
+          dataSource.getGuestParkingRequests(page: 1, limit: 20),
+          throwsA(same(entry.value)),
+        );
+      });
+    }
+  });
+
+  group('guest details failures are not fabricated requests', () {
+    final failures = <String, ApiException>{
+      '401': const ApiException(
+        'Your session has expired. Please sign in again.',
+        kind: ApiFailureKind.unauthorized,
+        statusCode: 401,
+      ),
+      '404 request': const ApiException(
+        'Request not found.',
+        kind: ApiFailureKind.notFound,
+        statusCode: 404,
+      ),
+      'network': const ApiException(
+        'No connection. Check your network and try again.',
+        kind: ApiFailureKind.network,
+      ),
+    };
+
+    for (final entry in failures.entries) {
+      test(entry.key, () async {
+        final service = _FakeDioApiService()..error = entry.value;
+        final dataSource = ApiParkingRemoteDataSource(service);
+
+        await expectLater(
+          dataSource.getGuestParkingRequestDetails(21),
           throwsA(same(entry.value)),
         );
       });

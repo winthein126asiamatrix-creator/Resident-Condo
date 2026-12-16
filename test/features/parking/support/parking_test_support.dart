@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:test/features/parking/data/datasources/parking_remote_data_source.dart';
+import 'package:test/features/parking/domain/entities/guest_parking_request.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
+import 'package:test/features/parking/domain/entities/parking_visitor.dart';
+import 'package:test/features/parking/domain/entities/parking_vehicle_type.dart';
 
 /// The verified `GET /parking/my` response fixture.
 const Map<String, dynamic> sampleMyParkingJson = <String, dynamic>{
@@ -39,6 +42,85 @@ MyParkingResponse emptyMyParking() {
   );
 }
 
+/// One `GET /parking/requests` item, with overridable fields.
+Map<String, dynamic> guestRequestJson({
+  int id = 21,
+  String state = 'confirm',
+  String visitorName = 'Aung Aung',
+  String plateNumber = 'YGN-1234',
+  String slot = 'P-01',
+  String? passUrl = 'https://example.com/pass/21',
+  bool canCancel = true,
+  String? checkIn,
+  String? checkOut,
+}) {
+  return <String, dynamic>{
+    'id': id,
+    'name': 'Guest Parking',
+    'state': state,
+    'visitor_name': visitorName,
+    'plate_number': plateNumber,
+    'tower': 'Tower A',
+    'slot': slot,
+    'visit_from': '2026-12-16T09:00:00Z',
+    'visit_to': '2026-12-16T13:00:00Z',
+    'check_in': checkIn,
+    'check_out': checkOut,
+    'can_cancel': canCancel,
+    'pass_url': passUrl,
+  };
+}
+
+Map<String, dynamic> guestRequestsJson({
+  List<Map<String, dynamic>>? items,
+  int page = 1,
+  int limit = 20,
+  int? total,
+}) {
+  final list = items ?? [guestRequestJson()];
+  return <String, dynamic>{
+    'items': list,
+    'page': page,
+    'limit': limit,
+    'total': total ?? list.length,
+  };
+}
+
+Map<String, dynamic> guestRequestDetailsJson({
+  int id = 21,
+  double? balance,
+  String? passUrl = 'https://example.com/pass/21',
+  bool canCancel = true,
+}) {
+  return <String, dynamic>{
+    ...guestRequestJson(id: id, passUrl: passUrl, canCancel: canCancel),
+    'host_unit': 'Tower A - 1001',
+    'host_resident': 'Alex Johnson',
+    'location': 'Basement 1',
+    'zone': 'Resident Zone A',
+    'duration_hours': 4,
+    'computed_amount': 10.0,
+    'amount_paid': 0.0,
+    'balance': balance,
+    'created_at': '2026-12-15T10:00:00Z',
+  };
+}
+
+/// Vehicle type catalogue fixture for `GET /parking/vehicle-types`.
+const Map<String, dynamic> sampleVehicleTypesJson = <String, dynamic>{
+  'items': [
+    {'id': 1, 'name': 'Sedan (Saloon)', 'code': 'sedan'},
+    {'id': 2, 'name': 'SUV', 'code': 'suv'},
+    {'id': 3, 'name': 'Hatchback', 'code': 'hatchback'},
+    {'id': 4, 'name': 'Coupe', 'code': 'coupe'},
+    {'id': 5, 'name': 'Station Wagon', 'code': 'wagon'},
+    {'id': 6, 'name': 'Convertible', 'code': 'convertible'},
+  ],
+};
+
+ParkingVehicleTypesResponse sampleVehicleTypes() =>
+    ParkingVehicleTypesResponse.parse(sampleVehicleTypesJson);
+
 /// In-memory remote data source for widget and controller tests.
 class FakeParkingRemoteDataSource implements ParkingRemoteDataSource {
   FakeParkingRemoteDataSource({MyParkingResponse? response})
@@ -53,6 +135,47 @@ class FakeParkingRemoteDataSource implements ParkingRemoteDataSource {
 
   int calls = 0;
 
+  GuestParkingRequestsResponse listResponse =
+      const GuestParkingRequestsResponse(
+        items: [],
+        page: 1,
+        limit: 20,
+        total: 0,
+      );
+  GuestParkingRequestDetails? detailsResponse =
+      GuestParkingRequestDetails.fromJson(guestRequestDetailsJson());
+  Object? listError;
+  Object? detailsError;
+
+  /// Optional gates so a test can observe concurrent calls.
+  Completer<GuestParkingRequestsResponse>? listPending;
+  Completer<GuestParkingRequestDetails>? detailsPending;
+
+  int listCalls = 0;
+  int detailCalls = 0;
+  final List<({int page, int limit})> listRequests = [];
+  final List<int> detailIds = [];
+
+  VisitorRegistrationResponse registrationResponse =
+      VisitorRegistrationResponse(
+        visitor: const VisitorSummary(id: 5, name: 'Ko Aung'),
+        request: GuestParkingRequestSummary.fromJson(
+          guestRequestJson(id: 21, state: 'new', slot: ''),
+        ),
+        passUrl: '/parking/visitors/5/pass',
+        availableSlotsCount: 3,
+        nextAction: 'select_slot',
+      );
+  Object? registrationError;
+  Completer<VisitorRegistrationResponse>? registrationPending;
+  int registrationCalls = 0;
+  final List<VisitorRegistrationRequest> registrations = [];
+
+  ParkingVehicleTypesResponse vehicleTypesResponse = sampleVehicleTypes();
+  Object? vehicleTypesError;
+  int vehicleTypesCalls = 0;
+  Completer<ParkingVehicleTypesResponse>? vehicleTypesPending;
+
   @override
   Future<MyParkingResponse> getMyParking() {
     calls++;
@@ -61,5 +184,61 @@ class FakeParkingRemoteDataSource implements ParkingRemoteDataSource {
     final waiting = pending;
     if (waiting != null) return waiting.future;
     return Future<MyParkingResponse>.value(response);
+  }
+
+  @override
+  Future<GuestParkingRequestsResponse> getGuestParkingRequests({
+    required int page,
+    required int limit,
+  }) {
+    listCalls++;
+    listRequests.add((page: page, limit: limit));
+    final failure = listError;
+    if (failure != null) {
+      return Future<GuestParkingRequestsResponse>.error(failure);
+    }
+    final waiting = listPending;
+    if (waiting != null) return waiting.future;
+    return Future<GuestParkingRequestsResponse>.value(listResponse);
+  }
+
+  @override
+  Future<GuestParkingRequestDetails> getGuestParkingRequestDetails(int id) {
+    detailCalls++;
+    detailIds.add(id);
+    final failure = detailsError;
+    if (failure != null) {
+      return Future<GuestParkingRequestDetails>.error(failure);
+    }
+    final waiting = detailsPending;
+    if (waiting != null) return waiting.future;
+    return Future<GuestParkingRequestDetails>.value(detailsResponse!);
+  }
+
+  @override
+  Future<VisitorRegistrationResponse> registerVisitor(
+    VisitorRegistrationRequest request,
+  ) {
+    registrationCalls++;
+    registrations.add(request);
+    final failure = registrationError;
+    if (failure != null) {
+      return Future<VisitorRegistrationResponse>.error(failure);
+    }
+    final waiting = registrationPending;
+    if (waiting != null) return waiting.future;
+    return Future<VisitorRegistrationResponse>.value(registrationResponse);
+  }
+
+  @override
+  Future<ParkingVehicleTypesResponse> getVehicleTypes() {
+    vehicleTypesCalls++;
+    final failure = vehicleTypesError;
+    if (failure != null) {
+      return Future<ParkingVehicleTypesResponse>.error(failure);
+    }
+    final waiting = vehicleTypesPending;
+    if (waiting != null) return waiting.future;
+    return Future<ParkingVehicleTypesResponse>.value(vehicleTypesResponse);
   }
 }

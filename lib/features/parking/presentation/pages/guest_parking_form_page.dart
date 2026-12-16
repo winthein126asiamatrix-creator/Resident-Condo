@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 
 import '../../../../core/theme/app_palette.dart';
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_times.dart';
@@ -17,20 +14,18 @@ import '../../../../core/widgets/app_detail_app_bar.dart';
 import '../../../../core/widgets/app_form_field.dart';
 import '../../../../core/widgets/app_picker_field.dart';
 import '../../../../core/widgets/app_primary_action.dart';
-import '../../../../core/widgets/app_state_message.dart';
-import '../../domain/entities/guest_parking_reservation.dart';
+import '../../../../core/widgets/app_segmented_control.dart';
+import '../../domain/entities/parking_vehicle_type.dart';
+import '../../domain/entities/parking_visitor.dart';
 import '../controllers/parking_controller.dart';
 import '../widgets/guest_parking_form_widgets.dart';
 import '../widgets/parking_date_card_picker.dart';
 
-/// Guest Vehicle Parking registration form.
+/// Guest Vehicle Parking visitor registration form.
 ///
-/// Collects visitor, vehicle and schedule information and then requires the
-/// resident to explicitly pick one available guest-bookable parking spot.
-///
-/// Availability comes from the parking domain (spaces, reservations and
-/// actual occupancy). This page never fabricates a spot state, never adds an
-/// approval stage, and never performs check-in / check-out (Admin Panel only).
+/// Submits `POST /parking/visitors`. With a vehicle the backend also creates
+/// an *unassigned* parking request: this screen never claims a slot was
+/// assigned. Slot selection waits for the separate Available Spots API.
 class GuestParkingFormPage extends StatefulWidget {
   const GuestParkingFormPage({super.key});
 
@@ -48,24 +43,19 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
   final TextEditingController _vehicleColourController =
       TextEditingController();
   final TextEditingController _plateController = TextEditingController();
+  final TextEditingController _noteController = TextEditingController();
 
   DateTime? _arrivalDate;
   TimeOfDay? _arrivalTime;
   DateTime? _departureDate;
   TimeOfDay? _departureTime;
 
-  /// Month currently shown by each date card selector.
   DateTime _arrivalMonth = DateTime.now();
   DateTime _departureMonth = DateTime.now();
 
-  String? _selectedSpotId;
-  List<ParkingAvailabilityEntry> _availability = [];
-  bool _isLoadingAvailability = false;
-  String? _availabilityError;
+  bool _hasVehicle = true;
 
-  Timer? _availabilityDebounce;
-  int _availabilitySeq = 0;
-  String? _lastLoadedRangeKey;
+  ParkingVehicleType? _selectedVehicleType;
 
   String? _error;
 
@@ -75,18 +65,22 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
   /// defines it.
   static const String _timeZone = 'UTC';
 
-  static const Duration _availabilityDebounceDelay = Duration(
-    milliseconds: 300,
-  );
+  @override
+  void initState() {
+    super.initState();
+    // Reference data for the vehicle type dropdown; the controller reuses an
+    // in-flight request and never refetches once loaded.
+    controller.loadVehicleTypes();
+  }
 
   @override
   void dispose() {
-    _availabilityDebounce?.cancel();
     _visitorNameController.dispose();
     _phoneController.dispose();
     _vehicleMakeController.dispose();
     _vehicleColourController.dispose();
     _plateController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -104,22 +98,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
     return _instantFor(date: _departureDate!, time: _departureTime!);
   }
 
-  /// Both ends exist and departure is strictly after arrival.
-  bool get _scheduleReady =>
-      isValidParkingSchedule(_arrivalInstant, _departureInstant);
-
-  /// Only spots management flagged as guest-bookable are relevant here.
-  /// Blocked or inactive guest spots remain listed with their reason.
-  List<ParkingAvailabilityEntry> get _visibleAvailability =>
-      _availability.where((entry) => entry.space.isGuestBookable).toList();
-
-  ParkingAvailabilityEntry? get _selectedEntry {
-    for (final entry in _availability) {
-      if (entry.space.id == _selectedSpotId) return entry;
-    }
-    return null;
-  }
-
   DateTime _instantFor({required DateTime date, required TimeOfDay time}) {
     return AppTimezone.toUtcDateTime(
       date: _wireDate(date),
@@ -135,9 +113,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
       '${value.month.toString().padLeft(2, '0')}-'
       '${value.day.toString().padLeft(2, '0')}';
 
-  static String _rangeKey(DateTime start, DateTime end) =>
-      '${start.toUtc().toIso8601String()}|${end.toUtc().toIso8601String()}';
-
   // ------------------------------------------------------------------
   // Validation
   // ------------------------------------------------------------------
@@ -145,15 +120,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
   String? _validate() {
     if (_visitorNameController.text.trim().isEmpty) {
       return 'Visitor name is required.';
-    }
-    if (_phoneController.text.trim().isEmpty) {
-      return 'Phone number is required.';
-    }
-    if (_vehicleMakeController.text.trim().isEmpty) {
-      return 'Vehicle make is required.';
-    }
-    if (_plateController.text.trim().isEmpty) {
-      return 'License plate is required.';
     }
     final arrival = _arrivalInstant;
     final departure = _departureInstant;
@@ -163,74 +129,25 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
     if (!departure.isAfter(arrival)) {
       return 'Expected departure must be after arrival.';
     }
-    if (_selectedSpotId == null) {
-      return 'Select a parking spot.';
+    final maxVisitHours = controller.maxVisitHours;
+    if (maxVisitHours != null &&
+        departure.difference(arrival) > Duration(hours: maxVisitHours)) {
+      return 'The visit cannot exceed $maxVisitHours hours.';
+    }
+    if (_hasVehicle && _plateController.text.trim().isEmpty) {
+      return 'License plate is required when a vehicle is registered.';
+    }
+    if (_hasVehicle &&
+        controller.vehicleTypes.isNotEmpty &&
+        _selectedVehicleType == null) {
+      return 'Select a vehicle type.';
+    }
+    if (_noteController.text.length >
+        VisitorRegistrationRequest.maxNoteLength) {
+      return 'The note cannot exceed '
+          '${VisitorRegistrationRequest.maxNoteLength} characters.';
     }
     return null;
-  }
-
-  // ------------------------------------------------------------------
-  // Availability
-  // ------------------------------------------------------------------
-
-  /// Debounces availability lookups and ignores ranges that cannot be booked.
-  void _scheduleAvailabilityRefresh() {
-    _availabilityDebounce?.cancel();
-    final arrival = _arrivalInstant;
-    final departure = _departureInstant;
-    if (!isValidParkingSchedule(arrival, departure)) {
-      // Invalidate any in-flight response for the previous range.
-      _availabilitySeq++;
-      return;
-    }
-    final key = _rangeKey(arrival!, departure!);
-    if (key == _lastLoadedRangeKey) return;
-    _availabilityDebounce = Timer(_availabilityDebounceDelay, () {
-      unawaited(_loadAvailability(arrival, departure, key));
-    });
-  }
-
-  void _forceRefreshAvailability() {
-    final arrival = _arrivalInstant;
-    final departure = _departureInstant;
-    if (!isValidParkingSchedule(arrival, departure)) return;
-    _availabilityDebounce?.cancel();
-    _lastLoadedRangeKey = null;
-    unawaited(
-      _loadAvailability(arrival!, departure!, _rangeKey(arrival, departure)),
-    );
-  }
-
-  Future<void> _loadAvailability(
-    DateTime start,
-    DateTime end,
-    String key,
-  ) async {
-    final seq = ++_availabilitySeq;
-    setState(() {
-      _isLoadingAvailability = true;
-      _availabilityError = null;
-    });
-    // Clears any previous error so a stale message cannot be attributed to
-    // this lookup (the controller does not reset it on success).
-    controller.errorMessage.value = null;
-    await controller.refreshParkingAvailability(start: start, end: end);
-    if (!mounted || seq != _availabilitySeq) return;
-    setState(() {
-      _availability = List.of(controller.parkingAvailability);
-      _availabilityError = controller.errorMessage.value;
-      _isLoadingAvailability = false;
-      if (_availabilityError == null) {
-        _lastLoadedRangeKey = key;
-      }
-      // A schedule change can invalidate the previous selection.
-      final stillAvailable = _availability.any(
-        (entry) => entry.space.id == _selectedSpotId && entry.isAvailable,
-      );
-      if (!stillAvailable) {
-        _selectedSpotId = null;
-      }
-    });
   }
 
   // ------------------------------------------------------------------
@@ -265,7 +182,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
       // The departure value is preserved: an earlier departure is shown with
       // the inline validation error rather than silently cleared.
     });
-    _scheduleAvailabilityRefresh();
   }
 
   void _selectDepartureDate(DateTime date) {
@@ -273,7 +189,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
       _departureDate = date;
       _departureMonth = DateTime(date.year, date.month);
     });
-    _scheduleAvailabilityRefresh();
   }
 
   Future<void> _pickArrivalTime() async {
@@ -287,7 +202,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
     );
     if (picked == null) return;
     setState(() => _arrivalTime = picked);
-    _scheduleAvailabilityRefresh();
   }
 
   Future<void> _pickDepartureTime() async {
@@ -303,13 +217,9 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
     );
     if (picked == null) return;
     setState(() => _departureTime = picked);
-    _scheduleAvailabilityRefresh();
   }
 
-  /// Scopes the branded picker styling to the Guest Parking form only.
-  ///
-  /// The global theme is untouched, so other features keep the default
-  /// Material pickers.
+  /// Scopes the branded time-picker styling to the Guest Parking form only.
   Widget _pickerThemeBuilder(BuildContext context, Widget? child) {
     final tokens = AppThemeTokens.of(context);
     final base = Theme.of(context);
@@ -318,7 +228,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
         timePickerTheme: TimePickerThemeData(
           backgroundColor: tokens.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.xxl),
+            borderRadius: BorderRadius.circular(24),
           ),
           hourMinuteColor: tokens.surfaceMuted,
           hourMinuteTextColor: tokens.ink,
@@ -349,189 +259,297 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final canSubmit = _validate() == null && !controller.isSubmitting.value;
+    final canSubmit =
+        _validate() == null && !controller.isRegisteringVisitor.value;
     return Scaffold(
       appBar: AppDetailAppBar(
         title: 'Guest vehicle parking',
-        subtitle: 'Instant reservation - no approval needed',
+        subtitle: 'Register a visitor for your unit',
       ),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.gutter,
-            AppSpacing.pageTop,
-            AppSpacing.gutter,
-            AppSpacing.pageBottom,
-          ),
-          children: [
-            GuestFormSectionHeader(
-              icon: Icons.person_outline_rounded,
-              title: 'Visitor information',
+        // Reactive so the vehicle-type catalogue, duration limit and submit
+        // state update when the controller changes.
+        child: Obx(
+          () => ListView(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.pageTop,
+              AppSpacing.gutter,
+              AppSpacing.pageBottom,
             ),
-            12.h.heightBox(),
-            AppTextField(
-              fieldKey: const Key('guest-visitor-name'),
-              label: 'Visitor / Driver Name',
-              controller: _visitorNameController,
-              textCapitalization: TextCapitalization.words,
-              icon: Icons.person_outline_rounded,
-              onChanged: (_) => setState(() {}),
-              validator: _requiredValidator('Visitor name is required.'),
-            ),
-            AppSpacing.fieldGap.heightBox(),
-            AppTextField(
-              fieldKey: const Key('guest-phone'),
-              label: 'Phone Number',
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              icon: Icons.phone_outlined,
-              onChanged: (_) => setState(() {}),
-              validator: _requiredValidator('Phone number is required.'),
-            ),
-            AppSpacing.sectionGap.heightBox(),
-            GuestFormSectionHeader(
-              icon: Icons.directions_car_outlined,
-              title: 'Vehicle information',
-            ),
-            12.h.heightBox(),
-            AppTextField(
-              fieldKey: const Key('guest-vehicle-make'),
-              label: 'Vehicle Make',
-              controller: _vehicleMakeController,
-              icon: Icons.directions_car_outlined,
-              onChanged: (_) => setState(() {}),
-              validator: _requiredValidator('Vehicle make is required.'),
-            ),
-            AppSpacing.fieldGap.heightBox(),
-            AppTextField(
-              fieldKey: const Key('guest-vehicle-colour'),
-              label: 'Vehicle Colour ${'optionalLabel'.tr}',
-              controller: _vehicleColourController,
-              icon: Icons.colorize_outlined,
-            ),
-            AppSpacing.fieldGap.heightBox(),
-            AppTextField(
-              fieldKey: const Key('guest-plate'),
-              label: 'License Plate',
-              controller: _plateController,
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [UpperCaseTextFormatter()],
-              icon: Icons.confirmation_number_outlined,
-              onChanged: (_) => setState(() {}),
-              validator: _requiredValidator('License plate is required.'),
-            ),
-            AppSpacing.sectionGap.heightBox(),
-            GuestFormSectionHeader(
-              icon: Icons.schedule_rounded,
-              title: 'Parking schedule',
-              caption: 'Choose arrival and expected departure.',
-            ),
-            12.h.heightBox(),
-            AppCard(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ParkingDateCardPicker(
-                    title: 'Arrival',
-                    fieldKey: const Key('guest-arrival-date'),
-                    keyPrefix: 'guest-arrival',
-                    selectedDate: _arrivalDate,
-                    visibleMonth: _arrivalMonth,
-                    onPreviousMonth: () => _shiftArrivalMonth(-1),
-                    onNextMonth: () => _shiftArrivalMonth(1),
-                    onDateSelected: _selectArrivalDate,
-                  ),
-                  12.h.heightBox(),
-                  AppPickerField(
-                    fieldKey: const Key('guest-arrival-time'),
-                    label: 'Arrival Time',
-                    value: _arrivalTime == null
-                        ? 'Select time'
-                        : AppTimes.format(_arrivalTime!),
-                    icon: Icons.login_rounded,
-                    onPressed: _pickArrivalTime,
-                  ),
-                  16.h.heightBox(),
-                  Divider(height: 1),
-                  16.h.heightBox(),
-                  ParkingDateCardPicker(
-                    title: 'Expected departure',
-                    fieldKey: const Key('guest-departure-date'),
-                    keyPrefix: 'guest-departure',
-                    selectedDate: _departureDate,
-                    visibleMonth: _departureMonth,
-                    // Earlier dates stay visible but cannot be selected.
-                    firstAllowedDate: _arrivalDate,
-                    onPreviousMonth: () => _shiftDepartureMonth(-1),
-                    onNextMonth: () => _shiftDepartureMonth(1),
-                    onDateSelected: _selectDepartureDate,
-                  ),
-                  12.h.heightBox(),
-                  AppPickerField(
-                    fieldKey: const Key('guest-departure-time'),
-                    label: 'Departure Time',
-                    value: _departureTime == null
-                        ? 'Select time'
-                        : AppTimes.format(_departureTime!),
-                    icon: Icons.logout_rounded,
-                    onPressed: _pickDepartureTime,
-                  ),
-                  12.h.heightBox(),
-                  _buildDurationPreview(tokens),
-                ],
+            children: [
+              GuestFormSectionHeader(
+                icon: Icons.person_outline_rounded,
+                title: 'Visitor information',
               ),
-            ),
-            if (_scheduleReady) ...[
+              12.h.heightBox(),
+              AppTextField(
+                fieldKey: const Key('guest-visitor-name'),
+                label: 'Visitor / Driver Name',
+                controller: _visitorNameController,
+                textCapitalization: TextCapitalization.words,
+                hint: 'Enter name',
+                icon: Icons.person_outline_rounded,
+                onChanged: (_) => setState(() {}),
+                validator: _requiredValidator('Visitor name is required.'),
+              ),
+              AppSpacing.fieldGap.heightBox(),
+              AppTextField(
+                fieldKey: const Key('guest-phone'),
+                label: 'Phone Number ${'optionalLabel'.tr}',
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                hint: "Enter phone number",
+                icon: Icons.phone_outlined,
+              ),
+              AppSpacing.fieldGap.heightBox(),
+              AppTextField(
+                fieldKey: const Key('guest-note'),
+                label: 'Note ${'optionalLabel'.tr}',
+                controller: _noteController,
+                maxLines: 3,
+                minLines: 2,
+                maxLength: VisitorRegistrationRequest.maxNoteLength,
+                hint: 'Family visit, special needs…',
+                icon: Icons.notes_rounded,
+                onChanged: (_) => setState(() {}),
+              ),
               AppSpacing.sectionGap.heightBox(),
               GuestFormSectionHeader(
-                icon: Icons.local_parking_rounded,
-                title: 'Parking spot selection',
-                caption: 'Pick one available guest bay.',
-                trailing: IconButton(
-                  key: const Key('guest-spot-refresh'),
-                  onPressed: _forceRefreshAvailability,
-                  tooltip: 'Refresh availability',
-                  icon: Icon(
-                    Icons.refresh_rounded,
-                    size: 20,
-                    color: tokens.mutedStrong,
-                  ),
+                icon: Icons.directions_car_outlined,
+                title: 'Vehicle information',
+              ),
+              12.h.heightBox(),
+              AppSegmentedControl<bool>(
+                segments: const {true: 'With vehicle', false: 'No vehicle'},
+                value: _hasVehicle,
+                optionKey: (value) => 'guest-has-vehicle-$value',
+                onChanged: (value) => setState(() => _hasVehicle = value),
+              ),
+              if (_hasVehicle) ...[
+                AppSpacing.fieldGap.heightBox(),
+                AppTextField(
+                  fieldKey: const Key('guest-vehicle-make'),
+                  label: 'Vehicle Make',
+                  hint: 'Enter vehicle make',
+                  controller: _vehicleMakeController,
+                  icon: Icons.directions_car_outlined,
+                ),
+                AppSpacing.fieldGap.heightBox(),
+                AppTextField(
+                  fieldKey: const Key('guest-vehicle-colour'),
+                  label: 'Vehicle Colour ${'optionalLabel'.tr}',
+                  hint: 'Enter vehicle colour',
+                  controller: _vehicleColourController,
+                  icon: Icons.colorize_outlined,
+                ),
+                AppSpacing.fieldGap.heightBox(),
+                AppTextField(
+                  fieldKey: const Key('guest-plate'),
+                  label: 'License Plate',
+                  controller: _plateController,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [UpperCaseTextFormatter()],
+                  hint: 'Enter license plate',
+                  icon: Icons.confirmation_number_outlined,
+                  onChanged: (_) => setState(() {}),
+                  validator: _requiredValidator('License plate is required.'),
+                ),
+                AppSpacing.fieldGap.heightBox(),
+                _buildVehicleTypeField(),
+              ],
+              AppSpacing.sectionGap.heightBox(),
+              GuestFormSectionHeader(
+                icon: Icons.schedule_rounded,
+                title: 'Parking schedule',
+                caption: 'Arrival and expected departure are required.',
+              ),
+              12.h.heightBox(),
+              AppCard(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ParkingDateCardPicker(
+                      title: 'Arrival',
+                      fieldKey: const Key('guest-arrival-date'),
+                      keyPrefix: 'guest-arrival',
+                      selectedDate: _arrivalDate,
+                      visibleMonth: _arrivalMonth,
+                      onPreviousMonth: () => _shiftArrivalMonth(-1),
+                      onNextMonth: () => _shiftArrivalMonth(1),
+                      onDateSelected: _selectArrivalDate,
+                    ),
+                    12.h.heightBox(),
+                    AppPickerField(
+                      fieldKey: const Key('guest-arrival-time'),
+                      label: 'Arrival Time',
+                      value: _arrivalTime == null
+                          ? 'Select time'
+                          : AppTimes.format(_arrivalTime!),
+                      icon: Icons.login_rounded,
+                      onPressed: _pickArrivalTime,
+                    ),
+                    16.h.heightBox(),
+                    Divider(height: 1),
+                    16.h.heightBox(),
+                    ParkingDateCardPicker(
+                      title: 'Expected departure',
+                      fieldKey: const Key('guest-departure-date'),
+                      keyPrefix: 'guest-departure',
+                      selectedDate: _departureDate,
+                      visibleMonth: _departureMonth,
+                      // Earlier dates stay visible but cannot be selected.
+                      firstAllowedDate: _arrivalDate,
+                      onPreviousMonth: () => _shiftDepartureMonth(-1),
+                      onNextMonth: () => _shiftDepartureMonth(1),
+                      onDateSelected: _selectDepartureDate,
+                    ),
+                    12.h.heightBox(),
+                    AppPickerField(
+                      fieldKey: const Key('guest-departure-time'),
+                      label: 'Departure Time',
+                      value: _departureTime == null
+                          ? 'Select time'
+                          : AppTimes.format(_departureTime!),
+                      icon: Icons.logout_rounded,
+                      onPressed: _pickDepartureTime,
+                    ),
+                    12.h.heightBox(),
+                    _buildDurationPreview(tokens),
+                  ],
                 ),
               ),
-              10.h.heightBox(),
-              _buildSpotSection(tokens),
-            ],
-            if (_selectedEntry != null && _scheduleReady) ...[
+              if (_error != null) ...[
+                AppSpacing.fieldGap.heightBox(),
+                Text(
+                  _error!,
+                  key: const Key('guest-form-error'),
+                  style: TextStyle(color: AppPalette.danger, fontSize: 12.sp),
+                ),
+              ],
               AppSpacing.sectionGap.heightBox(),
-              GuestReservationSummary(
-                spotLabel: _selectedEntry!.space.slot,
-                arrivalAt: _arrivalInstant!,
-                departureAt: _departureInstant!,
+              AppPrimaryAction(
+                key: const Key('guest-parking-submit'),
+                onPressed: canSubmit ? _submit : null,
+                isLoading: controller.isRegisteringVisitor.value,
+                label: 'Register visitor',
+                icon: Icons.person_add_alt_1_rounded,
               ),
             ],
-            if (_error != null) ...[
-              AppSpacing.fieldGap.heightBox(),
-              Text(
-                _error!,
-                key: const Key('guest-form-error'),
-                style: TextStyle(color: AppPalette.danger, fontSize: 12.sp),
-              ),
-            ],
-            AppSpacing.sectionGap.heightBox(),
-            AppPrimaryAction(
-              key: const Key('guest-parking-submit'),
-              onPressed: canSubmit ? _submit : null,
-              isLoading: controller.isSubmitting.value,
-              label: 'Reserve parking',
-              icon: Icons.check_circle_outlined,
-            ),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  Widget _buildVehicleTypeField() {
+    final tokens = AppThemeTokens.of(context);
+    if (controller.isVehicleTypesLoading.value &&
+        controller.vehicleTypes.isEmpty) {
+      return Row(
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          8.w.widthBox(),
+          Expanded(
+            child: Text(
+              'Loading vehicle types…',
+              style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+            ),
+          ),
+        ],
+      );
+    }
+    final error = controller.vehicleTypesError.value;
+    if (error != null && controller.vehicleTypes.isEmpty) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              error,
+              style: TextStyle(color: AppPalette.danger, fontSize: 11.5.sp),
+            ),
+          ),
+          TextButton(
+            onPressed: () => controller.loadVehicleTypes(force: true),
+            child: const Text('Retry'),
+          ),
+        ],
+      );
+    }
+    if (controller.vehicleTypes.isEmpty) {
+      return Text(
+        'No vehicle types are available.',
+        style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+      );
+    }
+    final selected = _selectedVehicleType;
+    final description = selected == null
+        ? ''
+        : _vehicleTypeDescription(selected.code);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppSelectField<ParkingVehicleType?>(
+          // Recreated on selection so the form field shows the new value.
+          key: ValueKey('vehicle-type-${selected?.id ?? 'none'}'),
+          fieldKey: const Key('guest-vehicle-type'),
+          label: 'vehicleType'.tr,
+          value: selected,
+          hint: 'Select type',
+          items: controller.vehicleTypes,
+          itemBuilder: (item) {
+            if (item == null) return '';
+            return item.name.isEmpty ? item.code.toUpperCase() : item.name;
+          },
+          onChanged: (item) => setState(() => _selectedVehicleType = item),
+          validator: (_) {
+            // Required only while the catalogue is available: a failed
+            // reference request must not block visitor registration.
+            if (controller.vehicleTypes.isNotEmpty && selected == null) {
+              return 'Select a vehicle type.';
+            }
+            return null;
+          },
+        ),
+        if (description.isNotEmpty) ...[
+          4.h.heightBox(),
+          Text(
+            description,
+            style: TextStyle(
+              color: tokens.muted,
+              fontSize: 10.5.sp,
+              height: 1.3,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _vehicleTypeDescription(String code) {
+    switch (code) {
+      case 'sedan':
+        return 'vehicleTypeSedanDescription'.tr;
+      case 'suv':
+        return 'vehicleTypeSuvDescription'.tr;
+      case 'hatchback':
+        return 'vehicleTypeHatchbackDescription'.tr;
+      case 'coupe':
+        return 'vehicleTypeCoupeDescription'.tr;
+      case 'wagon':
+        return 'vehicleTypeWagonDescription'.tr;
+      case 'convertible':
+        return 'vehicleTypeConvertibleDescription'.tr;
+      default:
+        return '';
+    }
   }
 
   Widget _buildDurationPreview(AppThemeTokens tokens) {
@@ -570,121 +588,39 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
         ],
       );
     }
+    final maxVisitHours = controller.maxVisitHours;
+    final duration = departure.difference(arrival);
+    final exceedsMax =
+        maxVisitHours != null && duration > Duration(hours: maxVisitHours);
     return Row(
       children: [
-        Icon(Icons.timer_outlined, size: 16, color: tokens.brand),
+        Icon(
+          exceedsMax ? Icons.error_outline_rounded : Icons.timer_outlined,
+          size: 16,
+          color: exceedsMax ? AppPalette.danger : tokens.brand,
+        ),
         8.w.widthBox(),
         Expanded(
           child: Text(
-            'Duration',
+            exceedsMax
+                ? 'The visit cannot exceed $maxVisitHours hours.'
+                : 'Duration',
             style: TextStyle(
-              color: tokens.mutedStrong,
+              color: exceedsMax ? AppPalette.danger : tokens.mutedStrong,
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
         Text(
-          formatParkingDuration(departure.difference(arrival)),
+          formatParkingDuration(duration),
           key: const Key('guest-duration-value'),
           style: TextStyle(
-            color: tokens.brand,
+            color: exceedsMax ? AppPalette.danger : tokens.brand,
             fontSize: 13.sp,
             fontWeight: FontWeight.w800,
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildSpotSection(AppThemeTokens tokens) {
-    if (_isLoadingAvailability && _availability.isEmpty) {
-      return AppCard(
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            10.w.widthBox(),
-            Expanded(
-              child: Text(
-                'Checking availability…',
-                style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    if (_availabilityError != null && _availability.isEmpty) {
-      return AppStateMessage(
-        title: 'Unable to load parking availability',
-        message: _availabilityError!,
-        icon: Icons.local_parking_outlined,
-        actionLabel: 'Try again',
-        onAction: _forceRefreshAvailability,
-      );
-    }
-    final visible = _visibleAvailability;
-    if (visible.isEmpty) {
-      return const AppStateMessage(
-        title: 'No guest parking available',
-        message: 'No guest-bookable parking spots are configured.',
-        icon: Icons.local_parking_outlined,
-      );
-    }
-    final anyAvailable = visible.any((entry) => entry.isAvailable);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_isLoadingAvailability)
-          Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                const SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                8.w.widthBox(),
-                Text(
-                  'Updating availability…',
-                  style: TextStyle(color: tokens.muted, fontSize: 11.sp),
-                ),
-              ],
-            ),
-          ),
-        if (_availabilityError != null)
-          Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text(
-              _availabilityError!,
-              style: TextStyle(color: AppPalette.danger, fontSize: 11.sp),
-            ),
-          ),
-        if (!anyAvailable)
-          Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text(
-              'No parking available for the selected time.',
-              style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-            ),
-          ),
-        for (final entry in visible)
-          Padding(
-            padding: EdgeInsets.only(bottom: 10),
-            child: GuestSpotCard(
-              key: Key('guest-spot-${entry.space.id}'),
-              entry: entry,
-              selected: entry.space.id == _selectedSpotId,
-              onTap: entry.isAvailable
-                  ? () => setState(() => _selectedSpotId = entry.space.id)
-                  : null,
-            ),
-          ),
       ],
     );
   }
@@ -710,44 +646,35 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
       return;
     }
     setState(() => _error = null);
-    final arrival = _arrivalInstant!;
-    final departure = _departureInstant!;
-    final created = await controller.createGuestParkingReservation(
-      visitorName: _visitorNameController.text.trim(),
-      phone: _phoneController.text.trim(),
-      vehicleMake: _vehicleMakeController.text.trim(),
-      vehicleColour: _vehicleColourController.text.trim().isEmpty
+    final registration = VisitorRegistrationRequest(
+      name: _visitorNameController.text.trim(),
+      phone: _phoneController.text.trim().isEmpty
           ? null
-          : _vehicleColourController.text.trim(),
-      licensePlate: _plateController.text.trim().toUpperCase(),
-      spotId: _selectedSpotId!,
-      arrivalAt: arrival,
-      expectedDepartureAt: departure,
+          : _phoneController.text.trim(),
+      visitFrom: _arrivalInstant!,
+      visitTo: _departureInstant!,
+      hasVehicle: _hasVehicle,
+      plateNumber: _hasVehicle ? _plateController.text.trim() : null,
+      vehicleBrand: _hasVehicle ? _vehicleMakeController.text.trim() : null,
+      vehicleColor: _hasVehicle ? _vehicleColourController.text.trim() : null,
+      note: _noteController.text.trim().isEmpty
+          ? null
+          : _noteController.text.trim(),
     );
+    final response = await controller.registerVisitor(registration);
     if (!mounted) return;
-    if (created == null) {
+    if (response == null) {
       setState(
         () => _error =
-            controller.errorMessage.value ??
-            'Unable to create the reservation.',
-      );
-      // The spot may have been taken while the form was open: refresh and
-      // drop a now-invalid selection.
-      _lastLoadedRangeKey = null;
-      await _loadAvailability(
-        arrival,
-        departure,
-        _rangeKey(arrival, departure),
+            controller.visitorRegistrationError.value ??
+            'Unable to register the visitor.',
       );
       return;
     }
-    await showGuestReservationConfirmedSheet(context, reservation: created);
-    if (!mounted) return;
-    // Return to the Parking overview after confirming, when there is a route
-    // to go back to (the form can also be the first route in tests).
-    final navigator = Get.key.currentState;
-    if (navigator?.canPop() ?? false) {
-      Get.back<void>();
-    }
+    await showVisitorRegistrationConfirmedSheet(
+      context,
+      response: response,
+      registration: registration,
+    );
   }
 }

@@ -11,7 +11,10 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_status_pill.dart';
+import '../../domain/entities/guest_parking_request.dart';
 import '../../domain/entities/guest_parking_reservation.dart';
+import '../../domain/entities/parking_visitor.dart';
+import 'guest_parking_reservation_widgets.dart';
 
 /// `45 min`, `2 h`, `2 h 30 min`, `1 d 4 h`.
 ///
@@ -394,4 +397,190 @@ class _SheetHandle extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Success state after `POST /parking/visitors`.
+///
+/// Deliberately never says a parking slot was assigned: with a vehicle the
+/// backend only creates an unassigned request.
+Future<void> showVisitorRegistrationConfirmedSheet(
+  BuildContext context, {
+  required VisitorRegistrationResponse response,
+  required VisitorRegistrationRequest registration,
+}) {
+  final tokens = AppThemeTokens.of(context);
+  final request = response.request;
+  final visitorName = response.visitor.name.trim().isEmpty
+      ? registration.name
+      : response.visitor.name;
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: tokens.surface,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 10, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SheetHandle(),
+            16.h.heightBox(),
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: tokens.brandTint,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(
+                    Icons.person_add_alt_1_rounded,
+                    color: tokens.brand,
+                    size: 22,
+                  ),
+                ),
+                12.w.widthBox(),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Visitor registered',
+                        style: TextStyle(
+                          color: tokens.ink,
+                          fontSize: 17.sp,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      2.h.heightBox(),
+                      Text(
+                        'The visit is saved for your unit.',
+                        style: TextStyle(
+                          color: tokens.muted,
+                          fontSize: 11.5.sp,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            16.h.heightBox(),
+            AppSectionCard(
+              title: 'Visitor registration',
+              child: Column(
+                children: [
+                  AppLabelValueRow(
+                    label: 'Visitor',
+                    value: visitorName,
+                    emphasize: true,
+                  ),
+                  if ((registration.phone ?? '').trim().isNotEmpty)
+                    AppLabelValueRow(
+                      label: 'Phone',
+                      value: registration.phone!.trim(),
+                    ),
+                  AppLabelValueRow(
+                    label: 'Arrival',
+                    value: formatParkingDateTime(registration.visitFrom),
+                  ),
+                  AppLabelValueRow(
+                    label: 'Expected departure',
+                    value: formatParkingDateTime(registration.visitTo),
+                  ),
+                  if ((registration.plateNumber ?? '').trim().isNotEmpty)
+                    AppLabelValueRow(
+                      label: 'Vehicle plate',
+                      value: registration.plateNumber!.trim().toUpperCase(),
+                    ),
+                ],
+              ),
+            ),
+            if (request != null) ...[
+              12.h.heightBox(),
+              AppSectionCard(
+                title: 'Parking request',
+                child: Column(
+                  children: [
+                    AppLabelValueRow(label: 'Request', value: '#${request.id}'),
+                    AppLabelValueRow(
+                      label: 'Status',
+                      valueWidget: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GuestParkingRequestStatusPill(state: request.state),
+                          if (request.state ==
+                                  GuestParkingRequestState.unknown &&
+                              request.stateValue.isNotEmpty) ...[
+                            6.w.widthBox(),
+                            Text(
+                              '(${request.stateValue})',
+                              style: TextStyle(
+                                color: tokens.muted,
+                                fontSize: 10.5.sp,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    AppLabelValueRow(
+                      label: 'Slot',
+                      value: request.slot.isEmpty
+                          ? 'Not assigned yet'
+                          : request.slot,
+                    ),
+                  ],
+                ),
+              ),
+              10.h.heightBox(),
+              Text(
+                'No parking slot is assigned yet. Slot selection will be '
+                'available once the availability service is ready.',
+                style: TextStyle(
+                  color: tokens.muted,
+                  fontSize: 11.sp,
+                  height: 1.35,
+                ),
+              ),
+            ],
+            if (response.availableSlotsCount != null) ...[
+              10.h.heightBox(),
+              Row(
+                children: [
+                  Icon(
+                    Icons.local_parking_outlined,
+                    size: 14,
+                    color: tokens.muted,
+                  ),
+                  6.w.widthBox(),
+                  Expanded(
+                    child: Text(
+                      'Visitor slots free for these times: '
+                      '${response.availableSlotsCount}',
+                      style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            16.h.heightBox(),
+            AppPrimaryAction(
+              key: const Key('guest-registration-done'),
+              label: 'Done',
+              icon: Icons.check_rounded,
+              onPressed: () => Navigator.of(sheetContext).pop(),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

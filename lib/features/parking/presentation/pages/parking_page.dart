@@ -89,7 +89,8 @@ class _ParkingSummarySection extends StatelessWidget {
             : ParkingSummary.fromSources(
                 allocations: parking.allocations,
                 slotRequests: controller.slotRequests,
-                guestReservations: controller.guestParkingReservations,
+                guestRequests: controller.guestParkingRequests,
+                guestRequestsTotal: controller.guestParkingRequestsTotal.value,
               ),
         isLoading: isLoading,
         errorMessage: controller.myParkingError.value,
@@ -340,10 +341,11 @@ class _GuestReservationsPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final reservations = controller.recentGuestParkingReservations;
-      final error = controller.errorMessage.value;
-      final loading = controller.isLoading.value && reservations.isEmpty;
-      if (reservations.isEmpty && !loading && error == null) {
+      final requests = controller.recentGuestParkingRequests;
+      final error = controller.guestParkingRequestsError.value;
+      final loading =
+          controller.isGuestParkingRequestsLoading.value && requests.isEmpty;
+      if (requests.isEmpty && !loading && error == null) {
         return const SizedBox.shrink();
       }
       return Padding(
@@ -354,28 +356,34 @@ class _GuestReservationsPreview extends StatelessWidget {
           children: [
             AppSectionHeader(
               title: 'Guest parking',
-              count: controller.guestParkingReservations.length,
+              count: controller.guestParkingRequestsTotal.value,
               actionLabel: 'View all',
               onAction: () => Get.toNamed(AppRoutes.parkingGuestReservations),
             ),
             10.h.heightBox(),
             if (loading)
               const _SectionLoading(message: 'Loading guest parking…')
-            else if (error != null && reservations.isEmpty)
+            else if (error != null && requests.isEmpty)
               AppStateMessage(
                 title: 'Unable to load guest parking',
                 message: error,
                 icon: Icons.local_taxi_outlined,
                 actionLabel: 'Try again',
-                onAction: controller.loadParking,
+                onAction: controller.loadGuestParkingRequests,
               )
             else
-              for (final reservation in reservations)
+              for (final request in requests)
                 Padding(
                   padding: EdgeInsets.only(bottom: 10),
-                  child: GuestParkingReservationCard(
-                    controller: controller,
-                    reservation: reservation,
+                  child: GuestParkingRequestCard(
+                    request: request,
+                    onTap: () => Get.toNamed(
+                      AppRoutes.parkingGuestReservationDetail,
+                      arguments: request.id,
+                    ),
+                    onCancel: request.canCancel
+                        ? () => showGuestParkingRequestCancellation(context)
+                        : null,
                   ),
                 ),
           ],

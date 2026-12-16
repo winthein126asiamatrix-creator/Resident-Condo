@@ -1,6 +1,9 @@
+import '../entities/guest_parking_request.dart';
 import '../entities/guest_parking_reservation.dart';
 import '../entities/my_parking.dart';
 import '../entities/parking.dart';
+import '../entities/parking_visitor.dart';
+import '../entities/parking_vehicle_type.dart';
 import '../repositories/parking_repository.dart';
 
 class ParkingUseCases {
@@ -9,6 +12,21 @@ class ParkingUseCases {
   final ParkingRepository repository;
 
   Future<MyParkingResponse> getMyParking() => repository.getMyParking();
+
+  Future<VisitorRegistrationResponse> registerVisitor(
+    VisitorRegistrationRequest request,
+  ) => repository.registerVisitor(request);
+
+  Future<ParkingVehicleTypesResponse> getVehicleTypes() =>
+      repository.getVehicleTypes();
+
+  Future<GuestParkingRequestsResponse> getGuestParkingRequests({
+    required int page,
+    required int limit,
+  }) => repository.getGuestParkingRequests(page: page, limit: limit);
+
+  Future<GuestParkingRequestDetails> getGuestParkingRequestDetails(int id) =>
+      repository.getGuestParkingRequestDetails(id);
 
   Future<List<ParkingSpace>> getSpaces() => repository.getSpaces();
 
