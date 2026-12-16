@@ -3,15 +3,27 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:test/core/network/api_exception.dart';
+import 'package:test/features/auth/data/models/auth_user.dart';
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
 import 'package:test/features/parking/domain/usecases/parking_usecases.dart';
 import 'package:test/features/parking/presentation/controllers/parking_controller.dart';
+import 'package:test/features/session/presentation/controllers/session_controller.dart';
 
 import 'support/parking_test_support.dart';
 
-ParkingController buildController(FakeParkingRemoteDataSource remote) {
+const AuthUser testUser = AuthUser(
+  id: 7,
+  name: 'Resident',
+  phone: '',
+  role: 'owner',
+);
+
+ParkingController buildController(
+  FakeParkingRemoteDataSource remote, {
+  SessionController? session,
+}) {
   return ParkingController(
     ParkingUseCases(
       ParkingRepositoryImpl(
@@ -22,6 +34,7 @@ ParkingController buildController(FakeParkingRemoteDataSource remote) {
         remote,
       ),
     ),
+    sessionController: session,
   );
 }
 
@@ -108,5 +121,64 @@ void main() {
     await future;
 
     expect(controller.myParking.value, isNull);
+  });
+
+  test('a pre-session response is dropped and reloaded once ready', () async {
+    final session = SessionController();
+    final remote = FakeParkingRemoteDataSource()..pending = Completer();
+    final controller = buildController(remote, session: session);
+
+    // The request starts before the session is restored.
+    final first = controller.loadMyParking();
+
+    // The session appears while the response is still in flight.
+    session.setSession(testUser);
+    remote.pending!.complete(sampleMyParking());
+    await first;
+
+    // The response belongs to "no user" and is discarded by the ownership
+    // guard, so nothing is shown yet.
+    expect(controller.myParking.value, isNull);
+
+    // Once the session is ready the data is loaded again and adopted.
+    remote.pending = null;
+    await controller.onSessionReady();
+
+    expect(controller.myParking.value?.unitId, 12);
+    expect(controller.assignedParkingCount, 2);
+  });
+
+  test('onSessionReady invalidates an in-flight pre-session request', () async {
+    final session = SessionController();
+    final remote = FakeParkingRemoteDataSource()..pending = Completer();
+    final controller = buildController(remote, session: session);
+
+    final first = controller.loadMyParking();
+    await pumpEventQueue();
+    expect(remote.calls, 1); // the pre-session request is in flight
+
+    session.setSession(testUser);
+
+    // The session becomes ready while the first request is still pending:
+    // a new request must start instead of reusing the one that will be
+    // dropped.
+    final ready = controller.onSessionReady();
+    await pumpEventQueue();
+    expect(remote.calls, 2);
+
+    remote.pending!.complete(sampleMyParking());
+    await first;
+    await ready;
+
+    expect(controller.myParking.value?.unitId, 12);
+  });
+
+  test('onSessionReady does nothing without a session', () async {
+    final remote = FakeParkingRemoteDataSource();
+    final controller = buildController(remote);
+
+    await controller.onSessionReady();
+
+    expect(remote.calls, 0);
   });
 }

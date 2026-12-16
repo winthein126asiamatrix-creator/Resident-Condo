@@ -636,6 +636,12 @@ class AuthController extends GetxController {
         if (Get.isRegistered<UnitController>()) {
           unawaited(Get.find<UnitController>().prefetch());
         }
+        if (Get.isRegistered<ParkingController>()) {
+          // The parking controller loads on app start, before this session
+          // exists; its earlier responses were discarded by the
+          // account-ownership guard, so reload them now.
+          unawaited(Get.find<ParkingController>().onSessionReady());
+        }
         if (Get.isRegistered<CondoConfigController>()) {
           unawaited(
             Get.find<CondoConfigController>().loadForSession(

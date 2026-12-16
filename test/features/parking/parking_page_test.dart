@@ -183,6 +183,47 @@ void main() {
     expect(find.byKey(const Key('guest-reservations-section')), findsNothing);
   });
 
+  testWidgets('renders the S001 allocation fixture', (tester) async {
+    final remote = FakeParkingRemoteDataSource(
+      response: MyParkingResponse.parse({
+        'unit_id': 1,
+        'unit': 'Tower A - Unit 101',
+        'tower': 'Tower A',
+        'max_visit_hours': 72,
+        'allocations': [
+          {
+            'id': 2,
+            'slot': 'S001',
+            'zone': {'id': 1, 'name': 'Zone1'},
+            'free': false,
+            'permanent': false,
+          },
+        ],
+      }),
+    );
+    await _pumpParkingPage(tester, remote: remote);
+
+    expect(find.text('S001'), findsOneWidget);
+    expect(find.text('Zone1'), findsOneWidget);
+    expect(find.text('Rented'), findsOneWidget);
+    expect(find.text('Permanent'), findsNothing);
+    expect(find.text('1 assigned'), findsOneWidget);
+
+    // `free: false` is not physical occupancy.
+    expect(find.text('Occupied'), findsNothing);
+    expect(find.text('Available'), findsNothing);
+  });
+
+  testWidgets('app bar refresh reloads My Parking', (tester) async {
+    final harness = await _pumpParkingPage(tester);
+    expect(harness.remote.calls, 1);
+
+    await tester.tap(find.byIcon(Icons.refresh_rounded));
+    await tester.pumpAndSettle();
+
+    expect(harness.remote.calls, 2);
+  });
+
   testWidgets('empty allocations show the empty state and keep actions', (
     tester,
   ) async {

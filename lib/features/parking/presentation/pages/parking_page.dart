@@ -37,14 +37,14 @@ class ParkingPage extends GetView<ParkingController> {
         title: 'parking'.tr,
         actions: [
           IconButton(
-            onPressed: controller.loadParking,
+            onPressed: controller.refreshParkingPage,
             tooltip: 'refresh'.tr,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: controller.loadParking,
+        onRefresh: controller.refreshParkingPage,
         child: ListView(
           key: const Key('parking-scroll'),
           physics: const AlwaysScrollableScrollPhysics(),

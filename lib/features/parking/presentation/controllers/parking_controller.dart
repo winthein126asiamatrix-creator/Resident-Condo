@@ -168,6 +168,34 @@ class ParkingController extends GetxController {
     }
   }
 
+  /// Reloads the parking data that may have been requested before the
+  /// session was restored.
+  ///
+  /// The initial loads run from [onInit] while the splash screen is still
+  /// restoring the session, so their responses are discarded by the
+  /// account-ownership guards (the request started with no user id). Any
+  /// request still in flight is invalidated here and loaded again, so the
+  /// guards stay intact while the resident's own data is not lost.
+  Future<void> onSessionReady() async {
+    if (_currentUserId == null) return;
+    _myParkingSeq++;
+    _myParkingInFlight = null;
+    _guestRequestsSeq++;
+    _guestRequestsInFlight = null;
+    await loadMyParking(force: true);
+    await loadGuestParkingRequests();
+  }
+
+  /// Reloads everything the Parking page shows, including the sections that
+  /// [loadParking] does not cover.
+  Future<void> refreshParkingPage() async {
+    await Future.wait([
+      loadParking(),
+      loadMyParking(force: true),
+      loadGuestParkingRequests(),
+    ]);
+  }
+
   /// Drops the in-memory allocations (and their cache) on sign-out.
   void clear() {
     _myParkingSeq++;
