@@ -195,7 +195,7 @@ class _PaymentMonthHeader extends StatelessWidget {
             '$count',
             style: TextStyle(
               color: tokens.brand,
-              fontSize: 11.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -324,7 +324,7 @@ class _PaymentHistoryCard extends StatelessWidget {
                       payment.invoiceNumber,
                       style: TextStyle(
                         color: tokens.mutedStrong,
-                        fontSize: 12.sp,
+                        fontSize: 13.sp,
                       ),
                     ),
                   ],
@@ -335,7 +335,7 @@ class _PaymentHistoryCard extends StatelessWidget {
                       if (payment.paymentMethodLabel.isNotEmpty)
                         payment.paymentMethodLabel,
                     ].join(' · '),
-                    style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                   ),
                   if (payment.transactionReference.trim().isNotEmpty) ...[
                     3.h.heightBox(),
@@ -343,7 +343,7 @@ class _PaymentHistoryCard extends StatelessWidget {
                       payment.transactionReference,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: tokens.faint, fontSize: 11.sp),
+                      style: TextStyle(color: tokens.faint, fontSize: 13.sp),
                     ),
                   ],
                 ],
@@ -402,7 +402,7 @@ class _LoadMoreError extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: TextStyle(color: tokens.mutedStrong, fontSize: 11.sp),
+              style: TextStyle(color: tokens.mutedStrong, fontSize: 13.sp),
             ),
           ),
           TextButton(onPressed: onRetry, child: const Text('Retry')),
@@ -436,7 +436,7 @@ class _CacheNotice extends StatelessWidget {
               updatedAt.isEmpty
                   ? 'Showing saved payments'
                   : 'Showing saved payments · Updated $updatedAt',
-              style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
             ),
           ),
         ],

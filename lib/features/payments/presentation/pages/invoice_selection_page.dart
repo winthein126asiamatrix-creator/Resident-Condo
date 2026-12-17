@@ -137,7 +137,7 @@ class _SelectionIntro extends StatelessWidget {
         Text(
           'Select one invoice to continue. Nothing is charged until you '
           'confirm the items.',
-          style: TextStyle(color: tokens.muted, fontSize: 12.sp, height: 1.35),
+          style: TextStyle(color: tokens.muted, fontSize: 13.sp, height: 1.35),
         ),
       ],
     );
@@ -169,7 +169,7 @@ class _CacheNotice extends StatelessWidget {
               updatedAt.isEmpty
                   ? 'Showing saved invoices'
                   : 'Showing saved invoices · Updated $updatedAt',
-              style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
             ),
           ),
         ],

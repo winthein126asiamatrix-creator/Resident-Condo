@@ -65,11 +65,6 @@ class InvoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final settled = invoice.status == InvoiceStatus.paid;
-    final total = _money(invoice.totalAmount);
-    //final dateProgress = invoice.dateProgress;
-    final label = invoice.status.label;
-
     return InkWell(
       onTap: enabled ? onTap : null,
       borderRadius: BorderRadius.circular(18.r),
@@ -83,120 +78,172 @@ class InvoiceCard extends StatelessWidget {
             width: isSelected ? 1.5 : 1,
           ),
         ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                AppIconTile(
-                  icon: settled
-                      ? Icons.receipt_long_rounded
-                      : Icons.receipt_long_outlined,
-                  color: tokens.brandTint,
-                ),
-                12.w.widthBox(),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        invoice.invoiceNumber,
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      4.h.heightBox(),
-                      Text(
-                        AppDates.format(invoice.invoiceDate??.now()),
-                        style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(total, style: TextStyle(fontWeight: FontWeight.w800)),
-                    4.h.heightBox(),
-                    Text(
-                      invoice.dueDateLabel.isEmpty
-                          ? ''
-                          : invoice.isOverdue
-                          ? 'Over Due ${invoice.dueDateLabel}'
-                          : 'Due ${invoice.dueDateLabel}',
-                      style: TextStyle(
-                        color: invoice.isOverdue
-                            ? AppPalette.danger
-                            : tokens.muted,
-                        fontSize: 10.sp,
-                      ),
-                    ),
-                  ],
-                ),
-                if (selectionControl != null) ...[
-                  10.w.widthBox(),
-                  selectionControl!,
-                ],
-                Icon(Icons.chevron_right_rounded, color: tokens.faint),
-              ],
-            ),
-            // if (dateProgress != null) ...[
-            //   12.h.heightBox(),
-            //   _InvoiceDateProgress(progress: dateProgress),
-            //   12.h.heightBox(),
-            // ] else
-              16.h.heightBox(),
-            Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16.r),
-                    border: Border.all(color: tokens.border),
-                  ),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-               if (invoice.status == .unpaid && invoice.hasPendingPayment)...[
-                  10.w.widthBox(),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16.r),
-                    border: Border.all(color: tokens.border),
-                  ),
-                  child: Text(
-                    'In Progress',
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w800,
-                      color: tokens.brand
-                    ),
-                  ),
-                ),
-                ],
-                 if (invoice.invoiceLabel.isNotEmpty)...[
-                  10.w.widthBox(),
-                Expanded(
-                  child: Text(
-                   invoice.invoiceLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: .bold
-                    ),
-                  ),
-                ),
-               ] 
-              ],
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // The effective scale already includes the resident's configured
+            // font size and the device accessibility setting. Anything above
+            // the default uses the compact layout.
+            final textScale = MediaQuery.textScalerOf(context).scale(12) / 12;
+            final tight = constraints.maxWidth < 300 || textScale > 1.0;
+            return tight ? _buildStacked(tokens) : _buildWide(tokens);
+          },
         ),
       ),
+    );
+  }
+
+  /// Original layout, kept for the normal text sizes.
+  Widget _buildWide(AppThemeTokens tokens) {
+    return Column(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _icon(tokens),
+            12.w.widthBox(),
+            Expanded(child: _identity(tokens)),
+            8.w.widthBox(),
+            Flexible(child: _amount(tokens, stacked: false)),
+            if (selectionControl != null) ...[
+              10.w.widthBox(),
+              selectionControl!,
+            ],
+            Icon(Icons.chevron_right_rounded, color: tokens.faint),
+          ],
+        ),
+        16.h.heightBox(),
+        _badges(tokens, wrap: false),
+      ],
+    );
+  }
+
+  /// Reorganized layout for large font sizes / accessibility scaling:
+  /// the amount gets its own full-width row and the badges wrap.
+  Widget _buildStacked(AppThemeTokens tokens) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _icon(tokens),
+            12.w.widthBox(),
+            Expanded(child: _identity(tokens)),
+            if (selectionControl != null) ...[
+              10.w.widthBox(),
+              selectionControl!,
+            ],
+            Icon(Icons.chevron_right_rounded, color: tokens.faint),
+          ],
+        ),
+        12.h.heightBox(),
+        _amount(tokens, stacked: true),
+        12.h.heightBox(),
+        _badges(tokens, wrap: true),
+      ],
+    );
+  }
+
+  Widget _icon(AppThemeTokens tokens) => AppIconTile(
+    icon: invoice.status == InvoiceStatus.paid
+        ? Icons.receipt_long_rounded
+        : Icons.receipt_long_outlined,
+    color: tokens.brandTint,
+  );
+
+  Widget _identity(AppThemeTokens tokens) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          invoice.invoiceNumber,
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        4.h.heightBox(),
+        Text(
+          AppDates.format(invoice.invoiceDate ?? .now()),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+        ),
+      ],
+    );
+  }
+
+  Widget _amount(AppThemeTokens tokens, {required bool stacked}) {
+    final due = invoice.dueDateLabel;
+    final dueText = due.isEmpty
+        ? ''
+        : invoice.isOverdue
+        ? 'Over Due $due'
+        : 'Due $due';
+    return Column(
+      crossAxisAlignment: stacked
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      children: [
+        Text(
+          _money(invoice.totalAmount),
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        if (dueText.isNotEmpty) ...[
+          4.h.heightBox(),
+          Text(
+            dueText,
+            textAlign: stacked ? TextAlign.start : TextAlign.end,
+            style: TextStyle(
+              color: invoice.isOverdue ? AppPalette.danger : tokens.muted,
+              fontSize: 13.sp,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _badges(AppThemeTokens tokens, {required bool wrap}) {
+    final badges = <Widget>[
+      _InvoiceBadge(label: invoice.status.label),
+      if (invoice.status == InvoiceStatus.unpaid && invoice.hasPendingPayment)
+        _InvoiceBadge(label: 'In Progress', color: tokens.brand),
+    ];
+    final label = invoice.invoiceLabel;
+    if (wrap) {
+      return Wrap(
+        spacing: 10,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          ...badges,
+          if (label.isNotEmpty)
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.bold,
+                color: tokens.mutedStrong,
+              ),
+            ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        badges.first,
+        if (badges.length > 1) ...[10.w.widthBox(), badges.last],
+        if (label.isNotEmpty) ...[
+          10.w.widthBox(),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -205,6 +252,33 @@ class InvoiceCard extends StatelessWidget {
       : AppFormatters.money(value, currency);
 }
 
+/// Status / progress chip with the card's existing outlined style.
+class _InvoiceBadge extends StatelessWidget {
+  const _InvoiceBadge({required this.label, this.color});
+
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 13.sp,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
 /// The invoice's position between its issue date and due date.
 ///
 /// This is deliberately separate from the payment completion percentage: a

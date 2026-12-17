@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/theme/app_font_sizes.dart';
+import '../../../../core/theme/app_text_scaler.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../domain/entities/app_color_seed.dart';
 import '../../domain/entities/appearance_preference.dart';
@@ -232,6 +234,33 @@ class AppearanceController extends GetxController {
   void selectBrightnessMode(AppBrightnessMode mode) {
     draft.value = draft.value.copyWith(brightnessMode: mode);
   }
+
+  /// The font size the whole app is rendering with.
+  double get appliedFontSize => saved.value.fontSize;
+
+  /// The font size shown in the Appearance preview.
+  double get previewFontSize => draft.value.fontSize;
+
+  void selectFontSize(double value) {
+    draft.value = draft.value.copyWith(fontSize: AppFontSizes.clamp(value));
+  }
+
+  /// Puts the font-size preview back to the default without touching colour.
+  void resetFontSize() {
+    selectFontSize(AppFontSizes.defaultValue);
+  }
+
+  /// Seeds the size read before the first frame, so it applies immediately and
+  /// the asynchronous preference load only confirms it.
+  void seedInitialFontSize(double value) {
+    final size = AppFontSizes.clamp(value);
+    saved.value = saved.value.copyWith(fontSize: size);
+    draft.value = draft.value.copyWith(fontSize: size);
+  }
+
+  /// The scaler used by the in-page font preview.
+  TextScaler previewTextScaler(TextScaler device) =>
+      AppTextScaler(device: device, fontSize: previewFontSize);
 
   /// The one path from preview to applied.
   ///

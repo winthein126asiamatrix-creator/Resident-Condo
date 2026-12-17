@@ -187,7 +187,7 @@ class _LanguageOption extends StatelessWidget {
                     2.h.heightBox(),
                     Text(
                       englishName,
-                      style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                      style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                     ),
                   ],
                 ),

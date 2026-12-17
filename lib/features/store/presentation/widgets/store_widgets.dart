@@ -329,7 +329,7 @@ class StoreOrderLineRow extends StatelessWidget {
               '${line.quantity}Ã—',
               style: TextStyle(
                 color: tokens.brand,
-                fontSize: 11.5.sp,
+                fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
               ),
             ),

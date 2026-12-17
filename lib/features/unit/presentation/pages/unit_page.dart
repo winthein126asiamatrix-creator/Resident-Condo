@@ -144,7 +144,7 @@ class _UnitHero extends StatelessWidget {
                         'MY HOME',
                         style: TextStyle(
                           color: tokens.brandOnDark,
-                          fontSize: 12.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.4,
                         ),
@@ -185,7 +185,7 @@ class _UnitHero extends StatelessWidget {
                       '${(unit.myRole ?? u.myRole ?? '').capitalizeFirst} · Parking ${u.parkingSlot ?? 'N/A'}',
                       style: TextStyle(
                         color: tokens.brandOnDarkMuted,
-                        fontSize: 12.sp,
+                        fontSize: 13.sp,
                       ),
                     ),
                   ],
@@ -261,14 +261,14 @@ class _PeopleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Owner', style: TextStyle(fontSize: 12.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
+          Text('Owner', style: TextStyle(fontSize: 13.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
           2.h.heightBox(),
           if (people.owner != null)
             UnitPersonTile(person: people.owner!)
           else
             const Text('No owner'),
           const Divider(height: 24),
-          Text('Residents', style: TextStyle(fontSize: 12.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
+          Text('Residents', style: TextStyle(fontSize: 13.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
           2.h.heightBox(),
           if (people.residents.isEmpty)
             const Text('No residents')
@@ -276,7 +276,7 @@ class _PeopleCard extends StatelessWidget {
             ...people.residents.map((r) => UnitPersonTile(person: r)),
           if (people.tenant != null) ...[
             const Divider(height: 24),
-            Text('Tenant', style: TextStyle(fontSize: 12.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
+            Text('Tenant', style: TextStyle(fontSize: 13.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
             UnitPersonTile(person: people.tenant!),
           ],
         ],
@@ -394,7 +394,7 @@ class _StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(color: tokens.brand, fontSize: 11.sp, fontWeight: FontWeight.w800),
+        style: TextStyle(color: tokens.brand, fontSize: 13.sp, fontWeight: FontWeight.w800),
       ),
     );
   }

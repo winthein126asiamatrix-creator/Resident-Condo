@@ -266,7 +266,7 @@ class _CodeCard extends StatelessWidget {
             'VISITOR ACCESS CODE',
             style: TextStyle(
               color: tokens.brandOnDark,
-              fontSize: 12.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.5,
             ),
@@ -296,7 +296,7 @@ class _CodeCard extends StatelessWidget {
           4.h.heightBox(),
           Text(
             '${visitor.date}  · ${visitor.arrivalWindow}',
-            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 12.sp),
+            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 13.sp),
           ),
           14.h.heightBox(),
           VisitorStatusPill(status: visitor.status),

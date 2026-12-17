@@ -112,7 +112,7 @@ class _PreviewStatusBar extends StatelessWidget {
             '9:41',
             style: TextStyle(
               color: tokens.ink,
-              fontSize: 10.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -166,7 +166,7 @@ class _PreviewGreeting extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: tokens.muted,
-                  fontSize: 10.5.sp,
+                  fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -199,7 +199,7 @@ class _PreviewAvatar extends StatelessWidget {
           'M',
           style: TextStyle(
             color: tokens.brand,
-            fontSize: 12.sp,
+            fontSize: 13.sp,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -243,7 +243,7 @@ class _PreviewBalanceCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: tokens.onBrand.withValues(alpha: 0.82),
-                    fontSize: 10.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -277,7 +277,7 @@ class _PreviewBalanceCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: tokens.onBrand.withValues(alpha: 0.9),
-                    fontSize: 10.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -316,7 +316,7 @@ class _PreviewBalanceCard extends StatelessWidget {
               'Pay Now',
               style: TextStyle(
                 color: tokens.brand,
-                fontSize: 11.5.sp,
+                fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -376,7 +376,7 @@ class _PreviewShortcuts extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: tokens.ink,
-                            fontSize: 10.5.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -387,7 +387,7 @@ class _PreviewShortcuts extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: tokens.muted,
-                            fontSize: 9.5.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -443,7 +443,7 @@ class _PreviewAnnouncement extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 10.5.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -452,7 +452,7 @@ class _PreviewAnnouncement extends StatelessWidget {
                   '9:00 AM - 12:00 PM',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.muted, fontSize: 9.5.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
               ],
             ),
@@ -463,7 +463,7 @@ class _PreviewAnnouncement extends StatelessWidget {
             'Read',
             style: TextStyle(
               color: tokens.brand,
-              fontSize: 10.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -571,7 +571,7 @@ class _PreviewNavItem extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: foreground,
-            fontSize: 8.5.sp,
+            fontSize: 13.sp,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
           ),
         ),

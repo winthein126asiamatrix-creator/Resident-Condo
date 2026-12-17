@@ -308,7 +308,7 @@ class _StorePageState extends State<StorePage> {
                   'Store Fee is still on your statement.',
                   style: TextStyle(
                     color: Color(0xFF7A4A0B),
-                    fontSize: 12.5.sp,
+                    fontSize: 13.sp,
                     height: 1.35,
                     fontWeight: FontWeight.w600,
                   ),
@@ -379,7 +379,7 @@ class _StoreSearch extends StatelessWidget {
         hintText: 'Search the Convenience Store',
         hintStyle: TextStyle(
           color: tokens.faint,
-          fontSize: 14.sp,
+          fontSize: 13.sp,
           fontWeight: FontWeight.w500,
         ),
         prefixIcon: Icon(Icons.search_rounded, color: tokens.muted, size: 21),
@@ -495,7 +495,7 @@ class _StoreHero extends StatelessWidget {
                   'deliver to ${StoreController.doorstepLocation}',
                   style: TextStyle(
                     color: tokens.mutedStrong,
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     height: 1.35,
                   ),
                 ),
@@ -678,7 +678,7 @@ class _BasketLine extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 14.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -700,7 +700,7 @@ class _BasketLine extends StatelessWidget {
                         key: Key('store-qty-${line.product.id}'),
                         style: TextStyle(
                           color: tokens.ink,
-                          fontSize: 14.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -718,7 +718,7 @@ class _BasketLine extends StatelessWidget {
                       AppFormatters.currency(line.lineTotal),
                       style: TextStyle(
                         color: tokens.ink,
-                        fontSize: 14.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -845,7 +845,7 @@ void showStoreProductDetail(
               10.h.heightBox(),
               Text(
                 '${product.unit}  · ${product.stock} on the shelf',
-                style: TextStyle(color: tokens.faint, fontSize: 12.sp),
+                style: TextStyle(color: tokens.faint, fontSize: 13.sp),
               ),
               20.h.heightBox(),
               StoreCheckoutButton(

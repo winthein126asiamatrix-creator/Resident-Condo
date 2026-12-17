@@ -174,7 +174,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
                       'QR pass is used.',
                       style: TextStyle(
                         color: tokens.mutedStrong,
-                        fontSize: 12.sp,
+                        fontSize: 13.sp,
                         height: 1.4,
                       ),
                     ),
@@ -470,7 +470,7 @@ class _RelationSelector extends StatelessWidget {
                         'visitorRelation'.tr,
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 11.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -720,7 +720,7 @@ class _ArrivalTimeSelector extends StatelessWidget {
                         'arrivalTime'.tr,
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 11.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -826,7 +826,7 @@ class _TimeSlotChip extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: color,
-                    fontSize: 12.5.sp,
+                    fontSize: 13.sp,
                   ),
                 ),
               ],
@@ -915,7 +915,7 @@ class _VisitDateCard extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: selected ? tokens.brandOnDark : tokens.muted,
-                    fontSize: 10.5.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -933,7 +933,7 @@ class _VisitDateCard extends StatelessWidget {
                   date.month,
                   style: TextStyle(
                     color: selected ? tokens.brandOnDark : tokens.muted,
-                    fontSize: 10.5.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -967,7 +967,7 @@ class _NoSlotsToday extends StatelessWidget {
               'noSlotsToday'.tr,
               style: TextStyle(
                 color: tokens.mutedStrong,
-                fontSize: 12.sp,
+                fontSize: 13.sp,
                 height: 1.35,
               ),
             ),
@@ -1005,7 +1005,7 @@ class _VisitWindow extends StatelessWidget {
                   'visitTime'.tr,
                   style: TextStyle(
                     color: tokens.muted,
-                    fontSize: 11.5.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1025,7 +1025,7 @@ class _VisitWindow extends StatelessWidget {
             'visitDuration'.tr,
             style: TextStyle(
               color: tokens.mutedStrong,
-              fontSize: 12.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w700,
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'core/services/firebase_binding.dart';
+import 'features/appearance/data/datasources/appearance_local_data_source.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/services.dart' show appFlavor, SystemChrome, DeviceOrientation;
 
@@ -30,6 +31,10 @@ Future<void> main() async {
   final initialLocale = (savedCode == 'my' || savedCode == 'zh')
       ? Locale(savedCode!)
       : const Locale('en');
+  // Read before the first frame so the saved font size applies immediately.
+  final savedFontSize = AppearanceLocalDataSource.readSavedFontSize(
+    preferences,
+  );
 
   runApp(
     ScreenUtilInit(
@@ -37,7 +42,10 @@ Future<void> main() async {
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (context, child) => child!,
-      child: CondoResidentApp(initialLocale: initialLocale),
+      child: CondoResidentApp(
+        initialLocale: initialLocale,
+        initialFontSize: savedFontSize,
+      ),
     ),
   );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
+import '../../core/theme/app_font_sizes.dart';
 import '../../core/theme/app_theme_tokens.dart';
 
 /// Builds the app's [ThemeData] from a brand seed colour.
@@ -57,7 +58,7 @@ abstract final class AppTheme {
     final tokens = AppThemeTokens.from(colorScheme, seed);
     final dark = brightness == Brightness.dark;
 
-    return ThemeData(
+    final theme = ThemeData(
       useMaterial3: true,
       fontFamily: 'DM Sans',
       fontFamilyFallback: const ['Pyidaungsu'],
@@ -78,7 +79,7 @@ abstract final class AppTheme {
         elevation: 0,
         labelTextStyle: WidgetStatePropertyAll(
           TextStyle(
-            fontSize: 11,
+            fontSize: AppFontSizes.min,
             fontWeight: FontWeight.w700,
             color: tokens.muted,
           ),
@@ -142,6 +143,37 @@ abstract final class AppTheme {
           ),
         ),
       ),
+    );
+    // Material's own defaults go down to 11sp (labelSmall); the resident's
+    // minimum applies to every style the framework and the app render.
+    return theme.copyWith(textTheme: _withMinimumTextSize(theme.textTheme));
+  }
+
+  static TextTheme _withMinimumTextSize(TextTheme base) {
+    TextStyle? clamp(TextStyle? style) {
+      final size = style?.fontSize;
+      if (style == null || size == null || size >= AppFontSizes.min) {
+        return style;
+      }
+      return style.copyWith(fontSize: AppFontSizes.min);
+    }
+
+    return TextTheme(
+      displayLarge: clamp(base.displayLarge),
+      displayMedium: clamp(base.displayMedium),
+      displaySmall: clamp(base.displaySmall),
+      headlineLarge: clamp(base.headlineLarge),
+      headlineMedium: clamp(base.headlineMedium),
+      headlineSmall: clamp(base.headlineSmall),
+      titleLarge: clamp(base.titleLarge),
+      titleMedium: clamp(base.titleMedium),
+      titleSmall: clamp(base.titleSmall),
+      bodyLarge: clamp(base.bodyLarge),
+      bodyMedium: clamp(base.bodyMedium),
+      bodySmall: clamp(base.bodySmall),
+      labelLarge: clamp(base.labelLarge),
+      labelMedium: clamp(base.labelMedium),
+      labelSmall: clamp(base.labelSmall),
     );
   }
 }

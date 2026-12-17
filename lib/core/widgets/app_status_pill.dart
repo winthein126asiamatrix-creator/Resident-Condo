@@ -41,7 +41,7 @@ class AppStatusPill extends StatelessWidget {
             label,
             style: TextStyle(
               color: textColor ?? tokens.brand,
-              fontSize: dense ? 10 : 11,
+              fontSize: dense ? 12 : 13,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -132,7 +132,7 @@ class AppHeroPanel extends StatelessWidget {
                       title,
                       style: TextStyle(
                         color: tokens.brandOnDark,
-                        fontSize: 12.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -168,7 +168,7 @@ class AppHeroPanel extends StatelessWidget {
                     footnote!,
                     style: TextStyle(
                       color: tokens.brandOnDarkMuted,
-                      fontSize: 11.sp,
+                      fontSize: 13.sp,
                     ),
                   ),
                 ),

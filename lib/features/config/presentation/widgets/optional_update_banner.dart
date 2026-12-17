@@ -58,7 +58,7 @@ class OptionalUpdateBanner extends StatelessWidget {
                           : 'Version $latest is ready to install.',
                       style: TextStyle(
                         color: tokens.mutedStrong,
-                        fontSize: 12.sp,
+                        fontSize: 13.sp,
                         height: 1.3,
                       ),
                     ),
@@ -73,7 +73,7 @@ class OptionalUpdateBanner extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 10),
                   foregroundColor: tokens.muted,
                   textStyle: TextStyle(
-                    fontSize: 12.5.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -97,7 +97,7 @@ class OptionalUpdateBanner extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 12),
                   foregroundColor: tokens.brand,
                   textStyle: TextStyle(
-                    fontSize: 12.5.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

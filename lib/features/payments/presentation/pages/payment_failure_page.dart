@@ -97,7 +97,7 @@ class PaymentFailurePage extends StatelessWidget {
                   'unpaid and can be selected again.',
                   style: TextStyle(
                     color: tokens.mutedStrong,
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     height: 1.4,
                   ),
                 ),
@@ -117,7 +117,7 @@ class PaymentFailurePage extends StatelessWidget {
                           child: Text(
                             item.type.label,
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -125,7 +125,7 @@ class PaymentFailurePage extends StatelessWidget {
                         Text(
                           AppFormatters.money(item.amount,payment.currency),
                           style: TextStyle(
-                            fontSize: 12.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -177,12 +177,12 @@ class _Line extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
+              style: TextStyle(color: tokens.mutedStrong, fontSize: 13.sp),
             ),
           ),
           Text(
             value,
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.sp),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.sp),
           ),
         ],
       ),

@@ -127,7 +127,7 @@ class _SuccessCard extends StatelessWidget {
             '(${payment.items.length})',
             style: TextStyle(
               color: tokens.ink,
-              fontSize: 12.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
             ),
@@ -148,7 +148,7 @@ class _SuccessCard extends StatelessWidget {
                     child: Text(
                       item.type.label,
                       style: TextStyle(
-                        fontSize: 14.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -156,7 +156,7 @@ class _SuccessCard extends StatelessWidget {
                   Text(
                     AppFormatters.money(item.amount,payment.currency),
                     style: TextStyle(
-                      fontSize: 14.sp,
+                      fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -194,14 +194,14 @@ class _SuccessLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
             ),
           ),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.sp),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.sp),
             ),
           ),
         ],

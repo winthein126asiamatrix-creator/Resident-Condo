@@ -350,7 +350,7 @@ class _InvoiceHero extends StatelessWidget {
                   'AMOUNT DUE',
                   style: TextStyle(
                     color: tokens.brandOnDark,
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.3,
                   ),
@@ -371,7 +371,7 @@ class _InvoiceHero extends StatelessWidget {
           5.h.heightBox(),
           Text(
             '${view.invoiceNumber} · ${view.billingPeriod}',
-            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 12.sp),
+            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 13.sp),
           ),
         ],
       ),
@@ -426,7 +426,7 @@ class _ItemLine extends StatelessWidget {
                       2.h.heightBox(),
                       Text(
                        description,
-                        style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                        style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                       ),
                     ],
                     
@@ -492,7 +492,7 @@ class _PaidCard extends StatelessWidget {
                   view.paidDateLabel == null || view.paidDateLabel!.isEmpty
                       ? 'Payment complete'
                       : 'Paid on ${view.paidDateLabel}',
-                  style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
+                  style: TextStyle(color: tokens.mutedStrong, fontSize: 13.sp),
                 ),
               ],
             ),

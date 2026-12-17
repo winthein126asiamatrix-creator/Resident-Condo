@@ -64,7 +64,7 @@ class ServiceSelectedVisitBar extends StatelessWidget {
                 children: [
                   Text(
                     'Selected date',
-                    style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                   ),
                   3.h.heightBox(),
                   Text(

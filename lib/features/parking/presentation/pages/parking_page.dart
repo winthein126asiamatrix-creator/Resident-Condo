@@ -133,7 +133,7 @@ class ParkingPage extends GetView<ParkingController> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 12.sp,
+                              fontSize: 13.sp,
                             ),
                           ),
                         ),
@@ -147,7 +147,7 @@ class ParkingPage extends GetView<ParkingController> {
                             textAlign: TextAlign.right,
                             style: TextStyle(
                               color: tokens.muted,
-                              fontSize: 11.sp,
+                              fontSize: 13.sp,
                             ),
                           ),
                         ),
@@ -164,7 +164,7 @@ class ParkingPage extends GetView<ParkingController> {
               if (controller.guestRequests.isEmpty)
                 Text(
                   'No guest parking requests yet.',
-                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 )
               else
                 for (final request in controller.guestRequests)
@@ -399,7 +399,7 @@ class _GuestParkingDialogState extends State<_GuestParkingDialog> {
             if (_error.isNotEmpty) ...[
               Text(
                 _error,
-                style: TextStyle(color: AppPalette.danger, fontSize: 12.sp),
+                style: TextStyle(color: AppPalette.danger, fontSize: 13.sp),
               ),
             ],
           ],
@@ -491,7 +491,7 @@ class _SpaceTile extends StatelessWidget {
                       : '${space.level} ? ${space.licensePlate}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
               ],
             ),
@@ -534,13 +534,13 @@ class _GuestRequestCard extends StatelessWidget {
           8.h.heightBox(),
           Text(
             '${request.licensePlate}  · ${request.date}  · ${request.window}',
-            style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
+            style: TextStyle(color: tokens.mutedStrong, fontSize: 13.sp),
           ),
           if (request.vehicle.isNotEmpty) ...[
             3.h.heightBox(),
             Text(
               request.vehicle,
-              style: TextStyle(color: tokens.faint, fontSize: 11.sp),
+              style: TextStyle(color: tokens.faint, fontSize: 13.sp),
             ),
           ],
           if (!cancelled) ...[
@@ -634,7 +634,7 @@ class _VehicleSheetState extends State<_VehicleSheet> {
           4.h.heightBox(),
           Text(
             'Slot ${widget.space.slot}',
-            style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
           ),
           16.h.heightBox(),
           AppTextField(

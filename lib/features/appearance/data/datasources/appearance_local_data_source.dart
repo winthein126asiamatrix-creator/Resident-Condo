@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/theme/app_font_sizes.dart';
 import '../../domain/entities/app_color_seed.dart';
 import '../../domain/entities/appearance_preference.dart';
 
@@ -32,6 +33,8 @@ class AppearanceLocalDataSource {
       'appearance.$accountId.brightness_mode';
   static String _pendingSyncKey(String accountId) =>
       'appearance.$accountId.pending_sync';
+  static String _fontSizeKey(String accountId) =>
+      'appearance.$accountId.font_size';
 
   final SharedPreferences? _preferences;
 
@@ -71,7 +74,26 @@ class AppearanceLocalDataSource {
       brightnessMode: AppBrightnessMode.byId(
         preferences.getString(_modeKey(accountId)) ?? '',
       ),
+      fontSize:
+          _readFontSize(preferences, accountId) ?? AppFontSizes.defaultValue,
     );
+  }
+
+  /// The saved font size of the last active account, read before `runApp` so
+  /// the first frame already has the right size.
+  static double? readSavedFontSize(SharedPreferences preferences) {
+    final accountId = preferences.getString(_activeAccountKey);
+    if (accountId == null) return null;
+    return _readFontSize(preferences, accountId);
+  }
+
+  /// Tolerant read: older records may hold the value as an int.
+  static double? _readFontSize(
+    SharedPreferences preferences,
+    String accountId,
+  ) {
+    final key = _fontSizeKey(accountId);
+    return preferences.getDouble(key) ?? preferences.getInt(key)?.toDouble();
   }
 
   /// Whether this user has a local change the backend has not accepted yet.
@@ -100,6 +122,7 @@ class AppearanceLocalDataSource {
       _modeKey(accountId),
       preference.brightnessMode.id,
     );
+    await preferences.setDouble(_fontSizeKey(accountId), preference.fontSize);
     await preferences.setBool(_pendingSyncKey(accountId), markPendingSync);
     await setActiveAccount(accountId);
     return preference;
@@ -113,6 +136,7 @@ class AppearanceLocalDataSource {
     await preferences.remove(_presetKey(accountId));
     await preferences.remove(_modeKey(accountId));
     await preferences.remove(_pendingSyncKey(accountId));
+    await preferences.remove(_fontSizeKey(accountId));
     return AppearancePreference.defaults();
   }
 }

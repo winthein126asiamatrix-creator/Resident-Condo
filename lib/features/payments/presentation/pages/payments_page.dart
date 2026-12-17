@@ -252,7 +252,7 @@ class _BalanceSummary extends StatelessWidget {
                   '$openCount open',
                   style: TextStyle(
                     color: tokens.brand,
-                    fontSize: 10.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -271,7 +271,7 @@ class _BalanceSummary extends StatelessWidget {
           4.h.heightBox(),
           Text(
             'Across all open invoices',
-            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 12.sp),
+            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 13.sp,fontWeight: .w500),
           ),
           19.h.heightBox(),
           Row(
@@ -437,7 +437,7 @@ class _FeeBreakdown extends StatelessWidget {
           4.h.heightBox(),
           Text(
             'Rent and the monthly condo fee are billed separately.',
-            style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
           ),
           12.h.heightBox(),
           for (final row in rows)
@@ -459,7 +459,7 @@ class _FeeBreakdown extends StatelessWidget {
                       row.label,
                       style: TextStyle(
                         color: tokens.mutedStrong,
-                        fontSize: 12.sp,
+                        fontSize: 13.sp,
                       ),
                     ),
                   ),
@@ -554,7 +554,7 @@ class _InvoiceCount extends StatelessWidget {
         2.h.heightBox(),
         Text(
           label,
-          style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+          style: TextStyle(color: tokens.muted, fontSize: 13.sp),
         ),
       ],
     );
@@ -579,7 +579,7 @@ class _SummaryMetric extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(color: tokens.brandOnDark, fontSize: 11.sp),
+          style: TextStyle(color: tokens.brandOnDark, fontSize: 13.sp),
         ),
         8.h.heightBox(),
         Text(
@@ -587,7 +587,7 @@ class _SummaryMetric extends StatelessWidget {
           style: TextStyle(
             color: tokens.onBrand,
             fontWeight: FontWeight.w800,
-            fontSize: 14.sp,
+            fontSize: 13.sp,
           ),
         ),
         2.h.heightBox(),
@@ -595,7 +595,7 @@ class _SummaryMetric extends StatelessWidget {
           detail,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: tokens.brandOnDark, fontSize: 10.sp),
+          style: TextStyle(color: tokens.brandOnDark, fontSize: 13.sp),
         ),
       ],
     );
@@ -635,7 +635,7 @@ class _SectionHeader extends StatelessWidget {
             '$count',
             style: TextStyle(
               color: tokens.brand,
-              fontSize: 11.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -689,7 +689,7 @@ class _InvoiceCard extends StatelessWidget {
                   4.h.heightBox(),
                   Text(
                     '${invoice.billingPeriod} · ${invoice.number}',
-                    style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                   ),
                   6.h.heightBox(),
                   if (openItems.isNotEmpty)
@@ -701,7 +701,7 @@ class _InvoiceCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: tokens.mutedStrong,
-                        fontSize: 11.sp,
+                        fontSize: 13.sp,
                       ),
                     ),
                 ],
@@ -717,7 +717,7 @@ class _InvoiceCard extends StatelessWidget {
                 4.h.heightBox(),
                 Text(
                   invoice.isFullyPaid ? 'Settled' : 'Due ${invoice.dueDate}',
-                  style: TextStyle(color: tokens.muted, fontSize: 10.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
                 5.h.heightBox(),
                 PaymentStatusBadge(status: invoice.status),
@@ -767,7 +767,7 @@ class _PaymentPreview extends StatelessWidget {
                 3.h.heightBox(),
                 Text(
                   '${payment.date} Â· ${payment.status.label}',
-                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
               ],
             ),
@@ -830,7 +830,7 @@ class _RecentPaymentCard extends StatelessWidget {
                   3.h.heightBox(),
                   Text(
                     subtitle,
-                    style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                   ),
                 ],
               ),
@@ -838,9 +838,15 @@ class _RecentPaymentCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  amount,
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                Row(
+                  children: [
+                    Text(
+                      amount,
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                     if (onTap != null)
+              Icon(Icons.chevron_right_rounded, color: tokens.faint),
+                  ],
                 ),
                 4.h.heightBox(),
                 // if (status != null)
@@ -849,8 +855,7 @@ class _RecentPaymentCard extends StatelessWidget {
                   StatusPill(label: payment.status.label, color: tokens.muted),
               ],
             ),
-            if (onTap != null)
-              Icon(Icons.chevron_right_rounded, color: tokens.faint),
+           
           ],
         ),
       ),
@@ -877,7 +882,7 @@ class StatusPill extends StatelessWidget {
         label,
         style: TextStyle(
           color: tokens.ink,
-          fontSize: 11.sp,
+          fontSize: 13.sp,
           fontWeight: FontWeight.w800,
         ),
       ),

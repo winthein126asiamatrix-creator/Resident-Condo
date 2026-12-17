@@ -239,7 +239,7 @@ class _DetailHero extends StatelessWidget {
                   'MAINTENANCE REQUEST',
                   style: TextStyle(
                     color: tokens.brandOnDark,
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
                   ),

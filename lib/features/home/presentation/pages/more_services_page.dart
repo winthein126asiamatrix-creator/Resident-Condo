@@ -259,7 +259,7 @@ class _ModuleTile extends StatelessWidget {
                   3.h.heightBox(),
                   Text(
                     subtitle,
-                    style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                   ),
                 ],
               ),

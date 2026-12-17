@@ -119,7 +119,7 @@ class _ServiceTimeSlotSectionState extends State<ServiceTimeSlotSection> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
-                  style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
               ),
             ],
@@ -275,7 +275,7 @@ class _PeriodTab extends StatelessWidget {
                       period.label,
                       style: TextStyle(
                         color: accent,
-                        fontSize: 12.5.sp,
+                        fontSize: 13.sp,
                         fontWeight: selected
                             ? FontWeight.w800
                             : FontWeight.w600,
@@ -297,7 +297,7 @@ class _PeriodTab extends StatelessWidget {
                         '$count',
                         style: TextStyle(
                           color: accent,
-                          fontSize: 11.sp,
+                          fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -335,7 +335,7 @@ class _UnavailableSlotsToggle extends StatelessWidget {
               'Show unavailable slots',
               style: TextStyle(
                 color: tokens.mutedStrong,
-                fontSize: 12.sp,
+                fontSize: 13.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -465,7 +465,7 @@ class _SlotButton extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: textColor,
-                      fontSize: 12.5.sp,
+                      fontSize: 13.sp,
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                       // Strikethrough where appropriate for booked/unavailable.
                       decoration: booked ? TextDecoration.lineThrough : null,
@@ -523,7 +523,7 @@ class _SlotMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
             ),
             if (actionLabel != null && onAction != null) ...[
               10.h.heightBox(),

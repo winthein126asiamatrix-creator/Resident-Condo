@@ -35,7 +35,7 @@ class UnitInfoTile extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(fontSize: 11.sp, color: tokens.muted),
+                  style: TextStyle(fontSize: 13.sp, color: tokens.muted),
                 ),
                 3.h.heightBox(),
                 Text(

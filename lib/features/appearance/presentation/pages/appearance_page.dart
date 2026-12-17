@@ -31,6 +31,8 @@ import '../widgets/app_color_picker_sheet.dart';
 
 import '../widgets/app_color_seed_grid.dart';
 
+import '../widgets/app_font_size_section.dart';
+
 /// The Appearance screen.
 ///
 /// Deliberately one scroll view with a sticky action bar: everything here is a
@@ -157,7 +159,7 @@ class _Body extends StatelessWidget {
         4.h.heightBox(),
         Text(
           'Light, dark, or follow your phone setting.',
-          style: TextStyle(color: tokens.muted, fontSize: 12.5.sp, height: 1.4),
+          style: TextStyle(color: tokens.muted, fontSize: 13.sp, height: 1.4),
         ),
         (AppSpacing.fieldGap + 2).heightBox(),
         Obx(
@@ -166,6 +168,8 @@ class _Body extends StatelessWidget {
             onChanged: controller.selectBrightnessMode,
           ),
         ),
+        (AppSpacing.sectionGap + 4).heightBox(),
+        AppFontSizeSection(controller: controller),
         (AppSpacing.sectionGap + 4).heightBox(),
         Text(
           AppAppearanceCopy.previewTitle,
@@ -320,7 +324,7 @@ class _AppearanceActionBar extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w800,
                             color: changed ? tokens.brand : tokens.muted,
                           ),
@@ -331,7 +335,7 @@ class _AppearanceActionBar extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11.5.sp,
+                            fontSize: 13.sp,
                             color: tokens.muted,
                             fontWeight: FontWeight.w600,
                           ),

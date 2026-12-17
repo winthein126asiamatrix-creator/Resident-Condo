@@ -56,7 +56,7 @@ class VisitorVerifyPage extends GetView<VisitorController> {
                     'ENTER ACCESS CODE',
                     style: TextStyle(
                       color: tokens.brandOnDark,
-                      fontSize: 12.sp,
+                      fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.4,
                     ),
@@ -130,7 +130,7 @@ class VisitorVerifyPage extends GetView<VisitorController> {
                         'VIS K7M-4QX.',
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 12.sp,
+                          fontSize: 13.sp,
                           height: 1.4,
                         ),
                       ),
@@ -233,7 +233,7 @@ class _VerificationResult extends StatelessWidget {
                 result.message,
                 style: TextStyle(
                   color: tokens.mutedStrong,
-                  fontSize: 12.sp,
+                  fontSize: 13.sp,
                   height: 1.4,
                 ),
               ),
@@ -258,12 +258,12 @@ class _VerificationResult extends StatelessWidget {
                 6.h.heightBox(),
                 Text(
                   '${visitor.arrivalWindow}  · ${visitor.purpose}',
-                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
                 4.h.heightBox(),
                 Text(
                   'Code ${visitor.accessCode}  · unit ${visitor.registeredBy}\'s host',
-                  style: TextStyle(color: tokens.faint, fontSize: 11.sp),
+                  style: TextStyle(color: tokens.faint, fontSize: 13.sp),
                 ),
               ],
             ],
@@ -387,7 +387,7 @@ class _ExpectedTile extends StatelessWidget {
                 3.h.heightBox(),
                 Text(
                   visitor.arrivalWindow,
-                  style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
               ],
             ),
@@ -396,7 +396,7 @@ class _ExpectedTile extends StatelessWidget {
             visitor.accessCode,
             style: TextStyle(
               fontWeight: FontWeight.w800,
-              fontSize: 12.sp,
+              fontSize: 13.sp,
               letterSpacing: 1,
             ),
           ),
