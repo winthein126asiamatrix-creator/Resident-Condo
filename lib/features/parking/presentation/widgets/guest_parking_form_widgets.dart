@@ -509,19 +509,24 @@ showVisitorRegistrationConfirmedSheet(
                 title: 'Parking request',
                 child: Column(
                   children: [
-                    AppLabelValueRow(label: 'Request', value: '#${request.id}'),
+                    AppLabelValueRow(
+                      label: 'Request',
+                      value: request.id == null ? '–' : '#${request.id}',
+                    ),
                     AppLabelValueRow(
                       label: 'Status',
                       valueWidget: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          GuestParkingRequestStatusPill(state: request.state),
-                          if (request.state ==
-                                  GuestParkingRequestState.unknown &&
-                              request.stateValue.isNotEmpty) ...[
+                          GuestParkingRequestStatusPill(
+                            state: GuestParkingRequestStateX.parse(
+                              request.stateValue,
+                            ),
+                          ),
+                          if (request.stateValue.isNotEmpty) ...[
                             6.w.widthBox(),
                             Text(
-                              '(${request.stateValue})',
+                              '(${request.stateLabel})',
                               style: TextStyle(
                                 color: tokens.muted,
                                 fontSize: 10.5.sp,
@@ -533,19 +538,19 @@ showVisitorRegistrationConfirmedSheet(
                     ),
                     AppLabelValueRow(
                       label: 'Slot',
-                      value: request.slot.isEmpty
-                          ? 'Not assigned yet'
-                          : request.slot,
+                      value: request.hasAssignedSlot
+                          ? request.slot!
+                          : 'Not assigned yet',
                     ),
                   ],
                 ),
               ),
               10.h.heightBox(),
               Text(
-                request.slot.isEmpty
-                    ? 'No parking slot is assigned yet. Choose one from the '
-                          'parking request when you are ready.'
-                    : 'Slot ${request.slot} is assigned to this visit.',
+                request.hasAssignedSlot
+                    ? 'Slot ${request.slot} is assigned to this visit.'
+                    : 'No parking slot is assigned yet. Choose one from the '
+                          'parking request when you are ready.',
                 style: TextStyle(
                   color: tokens.muted,
                   fontSize: 11.sp,

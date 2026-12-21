@@ -6,7 +6,7 @@ import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_dates.dart';
 import '../../../../core/utils/sized_box_extensions.dart';
 
-/// Horizontal date card selector for the Guest Vehicle Parking form.
+/// Horizontal date card selector shared by the booking and visitor forms.
 ///
 /// Only the days of [visibleMonth] are generated (never an unbounded date
 /// range), with previous/next month navigation bounded to January 2000 -
@@ -15,8 +15,8 @@ import '../../../../core/utils/sized_box_extensions.dart';
 ///
 /// The scroll position only moves to reveal the selected date when it is
 /// actually out of view, and never re-scrolls on unrelated rebuilds.
-class ParkingDateCardPicker extends StatefulWidget {
-  const ParkingDateCardPicker({
+class AppDateCardPicker extends StatefulWidget {
+  const AppDateCardPicker({
     required this.title,
     required this.selectedDate,
     required this.visibleMonth,
@@ -26,6 +26,7 @@ class ParkingDateCardPicker extends StatefulWidget {
     required this.keyPrefix,
     this.firstAllowedDate,
     this.fieldKey,
+    this.icon = Icons.event_rounded,
     super.key,
   });
 
@@ -53,11 +54,14 @@ class ParkingDateCardPicker extends StatefulWidget {
   /// Prefix for the month buttons and day cards, e.g. `guest-arrival`.
   final String keyPrefix;
 
+  /// Leading icon in the section heading.
+  final IconData icon;
+
   @override
-  State<ParkingDateCardPicker> createState() => _ParkingDateCardPickerState();
+  State<AppDateCardPicker> createState() => _AppDateCardPickerState();
 }
 
-class _ParkingDateCardPickerState extends State<ParkingDateCardPicker> {
+class _AppDateCardPickerState extends State<AppDateCardPicker> {
   final ScrollController _scrollController = ScrollController();
   String? _scrollSignature;
   bool _scrollScheduled = false;
@@ -177,7 +181,7 @@ class _ParkingDateCardPickerState extends State<ParkingDateCardPicker> {
             color: tokens.brandTint,
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          child: Icon(Icons.login_rounded, size: 18, color: tokens.brand),
+          child: Icon(widget.icon, size: 18, color: tokens.brand),
         ),
         10.widthBox(),
             Text(

@@ -25,7 +25,7 @@ import '../../domain/entities/parking_slot.dart';
 import '../../domain/entities/parking_visitor.dart';
 import '../controllers/parking_controller.dart';
 import '../widgets/guest_parking_form_widgets.dart';
-import '../widgets/parking_date_card_picker.dart';
+import '../../../../core/widgets/app_date_card_picker.dart';
 import '../widgets/parking_slot_tile.dart';
 
 /// Guest Vehicle Parking visitor registration form.
@@ -431,10 +431,11 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ParkingDateCardPicker(
+                    AppDateCardPicker(
                       title: 'Arrival',
                       fieldKey: const Key('guest-arrival-date'),
                       keyPrefix: 'guest-arrival',
+                      icon: Icons.login_rounded,
                       selectedDate: _arrivalDate,
                       visibleMonth: _arrivalMonth,
                       onPreviousMonth: () => _shiftArrivalMonth(-1),
@@ -454,10 +455,11 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                      16.h.heightBox(),
                     Divider(height: 1),
                     16.h.heightBox(),
-                    ParkingDateCardPicker(
+                    AppDateCardPicker(
                       title: 'Expected departure',
                       fieldKey: const Key('guest-departure-date'),
                       keyPrefix: 'guest-departure',
+                      icon: Icons.logout_rounded,
                       selectedDate: _departureDate,
                       visibleMonth: _departureMonth,
                       // Earlier dates stay visible but cannot be selected.

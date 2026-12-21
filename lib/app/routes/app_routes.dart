@@ -32,8 +32,7 @@ abstract final class AppRoutes {
   static const leaseRenewalSent = '/lease/renewal/sent';
   static const visitors = '/visitors';
   static const visitorRegister = '/visitors/register';
-  static const visitorPass = '/visitors/pass';
-  static const visitorVerify = '/visitors/verify';
+  static const visitorDetail = '/visitors/detail';
   static const services = '/services';
   static const serviceRequest = '/services/request';
   static const serviceRequestDetail = '/services/request/detail';

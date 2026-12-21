@@ -1,5 +1,6 @@
 import '../../../../core/network/dio_api_service.dart';
 import '../../domain/entities/parking_visitor.dart';
+import '../../domain/entities/visitor_registration.dart';
 import '../../domain/repositories/parking_visitor_repository.dart';
 import '../datasources/parking_visitor_remote_data_source.dart';
 
@@ -17,6 +18,15 @@ class ParkingVisitorRepositoryImpl implements ParkingVisitorRepository {
   @override
   Future<VisitorDetail> getVisitor(int id) =>
       remoteDataSource.getVisitor(id);
+
+  @override
+  Future<VisitorRegistrationResponse> registerVisitor(
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  }) => remoteDataSource.registerVisitor(
+    request,
+    idempotencyKey: idempotencyKey,
+  );
 
   @override
   Future<VisitorSummary> cancelVisitor(int id) =>

@@ -7,6 +7,7 @@ import 'package:test/features/parking/data/datasources/parking_remote_data_sourc
 import 'package:test/features/visitors/data/datasources/parking_visitor_remote_data_source.dart';
 import 'package:test/features/parking/domain/entities/guest_parking_request.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
+import 'package:test/features/parking/domain/entities/parking.dart';
 import 'package:test/features/parking/domain/entities/parking_slot.dart';
 import 'package:test/features/parking/domain/entities/parking_visitor.dart';
 import 'package:test/features/parking/domain/entities/parking_vehicle_type.dart';
@@ -227,7 +228,7 @@ class FakeParkingRemoteDataSource
   VisitorRegistrationResponse registrationResponse =
       VisitorRegistrationResponse(
         visitor: const VisitorSummary(id: 5, name: 'Ko Aung'),
-        request: GuestParkingRequestSummary.fromJson(
+        request: VisitorParkingRequest.fromJson(
           guestRequestJson(id: 21, state: 'new', slot: ''),
         ),
         passUrl: '/parking/visitors/5/pass',
@@ -406,4 +407,13 @@ class FakeParkingRemoteDataSource
     }
     return Future<GuestParkingRequestSummary>.value(requestCancelResponse);
   }
+
+  @override
+  Future<ParkingSlotRequest> submitSlotRequest(
+    ParkingSlotRequest request,
+  ) async => request;
+
+  @override
+  Future<ParkingSlotRequestsResponse> getRentalParking() async =>
+      const ParkingSlotRequestsResponse(requests: []);
 }

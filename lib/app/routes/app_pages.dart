@@ -67,10 +67,7 @@ import '../../features/store/presentation/pages/store_order_detail_page.dart';
 import '../../features/store/presentation/pages/store_page.dart';
 import '../../features/unit/presentation/bindings/unit_binding.dart';
 import '../../features/unit/presentation/pages/unit_page.dart';
-import '../../features/visitors/domain/entities/visitor.dart';
 import '../../features/visitors/presentation/pages/register_visitor_page.dart';
-import '../../features/visitors/presentation/pages/visitor_pass_page.dart';
-import '../../features/visitors/presentation/pages/visitor_verify_page.dart';
 import '../../features/visitors/presentation/pages/visitors_page.dart';
 import '../../features/visitors/presentation/pages/visitor_list_page.dart';
 import '../../features/visitors/presentation/pages/visitor_detail_page.dart';
@@ -241,13 +238,14 @@ abstract final class AppPages {
       middlewares: [FeatureGateMiddleware(CondoFeature.visitors)],
     ),
     GetPage<dynamic>(
-      name: AppRoutes.visitorPass,
-      page: () => VisitorPassPage(visitor: Get.arguments as Visitor),
-      middlewares: [FeatureGateMiddleware(CondoFeature.visitors)],
-    ),
-    GetPage<dynamic>(
-      name: AppRoutes.visitorVerify,
-      page: () => VisitorVerifyPage(),
+      name: AppRoutes.visitorDetail,
+      page: () {
+        final arguments = Get.arguments;
+        final id = arguments is int
+            ? arguments
+            : int.tryParse('$arguments') ?? 0;
+        return VisitorDetailPage(visitorId: id, title: 'Visitor details');
+      },
       middlewares: [FeatureGateMiddleware(CondoFeature.visitors)],
     ),
     GetPage<dynamic>(

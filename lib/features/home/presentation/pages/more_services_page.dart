@@ -6,10 +6,6 @@ import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
 
-import '../../../../core/models/resident_role.dart';
-
-import '../../../../core/theme/app_palette.dart';
-
 import '../../../../core/theme/app_theme_tokens.dart';
 
 import '../../../../core/widgets/app_card.dart';
@@ -35,7 +31,7 @@ import '../../../services/presentation/controllers/condo_service_controller.dart
 
 import '../../../session/presentation/controllers/session_controller.dart';
 
-import '../../../visitors/presentation/controllers/visitor_controller.dart';
+import '../../../visitors/presentation/controllers/parking_visitor_controller.dart';
 
 import '../../../../core/widgets/app_detail_app_bar.dart';
 
@@ -91,7 +87,7 @@ class MoreServicesPage extends StatelessWidget {
                     icon: Icons.people_alt_rounded,
                     color: tokens.brandTint,
                     title: 'Visitors',
-                    subtitle: 'Access codes, check-in and check-out',
+                    subtitle: 'Register visitors, passes and parking',
                     badge: _visitorBadge(),
                   ),
                 if (enabled(CondoFeature.parking))
@@ -189,9 +185,11 @@ class MoreServicesPage extends StatelessWidget {
   }
 
   String? _visitorBadge() {
-    if (!Get.isRegistered<VisitorController>()) return null;
-    final controller = Get.find<VisitorController>();
-    return '${controller.activeCount} active';
+    if (!Get.isRegistered<ParkingVisitorController>()) return null;
+    final controller = Get.find<ParkingVisitorController>();
+    final total = controller.totalVisitors;
+    if (total == 0) return null;
+    return '$total total';
   }
 
   String? _parkingBadge() {

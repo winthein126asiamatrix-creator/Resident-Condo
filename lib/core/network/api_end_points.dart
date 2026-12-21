@@ -90,18 +90,6 @@ abstract final class ApiEndPoints {
   static String facilityReservation(String reference) =>
       '/api/facilities/reservations/$reference';
 
-  // --- Visitors ------------------------------------------------------------
-
-  static const String visitors = '/api/visitors';
-
-  /// Pre-registering a visitor, then confirming their arrival.
-  static String visitorCheckIn(int id) => '/api/visitors/$id/check-in';
-
-  static String visitorCheckOut(int id) => '/api/visitors/$id/check-out';
-
-  /// The pass shown to the visitor, by its public code.
-  static String visitorPass(String code) => '/api/visitors/pass/$code';
-
   // --- Parking -------------------------------------------------------------
 
   /// The signed-in resident's unit parking allocations.
@@ -120,6 +108,12 @@ abstract final class ApiEndPoints {
 
   static String parkingRequest(int id) => '/parking/requests/$id';
 
+  /// Visitor-owned endpoints.
+  ///
+  /// The backend groups them under parking, but the resident feature lives in
+  /// `lib/features/visitors/`: the API URL grouping never decides the mobile
+  /// feature architecture.
+  ///
   /// Registers a visitor (and, with a vehicle, an unassigned parking request).
   static const String parkingVisitors = '/parking/visitors';
 

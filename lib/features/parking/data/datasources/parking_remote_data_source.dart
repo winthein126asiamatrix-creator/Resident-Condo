@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:test/features/parking/domain/entities/parking.dart';
 
 import '../../../../core/network/api_end_points.dart';
@@ -89,7 +88,7 @@ class ApiParkingRemoteDataSource implements ParkingRemoteDataSource {
     return _service.post<VisitorRegistrationResponse>(
       ApiEndPoints.parkingVisitors,
       data: request.toJson(),
-      options: _idempotencyOptions(idempotencyKey),
+      options: DioApiService.idempotencyOptions(idempotencyKey),
       parse: VisitorRegistrationResponse.parse,
     );
   }
@@ -150,7 +149,7 @@ class ApiParkingRemoteDataSource implements ParkingRemoteDataSource {
         'slot_id': slotId,
         if (requestId != null) 'request_id': requestId,
       },
-      options: _idempotencyOptions(idempotencyKey),
+      options: DioApiService.idempotencyOptions(idempotencyKey),
       parse: _requestParser,
     );
   }
@@ -172,12 +171,6 @@ class ApiParkingRemoteDataSource implements ParkingRemoteDataSource {
       parse: _requestParser,
     );
   }
-
-  static Options? _idempotencyOptions(String? key) {
-    if (key == null || key.trim().isEmpty) return null;
-    return Options(headers: <String, dynamic>{'Idempotency-Key': key.trim()});
-  }
-
 
   static GuestParkingRequestSummary _requestParser(Object? json) {
     if (json is! Map) {

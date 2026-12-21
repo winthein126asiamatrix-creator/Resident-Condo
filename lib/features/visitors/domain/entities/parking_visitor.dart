@@ -6,6 +6,8 @@
 /// a vehicle was registered, but the two ids stay separate.
 library;
 
+import 'visitor_parking_request.dart';
+
 /// A visitor record.
 class VisitorSummary {
   const VisitorSummary({
@@ -76,6 +78,17 @@ class VisitorSummary {
   bool get isCancellable =>
       stateValue.trim().toLowerCase() != 'cancelled';
 
+  /// True when the visit starts after [now] and was not cancelled.
+  ///
+  /// Used for the summary card. It only describes the records loaded in the
+  /// app, because the list API exposes no summary endpoint.
+  bool isUpcomingAt(DateTime now) {
+    final from = visitFrom;
+    if (from == null) return false;
+    if (stateValue.trim().toLowerCase() == 'cancelled') return false;
+    return from.isAfter(now.toUtc());
+  }
+
   factory VisitorSummary.fromJson(Map<String, dynamic> json) {
     return VisitorSummary(
       id: _nullableInt(json['id']),
@@ -124,13 +137,21 @@ class VisitorDetail extends VisitorSummary {
     super.parkingState,
     super.passUrl,
     this.canCancel = false,
+    this.parkingRequest,
   });
 
   /// Server-side decision: cancellation is only offered when this is true.
   final bool canCancel;
 
+  /// Latest parking request returned by the Visitor detail API.
+  ///
+  /// Read-only display data owned by the Visitor feature; it is never used to
+  /// drive Parking controllers or navigation.
+  final VisitorParkingRequest? parkingRequest;
+
   factory VisitorDetail.fromJson(Map<String, dynamic> json) {
     final base = VisitorSummary.fromJson(json);
+    final parkingRequestJson = json['parking_request'];
     return VisitorDetail(
       id: base.id,
       name: base.name,
@@ -152,6 +173,11 @@ class VisitorDetail extends VisitorSummary {
       parkingState: base.parkingState,
       passUrl: base.passUrl,
       canCancel: _asBool(json['can_cancel']),
+      parkingRequest: parkingRequestJson is Map
+          ? VisitorParkingRequest.fromJson(
+              Map<String, dynamic>.from(parkingRequestJson),
+            )
+          : null,
     );
   }
 }

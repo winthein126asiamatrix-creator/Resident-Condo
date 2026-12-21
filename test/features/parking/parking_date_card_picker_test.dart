@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:test/app/theme/app_theme.dart';
 import 'package:test/core/utils/app_dates.dart';
-import 'package:test/features/parking/presentation/widgets/parking_date_card_picker.dart';
+import 'package:test/core/widgets/app_date_card_picker.dart';
 
 class _PickerHarness {
   _PickerHarness({DateTime? month, this.selectedDate, this.firstAllowedDate})
@@ -52,7 +52,7 @@ Future<_PickerHarness> _pumpPicker(
               body: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: StatefulBuilder(
-                  builder: (context, setState) => ParkingDateCardPicker(
+                  builder: (context, setState) => AppDateCardPicker(
                     title: 'Arrival',
                     keyPrefix: 'guest-arrival',
                     selectedDate: harness.selectedDate,

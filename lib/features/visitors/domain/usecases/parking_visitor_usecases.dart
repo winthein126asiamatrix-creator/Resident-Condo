@@ -1,5 +1,6 @@
 import '../../../../core/network/dio_api_service.dart';
 import '../entities/parking_visitor.dart';
+import '../entities/visitor_registration.dart';
 import '../repositories/parking_visitor_repository.dart';
 
 class ParkingVisitorUseCases {
@@ -13,6 +14,11 @@ class ParkingVisitorUseCases {
   }) => repository.getVisitors(page: page, limit: limit);
 
   Future<VisitorDetail> getVisitor(int id) => repository.getVisitor(id);
+
+  Future<VisitorRegistrationResponse> registerVisitor(
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  }) => repository.registerVisitor(request, idempotencyKey: idempotencyKey);
 
   Future<VisitorSummary> cancelVisitor(int id) => repository.cancelVisitor(id);
 

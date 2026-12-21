@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:test/features/parking/domain/entities/guest_parking_request.dart';
 import 'package:test/features/parking/domain/entities/parking_visitor.dart';
 
 import 'support/parking_test_support.dart';
@@ -167,13 +166,13 @@ void main() {
         buildRequest(hasVehicle: true, plate: null).validate(),
         'License plate is required when a vehicle is registered.',
       );
+      // Vehicle type and model are optional in the documented contract.
+      expect(buildRequest(vehicleTypeCode: null).validate(), isNull);
+      expect(buildRequest(vehicleModel: null).validate(), isNull);
+      // A visitor without a vehicle does not need a plate.
       expect(
-        buildRequest(vehicleTypeCode: null).validate(),
-        'Select a vehicle type.',
-      );
-      expect(
-        buildRequest(vehicleModel: null).validate(),
-        'Vehicle model is required when a vehicle is registered.',
+        buildRequest(hasVehicle: false, plate: null).validate(),
+        isNull,
       );
       expect(
         buildRequest(note: 'x' * 501).validate(),
@@ -203,11 +202,12 @@ void main() {
       expect(response.visitor.id, 5);
       expect(response.visitor.name, 'Ko Aung');
       expect(response.request?.id, 21);
-      // `new` is preserved raw and stays unknown: it is not assumed pending
-      // or confirmed.
-      expect(response.request?.state, GuestParkingRequestState.unknown);
+      // `new` is preserved raw and labelled neutrally: it is not assumed
+      // pending or confirmed.
       expect(response.request?.stateValue, 'new');
-      expect(response.request?.slot, '');
+      expect(response.request?.stateLabel, 'New');
+      expect(response.request?.slot, isNull);
+      expect(response.request?.hasAssignedSlot, isFalse);
       expect(response.passUrl, '/parking/visitors/5/pass');
       expect(response.availableSlotsCount, 3);
       expect(response.nextAction, 'select_slot');

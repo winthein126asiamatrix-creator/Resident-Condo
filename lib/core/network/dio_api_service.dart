@@ -302,6 +302,16 @@ class DioApiService {
     extra: <String, dynamic>{ApiAuthInterceptor.unauthenticatedExtra: true},
   );
 
+  /// Options carrying an `Idempotency-Key` header, or null for no key.
+  ///
+  /// Shared by the Visitor and Parking registration calls so the header is
+  /// written the same way in both features.
+  static Options? idempotencyOptions(String? key) {
+    final trimmed = key?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    return Options(headers: <String, dynamic>{'Idempotency-Key': trimmed});
+  }
+
   // --- Internals -----------------------------------------------------------
 
   /// Runs a request and turns it into `T`, or throws [ApiException].

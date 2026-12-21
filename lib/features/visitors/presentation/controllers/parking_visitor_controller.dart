@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/files/pdf_file_saver.dart';
 import '../../../../core/files/pdf_validation.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../domain/entities/parking_visitor.dart';
+import '../../domain/entities/visitor_registration.dart';
 import '../../domain/usecases/parking_visitor_usecases.dart';
 
 /// Visitor record state: list, detail, cancellation and pass download.
@@ -34,6 +36,11 @@ class ParkingVisitorController extends GetxController {
   final isVisitorDetailLoading = false.obs;
   final visitorDetailError = RxnString();
 
+  /// Visitor registration (`POST /parking/visitors`).
+  final isRegisteringVisitor = false.obs;
+  final visitorRegistrationError = RxnString();
+  final lastVisitorRegistration = Rxn<VisitorRegistrationResponse>();
+
   final isCancellingVisitor = false.obs;
   final visitorCancelError = RxnString();
   final isDownloadingVisitorPass = false.obs;
@@ -57,6 +64,16 @@ class ParkingVisitorController extends GetxController {
   int? get _currentUserId => _session?.currentUser?.id;
 
   bool get hasMoreVisitors => visitors.length < visitorsTotal.value;
+
+  /// Total reported by the list API for the resident's unit.
+  int get totalVisitors => visitorsTotal.value;
+
+  /// Upcoming visits among the records currently loaded.
+  ///
+  /// The list API has no summary endpoint and no filter, so this can never be
+  /// claimed as exact for the whole account until every page is loaded.
+  int get upcomingVisits =>
+      visitors.where((item) => item.isUpcomingAt(DateTime.now())).length;
 
   /// Loads the first page of visitors.
   Future<void> loadVisitors() async {
@@ -185,6 +202,72 @@ class ParkingVisitorController extends GetxController {
     }
   }
 
+  /// Registers a visitor through `POST /parking/visitors`.
+  ///
+  /// A vehicle registration may also create an *unassigned* parking request;
+  /// the caller must never claim a slot was assigned unless the response says
+  /// so. Duplicate submissions are ignored while one is in flight.
+  Future<VisitorRegistrationResponse?> registerVisitor(
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  }) async {
+    if (isRegisteringVisitor.value) return null;
+
+    final validation = request.validate();
+    if (validation != null) {
+      visitorRegistrationError.value = validation;
+      return null;
+    }
+
+    final userId = _currentUserId;
+    isRegisteringVisitor.value = true;
+    visitorRegistrationError.value = null;
+    try {
+      final response = await useCases.registerVisitor(
+        request,
+        idempotencyKey: idempotencyKey,
+      );
+      // A response for a previous account must never be adopted.
+      if (userId != _currentUserId) return null;
+      lastVisitorRegistration.value = response;
+      await loadVisitors();
+      return response;
+    } on AppException catch (error) {
+      if (userId == _currentUserId) {
+        visitorRegistrationError.value = _registrationErrorMessage(error);
+      }
+      return null;
+    } catch (_) {
+      if (userId == _currentUserId) {
+        visitorRegistrationError.value = 'Unable to register the visitor.';
+      }
+      return null;
+    } finally {
+      isRegisteringVisitor.value = false;
+    }
+  }
+
+  String _registrationErrorMessage(AppException error) {
+    if (error is ApiException) {
+      switch (error.statusCode) {
+        case 403:
+          return 'You are not allowed to register visitors.';
+        case 404:
+          return 'Your unit could not be found.';
+        case 409:
+          return error.message;
+        case 422:
+          return error.message;
+        case 503:
+          return 'Visitor parking is not available right now.';
+      }
+      if (error.isRetryable) {
+        return 'No connection. Check your network and try again.';
+      }
+    }
+    return error.message;
+  }
+
   /// Cancels a visitor by **Visitor ID**, then refreshes the visitor views.
   Future<VisitorSummary?> cancelVisitor(int id) async {
     if (isCancellingVisitor.value) return null;
@@ -257,6 +340,9 @@ class ParkingVisitorController extends GetxController {
     visitorDetails.value = null;
     isVisitorDetailLoading.value = false;
     visitorDetailError.value = null;
+    isRegisteringVisitor.value = false;
+    visitorRegistrationError.value = null;
+    lastVisitorRegistration.value = null;
     isCancellingVisitor.value = false;
     visitorCancelError.value = null;
     isDownloadingVisitorPass.value = false;

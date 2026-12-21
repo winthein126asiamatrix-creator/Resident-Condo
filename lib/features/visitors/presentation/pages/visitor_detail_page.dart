@@ -21,9 +21,17 @@ import '../../../../core/utils/condo_time.dart';
 /// Every action here uses the **Visitor ID**; the linked parking request is
 /// only displayed, never substituted for it.
 class VisitorDetailPage extends StatefulWidget {
-  const VisitorDetailPage({required this.visitorId, super.key});
+  const VisitorDetailPage({
+    required this.visitorId,
+    this.title = 'Guest parking visitor',
+    super.key,
+  });
 
   final int visitorId;
+
+  /// Route-specific title: Parking keeps its guest-parking wording while the
+  /// Visitors route reads as the resident Visitor detail.
+  final String title;
 
   @override
   State<VisitorDetailPage> createState() =>
@@ -43,7 +51,7 @@ class _VisitorDetailPageState extends State<VisitorDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppDetailAppBar(
-        title: 'Guest parking visitor',
+        title: widget.title,
         subtitle: 'Visitor #${widget.visitorId}',
       ),
       body: Obx(() {
@@ -160,25 +168,10 @@ class _VisitorDetailPageState extends State<VisitorDetailPage> {
                   ),
                 ),
               ],
-              if (visitor.parkingRequestId != null) ...[
+              if (visitor.parkingRequest != null ||
+                  visitor.parkingRequestId != null) ...[
                 12.h.heightBox(),
-                AppSectionCard(
-                  title: 'Parking request',
-                  child: Column(
-                    children: [
-                      AppLabelValueRow(
-                        label: 'Request ID',
-                        value: '#${visitor.parkingRequestId}',
-                      ),
-                      AppLabelValueRow(
-                        label: 'State',
-                        value: (visitor.parkingState ?? '').isEmpty
-                            ? '–'
-                            : visitor.parkingState!,
-                      ),
-                    ],
-                  ),
-                ),
+                _ParkingRequestSection(visitor: visitor),
               ],
               16.h.heightBox(),
               _buildActions(context, visitor),
@@ -254,6 +247,63 @@ class _VisitorDetailPageState extends State<VisitorDetailPage> {
           ? (controller.visitorCancelError.value ?? 'Please try again.')
           : 'The visitor and parking request were cancelled.',
       isError: cancelled == null,
+    );
+  }
+}
+
+/// Read-only parking information returned by the Visitor API.
+///
+/// Prefers the nested `parking_request` object and falls back to the flat
+/// summary fields. It never imports or drives the Parking feature.
+class _ParkingRequestSection extends StatelessWidget {
+  const _ParkingRequestSection({required this.visitor});
+
+  final VisitorDetail visitor;
+
+  @override
+  Widget build(BuildContext context) {
+    final request = visitor.parkingRequest;
+    final id = request?.id ?? visitor.parkingRequestId;
+    final state = request?.stateLabel ?? (visitor.parkingState ?? '');
+    final slot = (request?.slot ?? '').trim();
+    return AppSectionCard(
+      title: 'Parking request',
+      child: Column(
+        children: [
+          AppLabelValueRow(
+            label: 'Request ID',
+            value: id == null ? '–' : '#$id',
+          ),
+          AppLabelValueRow(
+            label: 'State',
+            value: state.isEmpty ? '–' : state,
+          ),
+          AppLabelValueRow(
+            label: 'Slot',
+            value: slot.isEmpty ? 'Not assigned yet' : slot,
+          ),
+          if (request != null && request.tower.isNotEmpty)
+            AppLabelValueRow(label: 'Tower', value: request.tower),
+          if (request != null &&
+              (request.visitFrom != null || request.visitTo != null))
+            AppLabelValueRow(
+              label: 'Visit',
+              value:
+                  '${formatCondoTimeOrDash(request.visitFrom)} → '
+                  '${formatCondoTimeOrDash(request.visitTo)}',
+            ),
+          if (request?.checkIn != null)
+            AppLabelValueRow(
+              label: 'Check in',
+              value: formatCondoTime(request!.checkIn!),
+            ),
+          if (request?.checkOut != null)
+            AppLabelValueRow(
+              label: 'Check out',
+              value: formatCondoTime(request!.checkOut!),
+            ),
+        ],
+      ),
     );
   }
 }

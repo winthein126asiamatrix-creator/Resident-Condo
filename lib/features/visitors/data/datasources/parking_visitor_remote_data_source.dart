@@ -1,6 +1,7 @@
 import '../../../../core/network/api_end_points.dart';
 import '../../../../core/network/dio_api_service.dart';
 import '../../domain/entities/parking_visitor.dart';
+import '../../domain/entities/visitor_registration.dart';
 
 /// Visitor record APIs owned by the Visitor feature.
 ///
@@ -13,6 +14,11 @@ abstract interface class ParkingVisitorRemoteDataSource {
   });
 
   Future<VisitorDetail> getVisitor(int id);
+
+  Future<VisitorRegistrationResponse> registerVisitor(
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  });
 
   Future<VisitorSummary> cancelVisitor(int id);
 
@@ -47,6 +53,19 @@ class ApiParkingVisitorRemoteDataSource
         }
         return VisitorDetail.fromJson(Map<String, dynamic>.from(json));
       },
+    );
+  }
+
+  @override
+  Future<VisitorRegistrationResponse> registerVisitor(
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  }) {
+    return _service.post<VisitorRegistrationResponse>(
+      ApiEndPoints.parkingVisitors,
+      data: request.toJson(),
+      options: DioApiService.idempotencyOptions(idempotencyKey),
+      parse: VisitorRegistrationResponse.parse,
     );
   }
 
