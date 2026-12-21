@@ -1,8 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:test/core/network/dio_api_service.dart';
 import 'package:test/features/parking/data/datasources/parking_remote_data_source.dart';
+import 'package:test/features/visitors/data/datasources/parking_visitor_remote_data_source.dart';
 import 'package:test/features/parking/domain/entities/guest_parking_request.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
+import 'package:test/features/parking/domain/entities/parking_slot.dart';
 import 'package:test/features/parking/domain/entities/parking_visitor.dart';
 import 'package:test/features/parking/domain/entities/parking_vehicle_type.dart';
 
@@ -122,7 +127,8 @@ ParkingVehicleTypesResponse sampleVehicleTypes() =>
     ParkingVehicleTypesResponse.parse(sampleVehicleTypesJson);
 
 /// In-memory remote data source for widget and controller tests.
-class FakeParkingRemoteDataSource implements ParkingRemoteDataSource {
+class FakeParkingRemoteDataSource
+    implements ParkingRemoteDataSource, ParkingVisitorRemoteDataSource {
   FakeParkingRemoteDataSource({MyParkingResponse? response})
     : response = response ?? sampleMyParking();
 
@@ -155,6 +161,68 @@ class FakeParkingRemoteDataSource implements ParkingRemoteDataSource {
   int detailCalls = 0;
   final List<({int page, int limit})> listRequests = [];
   final List<int> detailIds = [];
+
+  VisitorListResponse visitorsListResponse = const VisitorListResponse(
+    items: [],
+    page: 1,
+    limit: 20,
+    total: 0,
+  );
+  VisitorDetail visitorDetailResponse = const VisitorDetail(
+    id: 7,
+    name: 'Ko Aung',
+    stateValue: 'submitted',
+  );
+  VisitorSummary cancelVisitorResponse = const VisitorSummary(
+    id: 7,
+    name: 'Ko Aung',
+    stateValue: 'cancelled',
+  );
+  AvailableSlotsResponse availableSlotsResponse =
+      const AvailableSlotsResponse(items: [], page: 1, limit: 20, total: 0);
+  GuestParkingRequestSummary slotSelectionResponse =
+      GuestParkingRequestSummary.fromJson(
+        guestRequestJson(id: 21, state: 'allotted', slot: 'P-01'),
+      );
+  GuestParkingRequestSummary requestCancelResponse =
+      GuestParkingRequestSummary.fromJson(
+        guestRequestJson(id: 21, state: 'cancelled'),
+      );
+  ApiBinaryResponse binaryResponse = ApiBinaryResponse(
+    bytes: Uint8List.fromList(utf8.encode('%PDF-1.4 visitor pass')),
+    contentType: 'application/pdf',
+    contentDisposition: 'attachment; filename="Visitor-Pass-VIS-7.pdf"',
+  );
+
+  Object? visitorsListError;
+  Object? visitorDetailError;
+  Object? visitorCancelError;
+  Object? visitorPassError;
+  Object? slotsError;
+  /// Records every query sent to the slots endpoint, for mode/pagination tests.
+  final List<SlotQuery> slotQueries = [];
+  /// When true, each call waits on its own completer in [pendingSlotCalls].
+  bool holdSlots = false;
+  final List<Completer<AvailableSlotsResponse>> pendingSlotCalls = [];
+  Object? slotSelectionError;
+  Object? receiptError;
+  Object? requestCancelError;
+
+  int visitorsListCalls = 0;
+  int visitorDetailCalls = 0;
+  int visitorCancelCalls = 0;
+  int visitorPassCalls = 0;
+  int slotsCalls = 0;
+  int slotSelectionCalls = 0;
+  int receiptCalls = 0;
+  int requestCancelCalls = 0;
+  final List<String> idempotencyKeys = [];
+  final List<int> cancelledVisitorIds = [];
+  final List<int> passVisitorIds = [];
+  final List<int> receiptRequestIds = [];
+  final List<int> cancelledRequestIds = [];
+  final List<String?> cancelReasons = [];
+  final List<Map<String, dynamic>?> slotBodies = [];
 
   VisitorRegistrationResponse registrationResponse =
       VisitorRegistrationResponse(
@@ -217,10 +285,12 @@ class FakeParkingRemoteDataSource implements ParkingRemoteDataSource {
 
   @override
   Future<VisitorRegistrationResponse> registerVisitor(
-    VisitorRegistrationRequest request,
-  ) {
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  }) {
     registrationCalls++;
     registrations.add(request);
+    if (idempotencyKey != null) idempotencyKeys.add(idempotencyKey);
     final failure = registrationError;
     if (failure != null) {
       return Future<VisitorRegistrationResponse>.error(failure);
@@ -240,5 +310,100 @@ class FakeParkingRemoteDataSource implements ParkingRemoteDataSource {
     final waiting = vehicleTypesPending;
     if (waiting != null) return waiting.future;
     return Future<ParkingVehicleTypesResponse>.value(vehicleTypesResponse);
+  }
+
+  @override
+  Future<VisitorListResponse> getVisitors({
+    required int page,
+    required int limit,
+  }) {
+    visitorsListCalls++;
+    final failure = visitorsListError;
+    if (failure != null) return Future<VisitorListResponse>.error(failure);
+    return Future<VisitorListResponse>.value(visitorsListResponse);
+  }
+
+  @override
+  Future<VisitorDetail> getVisitor(int id) {
+    visitorDetailCalls++;
+    final failure = visitorDetailError;
+    if (failure != null) return Future<VisitorDetail>.error(failure);
+    return Future<VisitorDetail>.value(visitorDetailResponse);
+  }
+
+  @override
+  Future<VisitorSummary> cancelVisitor(int id) {
+    visitorCancelCalls++;
+    cancelledVisitorIds.add(id);
+    final failure = visitorCancelError;
+    if (failure != null) return Future<VisitorSummary>.error(failure);
+    return Future<VisitorSummary>.value(cancelVisitorResponse);
+  }
+
+  @override
+  Future<ApiBinaryResponse> getVisitorPass(int id) {
+    visitorPassCalls++;
+    passVisitorIds.add(id);
+    final failure = visitorPassError;
+    if (failure != null) return Future<ApiBinaryResponse>.error(failure);
+    return Future<ApiBinaryResponse>.value(binaryResponse);
+  }
+
+  @override
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
+  }) {
+    slotsCalls++;
+    slotQueries.add(query);
+    final failure = slotsError;
+    if (failure != null) return Future<AvailableSlotsResponse>.error(failure);
+    if (holdSlots) {
+      final completer = Completer<AvailableSlotsResponse>();
+      pendingSlotCalls.add(completer);
+      return completer.future;
+    }
+    return Future<AvailableSlotsResponse>.value(availableSlotsResponse);
+  }
+
+  @override
+  Future<GuestParkingRequestSummary> selectParkingSlot({
+    required int slotId,
+    int? requestId,
+    required String idempotencyKey,
+  }) {
+    slotSelectionCalls++;
+    idempotencyKeys.add(idempotencyKey);
+    slotBodies.add({'slot_id': slotId, 'request_id': requestId});
+    final failure = slotSelectionError;
+    if (failure != null) {
+      return Future<GuestParkingRequestSummary>.error(failure);
+    }
+    return Future<GuestParkingRequestSummary>.value(slotSelectionResponse);
+  }
+
+  @override
+  Future<ApiBinaryResponse> getParkingReceipt(int requestId) {
+    receiptCalls++;
+    receiptRequestIds.add(requestId);
+    final failure = receiptError;
+    if (failure != null) return Future<ApiBinaryResponse>.error(failure);
+    return Future<ApiBinaryResponse>.value(binaryResponse);
+  }
+
+  @override
+  Future<GuestParkingRequestSummary> cancelParkingRequest(
+    int requestId, {
+    String? reason,
+  }) {
+    requestCancelCalls++;
+    cancelledRequestIds.add(requestId);
+    cancelReasons.add(reason);
+    final failure = requestCancelError;
+    if (failure != null) {
+      return Future<GuestParkingRequestSummary>.error(failure);
+    }
+    return Future<GuestParkingRequestSummary>.value(requestCancelResponse);
   }
 }

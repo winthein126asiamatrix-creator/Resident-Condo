@@ -9,6 +9,8 @@ VisitorRegistrationRequest buildRequest({
   String name = 'Ko Aung',
   bool hasVehicle = true,
   String? plate = 'YGN-5678',
+  String? vehicleTypeCode = 'sedan',
+  String? vehicleModel = 'Toyota Prius',
   String? note,
   DateTime? from,
   DateTime? to,
@@ -19,6 +21,8 @@ VisitorRegistrationRequest buildRequest({
     visitTo: to ?? DateTime.utc(2026, 12, 18, 12),
     hasVehicle: hasVehicle,
     plateNumber: plate,
+    vehicleTypeCode: vehicleTypeCode,
+    vehicleModel: vehicleModel,
     note: note,
   );
 }
@@ -88,19 +92,66 @@ void main() {
       );
     });
 
-    test('serializes vehicle_type_id only when provided', () {
-      final without = buildRequest();
-      expect(without.toJson().containsKey('vehicle_type_id'), isFalse);
+    test(
+      'serializes vehicle_type as the type code and vehicle_model trimmed',
+      () {
+        final without = buildRequest(
+          hasVehicle: false,
+          vehicleTypeCode: null,
+          vehicleModel: null,
+        );
+        expect(without.toJson().containsKey('vehicle_type'), isFalse);
+        expect(without.toJson().containsKey('vehicle_model'), isFalse);
 
-      final withType = VisitorRegistrationRequest(
+        final withType = VisitorRegistrationRequest(
+          name: 'Ko Aung',
+          visitFrom: DateTime.utc(2026, 12, 18, 9),
+          visitTo: DateTime.utc(2026, 12, 18, 12),
+          hasVehicle: true,
+          plateNumber: 'YGN-5678',
+          vehicleTypeCode: 'sedan',
+          vehicleModel: '  Toyota Prius  ',
+        );
+        expect(withType.toJson()['vehicle_type'], 'sedan');
+        expect(withType.toJson()['vehicle_model'], 'Toyota Prius');
+      },
+    );
+
+    test('omits vehicle_type and vehicle_model without a vehicle', () {
+      final json = buildRequest(
+        hasVehicle: false,
+        plate: null,
+        vehicleTypeCode: 'sedan',
+        vehicleModel: 'Toyota Prius',
+      ).toJson();
+
+      expect(json['has_vehicle'], isFalse);
+      expect(json.containsKey('vehicle_type'), isFalse);
+      expect(json.containsKey('vehicle_model'), isFalse);
+      expect(json.containsKey('plate_number'), isFalse);
+    });
+
+    test('serializes slot_id only with a vehicle', () {
+      final withSlot = VisitorRegistrationRequest(
         name: 'Ko Aung',
         visitFrom: DateTime.utc(2026, 12, 18, 9),
         visitTo: DateTime.utc(2026, 12, 18, 12),
         hasVehicle: true,
         plateNumber: 'YGN-5678',
-        vehicleTypeId: 2,
+        vehicleTypeCode: 'sedan',
+        vehicleModel: 'Prius',
+        slotId: 9,
       );
-      expect(withType.toJson()['vehicle_type_id'], 2);
+      expect(withSlot.toJson()['slot_id'], 9);
+
+      final withoutVehicle = VisitorRegistrationRequest(
+        name: 'Ko Aung',
+        visitFrom: DateTime.utc(2026, 12, 18, 9),
+        visitTo: DateTime.utc(2026, 12, 18, 12),
+        hasVehicle: false,
+        slotId: 9,
+      );
+      expect(withoutVehicle.toJson().containsKey('slot_id'), isFalse);
     });
 
     test('validates required fields and the maximum duration', () {
@@ -115,6 +166,14 @@ void main() {
       expect(
         buildRequest(hasVehicle: true, plate: null).validate(),
         'License plate is required when a vehicle is registered.',
+      );
+      expect(
+        buildRequest(vehicleTypeCode: null).validate(),
+        'Select a vehicle type.',
+      );
+      expect(
+        buildRequest(vehicleModel: null).validate(),
+        'Vehicle model is required when a vehicle is registered.',
       );
       expect(
         buildRequest(note: 'x' * 501).validate(),

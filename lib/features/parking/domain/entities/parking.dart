@@ -142,46 +142,147 @@ extension ParkingTypeLabel on ParkingType {
   };
 }
 
-enum ParkingSlotRequestStatus { pending, approved, rejected }
+
+enum ParkingSlotRequestStatus {
+  pending,
+  approved,
+  rejected,
+  active;
+
+  factory ParkingSlotRequestStatus.fromJson(String value) {
+    return ParkingSlotRequestStatus.values.firstWhere(
+      (status) => status.name == value,
+      orElse: () => ParkingSlotRequestStatus.pending,
+    );
+  }
+
+  String toJson() => name;
+}
 
 extension ParkingSlotRequestStatusLabel on ParkingSlotRequestStatus {
   String get label => switch (this) {
     ParkingSlotRequestStatus.pending => 'Pending',
     ParkingSlotRequestStatus.approved => 'Approved',
     ParkingSlotRequestStatus.rejected => 'Rejected',
+    ParkingSlotRequestStatus.active => 'Active',
   };
 
   /// Only an approved request adds to the resident's entitlement.
   bool get addsToEntitlement => this == ParkingSlotRequestStatus.approved;
 }
 
+
 /// A resident's request for parking beyond their current entitlement.
 ///
 /// Pending and rejected requests never change the assigned slots: management
 /// approves first, and only then does the entitlement grow.
+
+class ParkingSlotRequestsResponse {
+  const ParkingSlotRequestsResponse({
+    required this.requests,
+  });
+
+  final List<ParkingSlotRequest> requests;
+
+  static ParkingSlotRequestsResponse parse(Object? json) {
+    if (json is! Map) {
+      throw const FormatException('Invalid parking requests response.');
+    }
+    return ParkingSlotRequestsResponse.fromJson(
+      Map<String, dynamic>.from(json),
+    );
+  }
+
+  factory ParkingSlotRequestsResponse.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return ParkingSlotRequestsResponse(
+      requests: (json['data'] as List<dynamic>)
+          .map(
+            (item) => ParkingSlotRequest.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+
+
+
+
 class ParkingSlotRequest {
   const ParkingSlotRequest({
     required this.id,
-    required this.requestedSlots,
-    required this.requestDate,
-    required this.preferredStartDate,
-    required this.reason,
+    required this.name,
     required this.status,
-    required this.parkingType,
-    this.notes = '',
+    required this.slotId,
+    required this.slotName,
+    required this.startDate,
+    required this.endDate,
+    required this.durationMonths,
+    required this.monthlyFee,
+    required this.requestedDate,
+    this.note = '',
   });
 
-  final String id;
-  final int requestedSlots;
-  final DateTime requestDate;
-  final DateTime preferredStartDate;
-  final String reason;
-
-  /// Optional extra context the resident typed in the form.
-  final String notes;
-  final ParkingType parkingType;
+  final int id;
+  final String name;
   final ParkingSlotRequestStatus status;
+  final int slotId;
+  final String slotName;
+  final DateTime startDate;
+  final DateTime endDate;
+  final int durationMonths;
+  final double monthlyFee;
+  final DateTime requestedDate;
+  final String note;
+
+  factory ParkingSlotRequest.fromJson(Map<String, dynamic> json) {
+    return ParkingSlotRequest(
+      id: (json['id'] as num).toInt(),
+      name: json['name'] as String,
+      status: ParkingSlotRequestStatus.fromJson(
+        json['state'] as String,
+      ),
+      slotId: (json['slot_id'] as num).toInt(),
+      slotName: json['slot_name'] as String,
+      startDate: DateTime.parse(json['start_date'] as String),
+      endDate: DateTime.parse(json['end_date'] as String),
+      durationMonths: (json['duration_months'] as num).toInt(),
+      monthlyFee: (json['monthly_fee'] as num).toDouble(),
+      requestedDate: DateTime.parse(
+        json['requested_date'] as String,
+      ),
+      note: json['note'] as String? ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'state': status.toJson(),
+      'slot_id': slotId,
+      'slot_name': slotName,
+      'start_date': _formatDate(startDate),
+      'end_date': _formatDate(endDate),
+      'duration_months': durationMonths,
+      'monthly_fee': monthlyFee,
+      'requested_date': requestedDate.toIso8601String(),
+      'note': note,
+    };
+  }
+
+  static String _formatDate(DateTime date) {
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
 }
+
 
 /// Validation shared by the slot request sheet and the local data source.
 abstract final class SlotRequestRules {
@@ -191,15 +292,12 @@ abstract final class SlotRequestRules {
       DateTime(value.year, value.month, value.day);
 
   static String? validate({
-    required int requestedSlots,
+    required int durationMonths,
     required DateTime? preferredStartDate,
     DateTime? now,
   }) {
-    if (requestedSlots < 1) {
+    if (durationMonths < 1) {
       return 'Request at least one additional slot.';
-    }
-    if (requestedSlots > maxSlotsPerRequest) {
-      return 'You can request up to $maxSlotsPerRequest slots at a time.';
     }
     if (preferredStartDate == null) {
       return 'Choose the preferred start date.';

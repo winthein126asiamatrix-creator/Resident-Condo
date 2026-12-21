@@ -29,6 +29,8 @@ VisitorRegistrationRequest buildRequest({
   String name = 'Ko Aung',
   bool hasVehicle = true,
   String? plate = 'YGN-5678',
+  String? vehicleTypeCode = 'sedan',
+  String? vehicleModel = 'Prius',
   String? note,
 }) {
   return VisitorRegistrationRequest(
@@ -37,6 +39,8 @@ VisitorRegistrationRequest buildRequest({
     visitTo: DateTime.utc(2026, 12, 18, 12),
     hasVehicle: hasVehicle,
     plateNumber: plate,
+    vehicleTypeCode: vehicleTypeCode,
+    vehicleModel: vehicleModel,
     note: note,
   );
 }

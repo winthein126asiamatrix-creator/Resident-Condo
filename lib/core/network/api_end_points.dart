@@ -133,8 +133,23 @@ abstract final class ApiEndPoints {
 
   static String parkingVisitorPass(int id) => '/parking/visitors/$id/pass';
 
+  /// Free visitor slots for the caller's pending request.
+  static const String parkingAvailableSlots = '/parking/available-slots';
+
+  /// Selects or changes a slot for a pending request.
+  static const String parkingSlot = '/parking/slot';
+
+  static String parkingRequestReceipt(int id) =>
+      '/parking/requests/$id/receipt';
+
+  static String parkingRequestCancel(int id) => '/parking/requests/$id/cancel';
+
   static String parkingSpaceEvents(int spaceId) =>
       '/api/parking/spaces/$spaceId/events';
+  
+  static String parkingSlotRentals = '/parking/rentals';
+  static String rentals = '/rentals';
+
 
   // --- Complaints ----------------------------------------------------------
 

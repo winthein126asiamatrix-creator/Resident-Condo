@@ -797,7 +797,7 @@ class _QuickActions extends StatelessWidget {
           color: tokens.brandTint,
           onTap: () {
             vibrateNow();
-            Get.toNamed(AppRoutes.visitors);
+            Get.toNamed(AppRoutes.parkingVisitors);
           },
         );
       case CondoFeature.parking:

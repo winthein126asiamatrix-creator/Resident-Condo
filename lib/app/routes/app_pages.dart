@@ -72,6 +72,8 @@ import '../../features/visitors/presentation/pages/register_visitor_page.dart';
 import '../../features/visitors/presentation/pages/visitor_pass_page.dart';
 import '../../features/visitors/presentation/pages/visitor_verify_page.dart';
 import '../../features/visitors/presentation/pages/visitors_page.dart';
+import '../../features/visitors/presentation/pages/visitor_list_page.dart';
+import '../../features/visitors/presentation/pages/visitor_detail_page.dart';
 import '../../features/home/presentation/pages/more_services_page.dart';
 import '../pages/splash_page.dart';
 import '../bindings/app_binding.dart';
@@ -294,6 +296,22 @@ abstract final class AppPages {
             ? arguments
             : int.tryParse('$arguments') ?? 0;
         return GuestParkingRequestDetailPage(requestId: id);
+      },
+      middlewares: [FeatureGateMiddleware(CondoFeature.parking)],
+    ),
+    GetPage<dynamic>(
+      name: AppRoutes.parkingVisitors,
+      page: () => const VisitorListPage(),
+      middlewares: [FeatureGateMiddleware(CondoFeature.parking)],
+    ),
+    GetPage<dynamic>(
+      name: AppRoutes.parkingVisitorDetail,
+      page: () {
+        final arguments = Get.arguments;
+        final id = arguments is int
+            ? arguments
+            : int.tryParse('$arguments') ?? 0;
+        return VisitorDetailPage(visitorId: id);
       },
       middlewares: [FeatureGateMiddleware(CondoFeature.parking)],
     ),

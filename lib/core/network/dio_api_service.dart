@@ -150,6 +150,7 @@ class DioApiService {
       return ApiBinaryResponse(
         bytes: payload is Uint8List ? payload : Uint8List.fromList(payload),
         contentType: response.headers.value(Headers.contentTypeHeader),
+        contentDisposition: response.headers.value('content-disposition'),
       );
     } on ApiException catch (error) {
       _reportReachability(error);
@@ -402,10 +403,17 @@ class DioApiService {
   Future<AuthTokens?> get currentTokens => _tokenStorage.readTokens();
 }
 
-/// Raw response bytes and the media type the server reported for them.
+/// Raw response bytes and the metadata the server reported for them.
 class ApiBinaryResponse {
-  const ApiBinaryResponse({required this.bytes, this.contentType});
+  const ApiBinaryResponse({
+    required this.bytes,
+    this.contentType,
+    this.contentDisposition,
+  });
 
   final Uint8List bytes;
   final String? contentType;
+
+  /// Raw `Content-Disposition` header, used to keep the server file name.
+  final String? contentDisposition;
 }

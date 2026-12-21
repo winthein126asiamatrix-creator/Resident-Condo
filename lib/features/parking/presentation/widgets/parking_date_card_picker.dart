@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:test/core/theme/app_radius.dart';
 
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_dates.dart';
@@ -167,13 +168,27 @@ class _ParkingDateCardPickerState extends State<ParkingDateCardPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.title,
-          style: TextStyle(
-            color: tokens.mutedStrong,
-            fontSize: 11.sp,
-            fontWeight: FontWeight.w700,
+        Row(
+          children: [
+             Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: tokens.brandTint,
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
+          child: Icon(Icons.login_rounded, size: 18, color: tokens.brand),
+        ),
+        10.widthBox(),
+            Text(
+              widget.title,
+              style: TextStyle(
+                color: tokens.mutedStrong,
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
         6.h.heightBox(),
         Row(

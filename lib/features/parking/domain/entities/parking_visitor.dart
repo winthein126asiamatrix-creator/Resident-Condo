@@ -1,29 +1,11 @@
+import '../../../visitors/domain/entities/parking_visitor.dart';
 import 'guest_parking_request.dart';
 
-/// The visitor created by `POST /parking/visitors`.
-///
-/// The contract does not enumerate every field, so only the ones the app can
-/// rely on are kept. [id] is the Visitor ID required by the cancel/pass
-/// endpoints; it is nullable because the response shape is not guaranteed to
-/// include it (a missing id is reported as a backend contract gap rather than
-/// guessed).
-class VisitorSummary {
-  const VisitorSummary({this.id, required this.name, this.phone, this.email});
-
-  final int? id;
-  final String name;
-  final String? phone;
-  final String? email;
-
-  factory VisitorSummary.fromJson(Map<String, dynamic> json) {
-    return VisitorSummary(
-      id: _nullableInt(json['id']),
-      name: _asString(json['name']),
-      phone: _nullableString(json['phone']),
-      email: _nullableString(json['email']),
-    );
-  }
-}
+/// Visitor records live in the Visitor feature; Parking only re-exports them
+/// for its registration response. The dependency is one-way: Parking imports
+/// Visitors, never the other way round.
+export '../../../visitors/domain/entities/parking_visitor.dart'
+    show VisitorSummary, VisitorDetail, VisitorListResponse;
 
 /// Body of `POST /parking/visitors`.
 ///
@@ -41,7 +23,8 @@ class VisitorRegistrationRequest {
     this.vehicleBrand,
     this.vehicleModel,
     this.vehicleColor,
-    this.vehicleTypeId,
+    this.vehicleTypeCode,
+    this.slotId,
     this.note,
   });
 
@@ -56,12 +39,15 @@ class VisitorRegistrationRequest {
   final String? vehicleModel;
   final String? vehicleColor;
 
-  /// API vehicle type id from `GET /parking/vehicle-types`.
+  /// Vehicle type **code** (`4w`, `2w`, …) from `GET /parking/vehicle-types`.
   ///
-  /// Serialized only when provided. The form leaves it null because the
-  /// documented `POST /parking/visitors` contract does not list
-  /// `vehicle_type_id` yet; it should be wired once the backend confirms it.
-  final int? vehicleTypeId;
+  /// §8.3 documents `vehicle_type` as the code; §7.2's note about using the
+  /// returned id as `vehicle_type_id` is a separate, unconfirmed field.
+  final String? vehicleTypeCode;
+
+  /// Optional free slot chosen for the parking request created with the
+  /// visitor (from `GET /parking/available-slots`). Only sent with a vehicle.
+  final int? slotId;
   final String? note;
 
   static const int maxNoteLength = 500;
@@ -79,8 +65,11 @@ class VisitorRegistrationRequest {
         visitTo.difference(visitFrom) > Duration(hours: maxVisitHours)) {
       return 'The visit cannot exceed $maxVisitHours hours.';
     }
-    if (hasVehicle && (plateNumber ?? '').trim().isEmpty) {
+    if ((plateNumber ?? '').trim().isEmpty) {
       return 'License plate is required when a vehicle is registered.';
+    }
+    if ((vehicleModel ?? '').trim().isEmpty) {
+      return 'Vehicle model is required when a vehicle is registered.';
     }
     if ((note ?? '').length > maxNoteLength) {
       return 'The note cannot exceed $maxNoteLength characters.';
@@ -100,11 +89,13 @@ class VisitorRegistrationRequest {
       if (hasVehicle && plate.isNotEmpty) 'plate_number': plate,
       if ((vehicleBrand ?? '').trim().isNotEmpty)
         'vehicle_brand': vehicleBrand!.trim(),
-      if ((vehicleModel ?? '').trim().isNotEmpty)
+      if (hasVehicle && (vehicleModel ?? '').trim().isNotEmpty)
         'vehicle_model': vehicleModel!.trim(),
       if ((vehicleColor ?? '').trim().isNotEmpty)
         'vehicle_color': vehicleColor!.trim(),
-      if (vehicleTypeId != null) 'vehicle_type_id': vehicleTypeId,
+      if (hasVehicle && (vehicleTypeCode ?? '').trim().isNotEmpty)
+        'vehicle_type': vehicleTypeCode!.trim(),
+      if (hasVehicle && slotId != null) 'slot_id': slotId,
       if ((note ?? '').trim().isNotEmpty) 'note': note!.trim(),
     };
   }
@@ -160,7 +151,9 @@ class VisitorRegistrationResponse {
     }
     final requestJson = json['request'];
     return VisitorRegistrationResponse(
-      visitor: VisitorSummary.fromJson(Map<String, dynamic>.from(visitorJson)),
+      visitor: VisitorSummary.fromJson(
+        Map<String, dynamic>.from(visitorJson),
+      ),
       request: requestJson is Map
           ? GuestParkingRequestSummary.fromJson(
               Map<String, dynamic>.from(requestJson),
@@ -190,10 +183,12 @@ double? _nullableDouble(Object? value) {
   return double.tryParse('$value');
 }
 
-String _asString(Object? value) =>
-    value is String ? value : (value == null || value == false ? '' : '$value');
-
 String? _nullableString(Object? value) {
-  final text = _asString(value).trim();
-  return text.isEmpty ? null : text;
+  if (value is! String) {
+    if (value == null || value == false) return null;
+    final text = value.toString().trim();
+    return text.isEmpty ? null : text;
+  }
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
 }

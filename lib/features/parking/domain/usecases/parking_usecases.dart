@@ -1,7 +1,9 @@
+import '../../../../core/network/dio_api_service.dart';
 import '../entities/guest_parking_request.dart';
 import '../entities/guest_parking_reservation.dart';
 import '../entities/my_parking.dart';
 import '../entities/parking.dart';
+import '../entities/parking_slot.dart';
 import '../entities/parking_visitor.dart';
 import '../entities/parking_vehicle_type.dart';
 import '../repositories/parking_repository.dart';
@@ -14,8 +16,9 @@ class ParkingUseCases {
   Future<MyParkingResponse> getMyParking() => repository.getMyParking();
 
   Future<VisitorRegistrationResponse> registerVisitor(
-    VisitorRegistrationRequest request,
-  ) => repository.registerVisitor(request);
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  }) => repository.registerVisitor(request, idempotencyKey: idempotencyKey);
 
   Future<ParkingVehicleTypesResponse> getVehicleTypes() =>
       repository.getVehicleTypes();
@@ -25,8 +28,34 @@ class ParkingUseCases {
     required int limit,
   }) => repository.getGuestParkingRequests(page: page, limit: limit);
 
+  Future<ParkingSlotRequestsResponse> getRentalParking() => repository.getRentalParking();
+
   Future<GuestParkingRequestDetails> getGuestParkingRequestDetails(int id) =>
       repository.getGuestParkingRequestDetails(id);
+
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
+  }) => repository.getAvailableSlots(page: page, limit: limit, query: query);
+
+  Future<GuestParkingRequestSummary> selectParkingSlot({
+    required int slotId,
+    int? requestId,
+    required String idempotencyKey,
+  }) => repository.selectParkingSlot(
+    slotId: slotId,
+    requestId: requestId,
+    idempotencyKey: idempotencyKey,
+  );
+
+  Future<ApiBinaryResponse> getParkingReceipt(int requestId) =>
+      repository.getParkingReceipt(requestId);
+
+  Future<GuestParkingRequestSummary> cancelParkingRequest(
+    int requestId, {
+    String? reason,
+  }) => repository.cancelParkingRequest(requestId, reason: reason);
 
   Future<List<ParkingSpace>> getSpaces() => repository.getSpaces();
 

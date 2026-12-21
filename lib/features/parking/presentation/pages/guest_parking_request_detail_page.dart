@@ -2,7 +2,6 @@ import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
@@ -14,9 +13,11 @@ import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_state_message.dart';
 import '../../domain/entities/guest_parking_request.dart';
+import '../../domain/entities/parking_slot.dart';
 import '../controllers/parking_controller.dart';
 import '../widgets/guest_parking_form_widgets.dart';
 import '../widgets/guest_parking_reservation_widgets.dart';
+import '../widgets/parking_slot_tile.dart';
 
 /// Full details of one guest parking request from
 /// `GET /parking/requests/{id}`.
@@ -40,8 +41,24 @@ class _GuestParkingRequestDetailPageState
   @override
   void initState() {
     super.initState();
-    controller.loadGuestParkingRequestDetails(widget.requestId);
+    _load();
   }
+
+  Future<void> _load() async {
+    final details = await controller.loadGuestParkingRequestDetails(
+      widget.requestId,
+    );
+    if (!mounted || details == null) return;
+    if (_canChangeSlot(details)) {
+      await controller.loadAvailableSlots(SlotQuery.forRequest(details.id));
+    }
+  }
+
+  /// The backend only lets a slot change before check-in, while the request is
+  /// `new` or `allotted`.
+  bool _canChangeSlot(GuestParkingRequestDetails details) =>
+      details.checkIn == null &&
+      (details.stateValue == 'new' || details.stateValue == 'allotted');
 
   @override
   Widget build(BuildContext context) {
@@ -78,10 +95,19 @@ class _GuestParkingRequestDetailPageState
           );
         }
         return RefreshIndicator(
-          onRefresh: () => controller.loadGuestParkingRequestDetails(
-            widget.requestId,
-            force: true,
-          ),
+          onRefresh: () async {
+            await controller.loadGuestParkingRequestDetails(
+              widget.requestId,
+              force: true,
+            );
+            final refreshed = controller.guestParkingRequestDetails.value;
+            if (refreshed != null && _canChangeSlot(refreshed)) {
+              await controller.loadAvailableSlots(
+                SlotQuery.forRequest(refreshed.id),
+                force: true,
+              );
+            }
+          },
           child: ListView(
             key: const Key('guest-request-detail-scroll'),
             physics: const AlwaysScrollableScrollPhysics(),
@@ -177,48 +203,17 @@ class _GuestParkingRequestDetailPageState
                   ],
                 ),
               ),
-              if (_hasPaymentInfo(details)) ...[
-                12.h.heightBox(),
-                AppSectionCard(
-                  title: 'Payment information',
-                  child: Column(
-                    children: [
-                      if (details.computedAmount != null)
-                        AppLabelValueRow(
-                          label: 'Computed amount',
-                          value: _amount(details.computedAmount!),
-                        ),
-                      if (details.amountPaid != null)
-                        AppLabelValueRow(
-                          label: 'Amount paid',
-                          value: _amount(details.amountPaid!),
-                        ),
-                      AppLabelValueRow(
-                        label: 'Balance',
-                        // Null means the invoice is not posted yet: never 0.
-                        value: details.balance == null
-                            ? 'Not posted yet'
-                            : _amount(details.balance!),
-                        emphasize: details.balance != null,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              if (_hasPass(details)) ...[
+              if (_canChangeSlot(details)) ...[
                 16.h.heightBox(),
-                AppPrimaryAction(
-                  key: const Key('guest-request-pass'),
-                  label: 'View parking pass',
-                  icon: Icons.confirmation_number_outlined,
-                  onPressed: () => _openPass(details.passUrl!),
-                ),
+                _buildSlotSection(context, details),
               ],
-              if (details.canCancel) ...[
+              if (details.canCancel && details.stateValue != 'cancel') ...[
                 12.h.heightBox(),
                 AppOutlinedButton(
                   key: const Key('guest-request-cancel'),
-                  onPressed: () => showGuestParkingRequestCancellation(context),
+                  onPressed: controller.isCancellingRequest.value
+                      ? null
+                      : () => _confirmCancelRequest(context, details),
                   label: 'Cancel request',
                   icon: Icons.cancel_outlined,
                   foregroundColor: Theme.of(context).colorScheme.error,
@@ -231,17 +226,7 @@ class _GuestParkingRequestDetailPageState
     );
   }
 
-  bool _hasPaymentInfo(GuestParkingRequestDetails details) =>
-      details.computedAmount != null ||
-      details.amountPaid != null ||
-      details.balance != null;
-
-  bool _hasPass(GuestParkingRequestDetails details) =>
-      (details.passUrl ?? '').trim().isNotEmpty;
-
-  /// Amounts are shown without a currency symbol: the API does not return a
-  /// currency, and one must not be invented.
-  String _amount(double value) => AppFormatters.money(value, '');
+  
 
   String _durationLabel(GuestParkingRequestDetails details) {
     if (details.durationHours != null) return '${details.durationHours} h';
@@ -251,41 +236,169 @@ class _GuestParkingRequestDetailPageState
     return formatParkingDuration(to.difference(from));
   }
 
-  Future<void> _openPass(String rawUrl) async {
-    final uri = Uri.tryParse(rawUrl.trim());
-    if (uri == null ||
-        !uri.hasScheme ||
-        (uri.scheme != 'http' && uri.scheme != 'https')) {
-      showAppFeedback(
-        context,
-        title: 'Parking pass',
-        message: 'This parking pass link is not valid.',
-        isError: true,
+  Widget _buildSlotSection(
+    BuildContext context,
+    GuestParkingRequestDetails details,
+  ) {
+    final tokens = AppThemeTokens.of(context);
+    return Obx(() {
+      final slots = controller.availableSlots;
+      final loading = controller.isAvailableSlotsLoading.value;
+      final error = controller.availableSlotsError.value;
+      final selected = controller.selectedSlotId.value;
+      final selectionError = controller.slotSelectionError.value;
+      return AppSectionCard(
+        title: 'Available slots',
+        subtitle: 'Choose a visitor slot for these dates',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (loading && slots.isEmpty)
+              Row(
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  10.w.widthBox(),
+                  Text(
+                    'Loading slots…',
+                    style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                  ),
+                ],
+              )
+            else if (error != null && slots.isEmpty)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    error,
+                    style: TextStyle(
+                      color: tokens.ink,
+                      fontSize: 12.sp,
+                    ),
+                  ),
+                  6.h.heightBox(),
+                  TextButton(
+                    onPressed: () => controller.loadAvailableSlots(
+                      SlotQuery.forRequest(details.id),
+                      force: true,
+                    ),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              )
+            else if (slots.isEmpty)
+              Text(
+                'No visitor slots are free for this request.',
+                style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+              )
+            else ...[
+              for (final slot in slots)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: ParkingSlotTile(
+                    slot: slot,
+                    selected: slot.id == selected,
+                    onTap: () => controller.selectSlot(slot.id),
+                  ),
+                ),
+              if (controller.hasMoreAvailableSlots)
+                TextButton(
+                  onPressed: loading
+                      ? null
+                      : controller.loadMoreAvailableSlots,
+                  child: const Text('Load more slots'),
+                ),
+              10.h.heightBox(),
+              AppPrimaryAction(
+                key: const Key('guest-request-select-slot'),
+                label: 'Confirm slot',
+                icon: Icons.check_circle_outline_rounded,
+                onPressed: selected == null || controller.isSelectingSlot.value
+                    ? null
+                    : () => _selectSlot(context, details.id, selected),
+                isLoading: controller.isSelectingSlot.value,
+              ),
+            ],
+            if (selectionError != null) ...[
+              8.h.heightBox(),
+              Text(
+                selectionError,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                  fontSize: 12.sp,
+                ),
+              ),
+            ],
+          ],
+        ),
       );
-      return;
-    }
+    });
+  }
+
+  Future<void> _selectSlot(
+    BuildContext context,
+    int requestId,
+    int slotId,
+  ) async {
+    final updated = await controller.selectParkingSlot(
+      slotId: slotId,
+      requestId: requestId,
+    );
+    if (!context.mounted) return;
+    showAppFeedback(
+      context,
+      title: updated == null ? 'Unable to select the slot' : 'Slot selected',
+      message: updated == null
+          ? (controller.slotSelectionError.value ?? 'Please try again.')
+          : 'Your visitor slot is confirmed.',
+      isError: updated == null,
+    );
+  }
+
+
+
+  Future<void> _confirmCancelRequest(
+    BuildContext context,
+    GuestParkingRequestDetails details,
+  ) async {
+    final reason = TextEditingController();
     try {
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened && mounted) {
-        showAppFeedback(
-          context,
-          title: 'Parking pass',
-          message: 'Unable to open the parking pass. Please try again.',
-          isError: true,
-        );
-      }
-    } catch (_) {
-      if (!mounted) return;
-      showAppFeedback(
+      await showAppFormDialog(
         context,
-        title: 'Parking pass',
-        message: 'Unable to open the parking pass. Please try again.',
-        isError: true,
+        title: 'Cancel parking request?',
+        message: 'The request for ${details.plateNumber} will be cancelled.',
+        icon: Icons.cancel_outlined,
+        confirmLabel: 'Cancel request',
+        pendingLabel: 'Cancelling…',
+        child: TextField(
+          controller: reason,
+          maxLength: 200,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            hintText: 'Reason (optional)',
+          ),
+        ),
+        onConfirm: () async {
+          final updated = await controller.cancelParkingRequest(
+            details.id,
+            reason: reason.text.trim().isEmpty ? null : reason.text.trim(),
+          );
+          if (updated != null) return AppConfirmResult.success();
+          return AppConfirmResult.failure(
+            controller.requestCancelError.value ?? 'Unable to cancel.',
+          );
+        },
       );
+    } finally {
+      reason.dispose();
     }
   }
 }
 
+/// One selectable visitor slot.
 class _RequestHeader extends StatelessWidget {
   const _RequestHeader({required this.details});
 

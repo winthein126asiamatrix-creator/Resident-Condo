@@ -1,15 +1,20 @@
 import 'package:get/get.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/files/pdf_file_saver.dart';
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/network/dio_api_service.dart';
+import '../../../../core/utils/idempotency_key.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../data/datasources/my_parking_local_data_source.dart';
 import '../../domain/entities/guest_parking_request.dart';
 import '../../domain/entities/guest_parking_reservation.dart';
 import '../../domain/entities/my_parking.dart';
 import '../../domain/entities/parking.dart';
+import '../../domain/entities/parking_slot.dart';
 import '../../domain/entities/parking_visitor.dart';
 import '../../domain/entities/parking_vehicle_type.dart';
+import '../../../../core/files/pdf_validation.dart';
 import '../../domain/usecases/parking_usecases.dart';
 
 class ParkingController extends GetxController {
@@ -17,12 +22,15 @@ class ParkingController extends GetxController {
     this.useCases, {
     MyParkingLocalDataSource? myParkingCache,
     SessionController? sessionController,
+    PdfFileSaver? pdfFileSaver,
   }) : _myParkingCache = myParkingCache,
-       _sessionController = sessionController;
+       _sessionController = sessionController,
+       _pdfFileSaver = pdfFileSaver ?? const PdfFileSaver();
 
   final ParkingUseCases useCases;
   final MyParkingLocalDataSource? _myParkingCache;
   final SessionController? _sessionController;
+  final PdfFileSaver _pdfFileSaver;
 
   final spaces = <ParkingSpace>[].obs;
   final events = <ParkingEvent>[].obs;
@@ -57,10 +65,32 @@ class ParkingController extends GetxController {
   final visitorRegistrationError = RxnString();
   final lastVisitorRegistration = Rxn<VisitorRegistrationResponse>();
 
+  /// True when the last registration failed because its chosen slot was no
+  /// longer available/eligible (the backend rolled the registration back).
+  final visitorRegistrationSlotConflict = false.obs;
+
   /// Vehicle type catalogue (`GET /parking/vehicle-types`).
   final vehicleTypes = <ParkingVehicleType>[].obs;
   final isVehicleTypesLoading = false.obs;
   final vehicleTypesError = RxnString();
+
+  /// Available slots for the pending request (`GET /parking/available-slots`).
+  final availableSlots = <ParkingSlot>[].obs;
+  final availableSlotsRequestId = RxnInt();
+  final availableSlotsPage = 0.obs;
+  final availableSlotsTotal = 0.obs;
+  final isAvailableSlotsLoading = false.obs;
+  final availableSlotsError = RxnString();
+
+  final selectedSlotId = RxnInt();
+  final isSelectingSlot = false.obs;
+  final slotSelectionError = RxnString();
+
+  final isCancellingRequest = false.obs;
+  final requestCancelError = RxnString();
+  final isDownloadingReceipt = false.obs;
+  final receiptError = RxnString();
+  final lastSavedReceipt = Rxn<PdfSaveResult>();
 
   /// Availability entries for the range currently selected in the guest
   /// vehicle parking form.
@@ -82,7 +112,12 @@ class ParkingController extends GetxController {
   int? _guestDetailsInFlightId;
   int _guestRequestsSeq = 0;
 
+  Future<void>? _slotsInFlight;
+  SlotQuery? _slotsQuery;
+  int _slotsSeq = 0;
+
   static const int guestParkingRequestsPageSize = 20;
+  static const int slotsPageSize = 20;
 
   SessionController? get _session =>
       _sessionController ??
@@ -222,6 +257,26 @@ class ParkingController extends GetxController {
     isRegisteringVisitor.value = false;
     visitorRegistrationError.value = null;
     lastVisitorRegistration.value = null;
+    visitorRegistrationSlotConflict.value = false;
+
+
+    _slotsInFlight = null;
+    _slotsQuery = null;
+    _slotsSeq++;
+    availableSlots.clear();
+    availableSlotsRequestId.value = null;
+    availableSlotsPage.value = 0;
+    availableSlotsTotal.value = 0;
+    isAvailableSlotsLoading.value = false;
+    availableSlotsError.value = null;
+    selectedSlotId.value = null;
+    isSelectingSlot.value = false;
+    slotSelectionError.value = null;
+    isCancellingRequest.value = false;
+    requestCancelError.value = null;
+    isDownloadingReceipt.value = false;
+    receiptError.value = null;
+    lastSavedReceipt.value = null;
   }
 
   /// True while the backend reports more requests than are loaded.
@@ -408,13 +463,25 @@ class ParkingController extends GetxController {
 
     isRegisteringVisitor.value = true;
     visitorRegistrationError.value = null;
+    visitorRegistrationSlotConflict.value = false;
     try {
-      final response = await useCases.registerVisitor(request);
+      final response = await useCases.registerVisitor(
+        request,
+        // One key per user action: a retry of the same payload reuses it.
+        idempotencyKey: IdempotencyKey.generate(),
+      );
       lastVisitorRegistration.value = response;
       // A vehicle creates a new request: refresh the API list.
       await loadGuestParkingRequests();
       return response;
     } on AppException catch (error) {
+      if (error is ApiException &&
+          (error.statusCode == 409 || error.statusCode == 422) &&
+          request.slotId != null) {
+        // The chosen slot was taken or not eligible: the backend rolled the
+        // whole registration back, so the selection must be refreshed.
+        visitorRegistrationSlotConflict.value = true;
+      }
       visitorRegistrationError.value = _visitorRegistrationErrorMessage(error);
       return null;
     } catch (_) {
@@ -445,6 +512,215 @@ class ParkingController extends GetxController {
       }
     }
     return error.message;
+  }
+
+  // ------------------------------------------------ available slots / slot
+
+  bool get hasMoreAvailableSlots =>
+      availableSlots.length < availableSlotsTotal.value;
+
+  /// Loads available visitor slots for [query].
+  ///
+  /// Request mode uses the request's visit window; dates mode sends the UTC
+  /// window explicitly. A newer query invalidates an older in-flight response.
+  Future<void> loadAvailableSlots(SlotQuery query, {bool force = false}) async {
+    final sameQuery = _slotsQuery == query;
+    final existing = _slotsInFlight;
+    if (existing != null && sameQuery) return existing;
+    if (!force && sameQuery && availableSlots.isNotEmpty) return;
+    if (!sameQuery) {
+      // A response for the previous window must not overwrite this one.
+      _slotsSeq++;
+      _slotsInFlight = null;
+    }
+    final future = _runAvailableSlots(query);
+    _slotsInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_slotsInFlight, future)) _slotsInFlight = null;
+    }
+  }
+
+  Future<void> _runAvailableSlots(SlotQuery query) async {
+    final seq = ++_slotsSeq;
+    _slotsQuery = query;
+    isAvailableSlotsLoading.value = true;
+    availableSlotsError.value = null;
+    selectedSlotId.value = null;
+    try {
+      final response = await useCases.getAvailableSlots(
+        page: 1,
+        limit: slotsPageSize,
+        query: query,
+      );
+      if (seq != _slotsSeq) return;
+      availableSlots.assignAll(response.items);
+      availableSlotsRequestId.value = response.requestId;
+      availableSlotsPage.value = response.page;
+      availableSlotsTotal.value = response.total;
+    } on AppException catch (error) {
+      if (seq == _slotsSeq) availableSlotsError.value = error.message;
+    } catch (_) {
+      if (seq == _slotsSeq) {
+        availableSlotsError.value = 'Unable to load available slots.';
+      }
+    } finally {
+      if (seq == _slotsSeq) isAvailableSlotsLoading.value = false;
+    }
+  }
+
+  /// Loads the next page for the exact query that produced the current list.
+  Future<void> loadMoreAvailableSlots() async {
+    final query = _slotsQuery;
+    if (query == null) return;
+    if (isAvailableSlotsLoading.value || !hasMoreAvailableSlots) return;
+    final seq = _slotsSeq;
+    isAvailableSlotsLoading.value = true;
+    try {
+      final response = await useCases.getAvailableSlots(
+        page: availableSlotsPage.value + 1,
+        limit: slotsPageSize,
+        query: query,
+      );
+      if (seq != _slotsSeq) return;
+      final loaded = availableSlots.map((item) => item.id).toSet();
+      availableSlots.addAll(
+        response.items.where((item) => !loaded.contains(item.id)),
+      );
+      availableSlotsPage.value = response.page;
+      availableSlotsTotal.value = response.total;
+    } on AppException catch (error) {
+      if (seq == _slotsSeq) availableSlotsError.value = error.message;
+    } catch (_) {
+      if (seq == _slotsSeq) {
+        availableSlotsError.value = 'Unable to load more slots.';
+      }
+    } finally {
+      if (seq == _slotsSeq) isAvailableSlotsLoading.value = false;
+    }
+  }
+  void selectSlot(int slotId) {
+    selectedSlotId.value = slotId;
+  }
+
+  /// Submits the selected slot id (the API integer id).
+  Future<GuestParkingRequestSummary?> selectParkingSlot({
+    required int slotId,
+    int? requestId,
+  }) async {
+    if (isSelectingSlot.value) return null;
+    isSelectingSlot.value = true;
+    slotSelectionError.value = null;
+    try {
+      final updated = await useCases.selectParkingSlot(
+        slotId: slotId,
+        requestId: requestId,
+        idempotencyKey: IdempotencyKey.generate(),
+      );
+      selectedSlotId.value = slotId;
+      availableSlots.clear();
+      await loadGuestParkingRequests();
+      await loadGuestParkingRequestDetails(updated.id, force: true);
+      return updated;
+    } on AppException catch (error) {
+      slotSelectionError.value = error.message;
+      // A 409 may mean SLOT_TAKEN: always refresh the slot list before a retry.
+      if (error is ApiException && error.statusCode == 409) {
+        final query =
+            _slotsQuery ??
+            (requestId == null ? null : SlotQuery.forRequest(requestId));
+        if (query != null) await loadAvailableSlots(query, force: true);
+      }
+      return null;
+    } catch (_) {
+      slotSelectionError.value = 'Unable to select the slot.';
+      return null;
+    } finally {
+      isSelectingSlot.value = false;
+    }
+  }
+
+  /// Cancels a parking request by **Request ID**.
+  Future<GuestParkingRequestSummary?> cancelParkingRequest(
+    int requestId, {
+    String? reason,
+  }) async {
+    if (isCancellingRequest.value) return null;
+    isCancellingRequest.value = true;
+    requestCancelError.value = null;
+    try {
+      final updated = await useCases.cancelParkingRequest(
+        requestId,
+        reason: reason,
+      );
+      await loadGuestParkingRequests();
+      await loadGuestParkingRequestDetails(requestId, force: true);
+      return updated;
+    } on AppException catch (error) {
+      requestCancelError.value = error.message;
+      return null;
+    } catch (_) {
+      requestCancelError.value = 'Unable to cancel the parking request.';
+      return null;
+    } finally {
+      isCancellingRequest.value = false;
+    }
+  }
+
+  /// Downloads the fee receipt by **Request ID** and saves the PDF.
+  Future<PdfSaveResult?> downloadParkingReceipt(int requestId) async {
+    if (isDownloadingReceipt.value) return null;
+    isDownloadingReceipt.value = true;
+    receiptError.value = null;
+    try {
+      final response = await useCases.getParkingReceipt(requestId);
+      return await _savePdf(
+        response,
+        fallbackBase: 'Parking-Receipt-$requestId',
+        errorSink: receiptError,
+        resultSink: lastSavedReceipt,
+      );
+    } on AppException catch (error) {
+      receiptError.value = error.message;
+      return null;
+    } catch (_) {
+      receiptError.value = 'Unable to download the receipt.';
+      return null;
+    } finally {
+      isDownloadingReceipt.value = false;
+    }
+  }
+
+  /// Validates and saves a downloaded PDF, keeping the server file name.
+  Future<PdfSaveResult?> _savePdf(
+    ApiBinaryResponse response, {
+    required String fallbackBase,
+    required Rx<String?> errorSink,
+    required Rx<PdfSaveResult?> resultSink,
+  }) async {
+    if (!PdfValidation.isValid(
+      contentType: response.contentType,
+      bytes: response.bytes,
+    )) {
+      errorSink.value = 'The downloaded file is not a valid PDF.';
+      return null;
+    }
+    final fileName = PdfValidation.fileNameFromContentDisposition(
+      response.contentDisposition,
+      fallbackBase: fallbackBase,
+    );
+    try {
+      final result = await _pdfFileSaver.save(
+        bytes: response.bytes,
+        fileName: fileName,
+      );
+      resultSink.value = result;
+      return result;
+    } catch (_) {
+      errorSink.value = 'Unable to save the PDF. Please try again.';
+      return null;
+    }
   }
 
   /// Loads the vehicle type catalogue once, reusing an in-flight request.
@@ -484,22 +760,13 @@ class ParkingController extends GetxController {
   int get availableCount =>
       spaces.where((space) => space.status == ParkingStatus.available).length;
 
-  /// Additional slots management has approved so far.
-  ///
-  /// Pending and rejected requests deliberately add nothing: the entitlement
-  /// only grows after approval.
-  int get approvedExtraSlots => slotRequests
-      .where((request) => request.status.addsToEntitlement)
-      .fold(0, (total, request) => total + request.requestedSlots);
+  
 
-  /// Latest-first preview for the Parking page, capped at three.
-  ///
-  /// Sorts a copy, so the full list keeps its source order on the detail page.
-  /// No API call is made: the requests are already loaded.
+  
   List<ParkingSlotRequest> get recentSlotRequests {
     final indexed = slotRequests.indexed.toList()
       ..sort((a, b) {
-        final byDate = b.$2.requestDate.compareTo(a.$2.requestDate);
+        final byDate = b.$2.requestedDate.compareTo(a.$2.requestedDate);
         // Equal dates keep the source order so the preview is deterministic.
         return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
       });
@@ -619,14 +886,14 @@ class ParkingController extends GetxController {
   }
 
   Future<ParkingSlotRequest?> submitSlotRequest({
-    required int requestedSlots,
+    required int durationInMonths,
     required DateTime preferredStartDate,
     String notes = '',
   }) async {
     if (isSubmittingSlotRequest.value) return null;
 
     final validation = SlotRequestRules.validate(
-      requestedSlots: requestedSlots,
+      durationMonths: durationInMonths,
       preferredStartDate: preferredStartDate,
     );
     if (validation != null) {
@@ -639,14 +906,9 @@ class ParkingController extends GetxController {
     try {
       final created = await useCases.submitSlotRequest(
         ParkingSlotRequest(
-          id: '',
-          requestedSlots: requestedSlots,
-          requestDate: DateTime.now(),
-          preferredStartDate: preferredStartDate,
-          reason: '',
-          notes: notes.trim(),
-          parkingType: ParkingType.assigned,
-          status: ParkingSlotRequestStatus.pending,
+          id: 0,
+          durationMonths: durationInMonths,
+          status: ParkingSlotRequestStatus.pending, name: '', slotId: 0, slotName: '', startDate: preferredStartDate, endDate: .now(), monthlyFee: 0, requestedDate: .now(),
         ),
       );
       slotRequests.insert(0, created);

@@ -7,38 +7,40 @@ library;
 /// Display mapping of the backend `state` values.
 ///
 /// The backend owns the transitions; the app never invents an approval stage.
-enum GuestParkingRequestState { pending, confirm, rejected, cancel, unknown }
+enum GuestParkingRequestState { invoiced, allocated, cancel, unknown,expired,rejected}
 
 extension GuestParkingRequestStateX on GuestParkingRequestState {
   /// Maps a raw backend value. Unknown future values stay unknown instead of
   /// being silently treated as confirmed.
   static GuestParkingRequestState parse(String value) {
     switch (value.trim().toLowerCase()) {
-      case 'pending':
-        return GuestParkingRequestState.pending;
-      case 'confirm':
-        return GuestParkingRequestState.confirm;
+      case 'expired':
+        return GuestParkingRequestState.expired;
+      case 'invoiced':
+        return GuestParkingRequestState.invoiced;
+      case 'allotted':
+        return GuestParkingRequestState.allocated;
+      case 'cancelled':
+        return GuestParkingRequestState.cancel;
       case 'rejected':
         return GuestParkingRequestState.rejected;
-      case 'cancel':
-        return GuestParkingRequestState.cancel;
       default:
         return GuestParkingRequestState.unknown;
     }
   }
 
   String get label => switch (this) {
-    GuestParkingRequestState.pending => 'Pending',
-    GuestParkingRequestState.confirm => 'Confirmed',
+    GuestParkingRequestState.expired => 'Expired',
+    GuestParkingRequestState.allocated => 'Allocated',
     GuestParkingRequestState.rejected => 'Rejected',
     GuestParkingRequestState.cancel => 'Cancelled',
     GuestParkingRequestState.unknown => 'Unknown',
+    GuestParkingRequestState.invoiced => 'Invoiced',
   };
 
   /// Pending and confirmed requests still hold a bay.
   bool get isActive =>
-      this == GuestParkingRequestState.pending ||
-      this == GuestParkingRequestState.confirm;
+      this == GuestParkingRequestState.allocated;
 }
 
 /// One row of `GET /parking/requests`.
@@ -249,6 +251,9 @@ int? _nullableInt(Object? value) {
 double? _nullableDouble(Object? value) {
   if (value == null || value == false) return null;
   if (value is num) return value.toDouble();
+  // Money objects are `{amount, currency}`: keep the amount, no currency is
+  // invented in the UI.
+  if (value is Map) return _nullableDouble(value['amount']);
   return double.tryParse('$value');
 }
 

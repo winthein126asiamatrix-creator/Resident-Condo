@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 
+import '../../../../app/routes/app_routes.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
@@ -11,15 +14,19 @@ import '../../../../core/utils/app_timezone.dart';
 import '../../../../core/utils/text_input_formatters.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_detail_app_bar.dart';
+import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_form_field.dart';
 import '../../../../core/widgets/app_picker_field.dart';
 import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_segmented_control.dart';
+import '../../../visitors/presentation/controllers/parking_visitor_controller.dart';
 import '../../domain/entities/parking_vehicle_type.dart';
+import '../../domain/entities/parking_slot.dart';
 import '../../domain/entities/parking_visitor.dart';
 import '../controllers/parking_controller.dart';
 import '../widgets/guest_parking_form_widgets.dart';
 import '../widgets/parking_date_card_picker.dart';
+import '../widgets/parking_slot_tile.dart';
 
 /// Guest Vehicle Parking visitor registration form.
 ///
@@ -40,6 +47,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
   final TextEditingController _visitorNameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _vehicleMakeController = TextEditingController();
+  final TextEditingController _vehicleModelController = TextEditingController();
   final TextEditingController _vehicleColourController =
       TextEditingController();
   final TextEditingController _plateController = TextEditingController();
@@ -53,15 +61,17 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
   DateTime _arrivalMonth = DateTime.now();
   DateTime _departureMonth = DateTime.now();
 
-  bool _hasVehicle = true;
 
   ParkingVehicleType? _selectedVehicleType;
+
+  /// Optional slot chosen for this registration, from dates-mode availability.
+  int? _selectedFormSlotId;
+  Timer? _slotDebounce;
 
   String? _error;
 
   /// The timezone used to read picked wall-clock values as absolute instants.
   ///
-  /// TODO(backend): replace with the condo timezone once the backend contract
   /// defines it.
   static const String _timeZone = 'UTC';
 
@@ -75,9 +85,11 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
 
   @override
   void dispose() {
+    _slotDebounce?.cancel();
     _visitorNameController.dispose();
     _phoneController.dispose();
     _vehicleMakeController.dispose();
+    _vehicleModelController.dispose();
     _vehicleColourController.dispose();
     _plateController.dispose();
     _noteController.dispose();
@@ -134,13 +146,15 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
         departure.difference(arrival) > Duration(hours: maxVisitHours)) {
       return 'The visit cannot exceed $maxVisitHours hours.';
     }
-    if (_hasVehicle && _plateController.text.trim().isEmpty) {
+    if ( _plateController.text.trim().isEmpty) {
       return 'License plate is required when a vehicle is registered.';
     }
-    if (_hasVehicle &&
-        controller.vehicleTypes.isNotEmpty &&
-        _selectedVehicleType == null) {
-      return 'Select a vehicle type.';
+
+    if (_vehicleModelController.text.trim().isEmpty) {
+      return 'Vehicle model is required when a vehicle is registered.';
+    }
+    if(_selectedFormSlotId==null){
+      return 'Parking slot is required';
     }
     if (_noteController.text.length >
         VisitorRegistrationRequest.maxNoteLength) {
@@ -182,6 +196,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
       // The departure value is preserved: an earlier departure is shown with
       // the inline validation error rather than silently cleared.
     });
+    _onScheduleChanged();
   }
 
   void _selectDepartureDate(DateTime date) {
@@ -189,6 +204,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
       _departureDate = date;
       _departureMonth = DateTime(date.year, date.month);
     });
+    _onScheduleChanged();
   }
 
   Future<void> _pickArrivalTime() async {
@@ -202,6 +218,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
     );
     if (picked == null) return;
     setState(() => _arrivalTime = picked);
+    _onScheduleChanged();
   }
 
   Future<void> _pickDepartureTime() async {
@@ -217,6 +234,36 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
     );
     if (picked == null) return;
     setState(() => _departureTime = picked);
+    _onScheduleChanged();
+  }
+
+  /// A chosen slot stops being valid when any part of the schedule (or the
+  /// vehicle toggle) changes.
+  void _onScheduleChanged() {
+    if (_selectedFormSlotId != null) {
+      setState(() => _selectedFormSlotId = null);
+    }
+    _scheduleSlotLoad();
+  }
+
+  /// The dates-mode query for the current form values, or null when the
+  /// optional picker should not be shown.
+  SlotQuery? get _slotQuery {
+    final arrival = _arrivalInstant;
+    final departure = _departureInstant;
+    if ( !isValidParkingSchedule(arrival, departure)) {
+      return null;
+    }
+    return SlotQuery.forDates(visitFrom: arrival!, visitTo: departure!);
+  }
+
+  void _scheduleSlotLoad() {
+    _slotDebounce?.cancel();
+    final query = _slotQuery;
+    if (query == null) return;
+    _slotDebounce = Timer(const Duration(milliseconds: 300), () {
+      unawaited(controller.loadAvailableSlots(query, force: true));
+    });
   }
 
   /// Scopes the branded time-picker styling to the Guest Parking form only.
@@ -293,7 +340,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                 hint: 'Enter name',
                 icon: Icons.person_outline_rounded,
                 onChanged: (_) => setState(() {}),
-                validator: _requiredValidator('Visitor name is required.'),
               ),
               AppSpacing.fieldGap.heightBox(),
               AppTextField(
@@ -322,13 +368,19 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                 title: 'Vehicle information',
               ),
               12.h.heightBox(),
-              AppSegmentedControl<bool>(
-                segments: const {true: 'With vehicle', false: 'No vehicle'},
-                value: _hasVehicle,
-                optionKey: (value) => 'guest-has-vehicle-$value',
-                onChanged: (value) => setState(() => _hasVehicle = value),
-              ),
-              if (_hasVehicle) ...[
+              // AppSegmentedControl<bool>(
+              //   segments: const {true: 'With vehicle', false: 'No vehicle'},
+              //   value: _hasVehicle,
+              //   optionKey: (value) => 'guest-has-vehicle-$value',
+              //   onChanged: (value) {
+              //     setState(() {
+              //       _hasVehicle = value;
+              //       if (!value) _selectedFormSlotId = null;
+              //     });
+              //     _onScheduleChanged();
+              //   },
+              // ),
+             // if (_hasVehicle) ...[
                 AppSpacing.fieldGap.heightBox(),
                 AppTextField(
                   fieldKey: const Key('guest-vehicle-make'),
@@ -336,6 +388,16 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                   hint: 'Enter vehicle make',
                   controller: _vehicleMakeController,
                   icon: Icons.directions_car_outlined,
+                ),
+                AppSpacing.fieldGap.heightBox(),
+                AppTextField(
+                  fieldKey: const Key('guest-vehicle-model'),
+                  label: 'Vehicle Model',
+                  hint: 'e.g. Toyota Prius',
+                  controller: _vehicleModelController,
+                  textCapitalization: TextCapitalization.words,
+                  icon: Icons.directions_car_filled_outlined,
+                  onChanged: (_) => setState(() {}),
                 ),
                 AppSpacing.fieldGap.heightBox(),
                 AppTextField(
@@ -355,12 +417,9 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                   hint: 'Enter license plate',
                   icon: Icons.confirmation_number_outlined,
                   onChanged: (_) => setState(() {}),
-                  validator: _requiredValidator('License plate is required.'),
                 ),
                 AppSpacing.fieldGap.heightBox(),
-                _buildVehicleTypeField(),
-              ],
-              AppSpacing.sectionGap.heightBox(),
+                 AppSpacing.sectionGap.heightBox(),
               GuestFormSectionHeader(
                 icon: Icons.schedule_rounded,
                 title: 'Parking schedule',
@@ -392,7 +451,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                       icon: Icons.login_rounded,
                       onPressed: _pickArrivalTime,
                     ),
-                    16.h.heightBox(),
+                     16.h.heightBox(),
                     Divider(height: 1),
                     16.h.heightBox(),
                     ParkingDateCardPicker(
@@ -422,6 +481,18 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                   ],
                 ),
               ),
+              if (_slotQuery != null) ...[
+                AppSpacing.sectionGap.heightBox(),
+                GuestFormSectionHeader(
+                  icon: Icons.local_parking_rounded,
+                  title: 'Parking slot ${'optionalLabel'.tr}',
+                  caption: 'Pick a free slot now, or leave it to management.',
+                ),
+                10.h.heightBox(),
+                _buildSlotPicker(),
+              ],
+             // ],
+             
               if (_error != null) ...[
                 AppSpacing.fieldGap.heightBox(),
                 Text(
@@ -445,112 +516,87 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
     );
   }
 
-  Widget _buildVehicleTypeField() {
+  Widget _buildSlotPicker() {
     final tokens = AppThemeTokens.of(context);
-    if (controller.isVehicleTypesLoading.value &&
-        controller.vehicleTypes.isEmpty) {
-      return Row(
-        children: [
-          const SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(strokeWidth: 2),
+    return Obx(() {
+      final slots = controller.availableSlots;
+      final loading = controller.isAvailableSlotsLoading.value;
+      final error = controller.availableSlotsError.value;
+      if (loading && slots.isEmpty) {
+        return AppCard(
+          child: Row(
+            children: [
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              10.w.widthBox(),
+              Expanded(
+                child: Text(
+                  'Checking available slots…',
+                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                ),
+              ),
+            ],
           ),
-          8.w.widthBox(),
-          Expanded(
-            child: Text(
-              'Loading vehicle types…',
-              style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
-            ),
-          ),
-        ],
-      );
-    }
-    final error = controller.vehicleTypesError.value;
-    if (error != null && controller.vehicleTypes.isEmpty) {
-      return Row(
-        children: [
-          Expanded(
-            child: Text(
+        );
+      }
+      if (error != null && slots.isEmpty) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
               error,
-              style: TextStyle(color: AppPalette.danger, fontSize: 11.5.sp),
+              style: TextStyle(color: AppPalette.danger, fontSize: 12.sp),
             ),
-          ),
-          TextButton(
-            onPressed: () => controller.loadVehicleTypes(force: true),
-            child: const Text('Retry'),
-          ),
+            4.h.heightBox(),
+            TextButton(
+              onPressed: () {
+                final query = _slotQuery;
+                if (query != null) {
+                  controller.loadAvailableSlots(query, force: true);
+                }
+              },
+              child: const Text('Try again'),
+            ),
+          ],
+        );
+      }
+      if (slots.isEmpty) {
+        return Text(
+          'No visitor slots are free for this schedule.',
+          style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+        );
+      }
+      return Column(
+        children: [
+          for (final slot in slots)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: ParkingSlotTile(
+                slot: slot,
+                selected: _selectedFormSlotId == slot.id,
+                onTap: () => setState(() {
+                  // Tapping the selected slot clears the optional choice.
+                  _selectedFormSlotId = _selectedFormSlotId == slot.id
+                      ? null
+                      : slot.id;
+                }),
+              ),
+            ),
+          if (controller.hasMoreAvailableSlots)
+            TextButton(
+              onPressed: loading
+                  ? null
+                  : controller.loadMoreAvailableSlots,
+              child: const Text('Load more slots'),
+            ),
         ],
       );
-    }
-    if (controller.vehicleTypes.isEmpty) {
-      return Text(
-        'No vehicle types are available.',
-        style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
-      );
-    }
-    final selected = _selectedVehicleType;
-    final description = selected == null
-        ? ''
-        : _vehicleTypeDescription(selected.code);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppSelectField<ParkingVehicleType?>(
-          // Recreated on selection so the form field shows the new value.
-          key: ValueKey('vehicle-type-${selected?.id ?? 'none'}'),
-          fieldKey: const Key('guest-vehicle-type'),
-          label: 'vehicleType'.tr,
-          value: selected,
-          hint: 'Select type',
-          items: controller.vehicleTypes,
-          itemBuilder: (item) {
-            if (item == null) return '';
-            return item.name.isEmpty ? item.code.toUpperCase() : item.name;
-          },
-          onChanged: (item) => setState(() => _selectedVehicleType = item),
-          validator: (_) {
-            // Required only while the catalogue is available: a failed
-            // reference request must not block visitor registration.
-            if (controller.vehicleTypes.isNotEmpty && selected == null) {
-              return 'Select a vehicle type.';
-            }
-            return null;
-          },
-        ),
-        if (description.isNotEmpty) ...[
-          4.h.heightBox(),
-          Text(
-            description,
-            style: TextStyle(
-              color: tokens.muted,
-              fontSize: 10.5.sp,
-              height: 1.3,
-            ),
-          ),
-        ],
-      ],
-    );
+    });
   }
 
-  String _vehicleTypeDescription(String code) {
-    switch (code) {
-      case 'sedan':
-        return 'vehicleTypeSedanDescription'.tr;
-      case 'suv':
-        return 'vehicleTypeSuvDescription'.tr;
-      case 'hatchback':
-        return 'vehicleTypeHatchbackDescription'.tr;
-      case 'coupe':
-        return 'vehicleTypeCoupeDescription'.tr;
-      case 'wagon':
-        return 'vehicleTypeWagonDescription'.tr;
-      case 'convertible':
-        return 'vehicleTypeConvertibleDescription'.tr;
-      default:
-        return '';
-    }
-  }
 
   Widget _buildDurationPreview(AppThemeTokens tokens) {
     final arrival = _arrivalInstant;
@@ -653,10 +699,13 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
           : _phoneController.text.trim(),
       visitFrom: _arrivalInstant!,
       visitTo: _departureInstant!,
-      hasVehicle: _hasVehicle,
-      plateNumber: _hasVehicle ? _plateController.text.trim() : null,
-      vehicleBrand: _hasVehicle ? _vehicleMakeController.text.trim() : null,
-      vehicleColor: _hasVehicle ? _vehicleColourController.text.trim() : null,
+      hasVehicle: true,
+      plateNumber:  _plateController.text.trim(),
+      vehicleBrand:  _vehicleMakeController.text.trim(),
+      vehicleModel:  _vehicleModelController.text.trim(),
+      vehicleColor:  _vehicleColourController.text.trim(),
+      vehicleTypeCode:  _selectedVehicleType?.code,
+      slotId:  _selectedFormSlotId,
       note: _noteController.text.trim().isEmpty
           ? null
           : _noteController.text.trim(),
@@ -669,12 +718,45 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
             controller.visitorRegistrationError.value ??
             'Unable to register the visitor.',
       );
+      if (controller.visitorRegistrationSlotConflict.value) {
+        // The backend rolled the registration back because the slot was taken
+        // or ineligible: keep the inputs, drop the bad selection and refresh.
+        final query = _slotQuery;
+        setState(() => _selectedFormSlotId = null);
+        if (query != null) {
+          await controller.loadAvailableSlots(query, force: true);
+        }
+      }
       return;
     }
-    await showVisitorRegistrationConfirmedSheet(
+    final nextAction = await showVisitorRegistrationConfirmedSheet(
       context,
       response: response,
       registration: registration,
     );
+    if (!mounted || nextAction == null) return;
+    final visitorId = response.visitor.id;
+    if (visitorId == null) return;
+    switch (nextAction) {
+      case VisitorRegistrationNextAction.viewVisitor:
+        Get.offNamed(AppRoutes.parkingVisitorDetail, arguments: visitorId);
+      case VisitorRegistrationNextAction.downloadPass:
+        await _downloadVisitorPass(visitorId);
+    }
+  }
+
+  Future<void> _downloadVisitorPass(int visitorId) async {
+    final visitorController = Get.find<ParkingVisitorController>();
+    final saved = await visitorController.downloadVisitorPass(visitorId);
+    if (!mounted) return;
+    showAppFeedback(
+      context,
+      title: saved == null ? 'Unable to download pass' : 'Visitor pass saved',
+      message: saved == null
+          ? (visitorController.visitorPassError.value ?? 'Please try again.')
+          : 'Saved ${saved.fileName} to ${saved.location}.',
+      isError: saved == null,
+    );
+    Get.back();
   }
 }

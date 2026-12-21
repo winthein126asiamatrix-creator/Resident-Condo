@@ -9,6 +9,7 @@ import 'package:test/features/parking/data/datasources/parking_remote_data_sourc
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
 import 'package:test/features/parking/domain/entities/parking_visitor.dart';
+import 'package:test/features/parking/domain/entities/parking_slot.dart';
 
 import 'support/parking_test_support.dart';
 
@@ -142,7 +143,10 @@ void main() {
       name: 'Ko Aung',
       visitFrom: DateTime.utc(2026, 12, 18, 9),
       visitTo: DateTime.utc(2026, 12, 18, 12),
-      hasVehicle: false,
+      hasVehicle: true,
+      plateNumber: 'YGN-5678',
+      vehicleTypeCode: 'sedan',
+      vehicleModel: ' Toyota Prius ',
     );
 
     final response = await ApiParkingRemoteDataSource(service)
@@ -151,6 +155,9 @@ void main() {
     expect(ApiEndPoints.parkingVisitors, '/parking/visitors');
     expect(service.requestedPaths, ['/parking/visitors']);
     expect(service.postedBodies.single, request.toJson());
+    final body = service.postedBodies.single as Map<String, dynamic>;
+    expect(body['vehicle_type'], 'sedan');
+    expect(body['vehicle_model'], 'Toyota Prius');
     expect(response.visitor.id, 5);
     expect(response.request, isNull);
     expect(response.availableSlotsCount, 2);
@@ -165,6 +172,43 @@ void main() {
     expect(ApiEndPoints.parkingVehicleTypes, '/parking/vehicle-types');
     expect(service.requestedPaths, ['/parking/vehicle-types']);
     expect(response.items.length, 6);
+  });
+
+  test('sends request-mode slot query parameters', () async {
+    final service = _FakeDioApiService()
+      ..payload = {'items': [], 'page': 1, 'limit': 20, 'total': 0};
+
+    await ApiParkingRemoteDataSource(service).getAvailableSlots(
+      page: 1,
+      limit: 20,
+      query: SlotQuery.forRequest(21),
+    );
+
+    expect(service.requestedPaths, ['/parking/available-slots']);
+    expect(service.lastQuery, {'page': 1, 'limit': 20, 'request_id': 21});
+  });
+
+  test('sends dates-mode slot query parameters', () async {
+    final service = _FakeDioApiService()
+      ..payload = {'items': [], 'page': 2, 'limit': 10, 'total': 0};
+
+    await ApiParkingRemoteDataSource(service).getAvailableSlots(
+      page: 2,
+      limit: 10,
+      query: SlotQuery.forDates(
+        visitFrom: DateTime.utc(2026, 12, 18, 9),
+        visitTo: DateTime.utc(2026, 12, 18, 12),
+        towerId: 3,
+      ),
+    );
+
+    expect(service.lastQuery, {
+      'page': 2,
+      'limit': 10,
+      'visit_from': '2026-12-18T09:00:00.000Z',
+      'visit_to': '2026-12-18T12:00:00.000Z',
+      'tower_id': 3,
+    });
   });
 
   group('API failures are never an empty allocation list', () {

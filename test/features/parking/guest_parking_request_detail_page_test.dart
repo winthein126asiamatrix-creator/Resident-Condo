@@ -94,20 +94,12 @@ void main() {
     expect(rowValue(tester, 'Balance'), '25.50');
   });
 
-  testWidgets('the pass action is hidden without pass_url', (tester) async {
-    final remote = FakeParkingRemoteDataSource()
-      ..detailsResponse = GuestParkingRequestDetails.fromJson(
-        guestRequestDetailsJson(passUrl: null),
-      );
-    await pumpDetailPage(tester, remote: remote);
-
-    expect(find.byKey(const Key('guest-request-pass')), findsNothing);
-  });
-
-  testWidgets('the pass action is shown when pass_url exists', (tester) async {
+  testWidgets('the pass action is not offered from a request', (tester) async {
     await pumpDetailPage(tester);
 
-    expect(find.byKey(const Key('guest-request-pass')), findsOneWidget);
+    // Pass downloads require a Visitor ID, which request responses do not
+    // expose: the old external pass link is gone.
+    expect(find.byKey(const Key('guest-request-pass')), findsNothing);
   });
 
   testWidgets('can_cancel controls the cancel action', (tester) async {

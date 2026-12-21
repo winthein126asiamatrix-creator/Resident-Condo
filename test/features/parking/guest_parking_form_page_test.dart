@@ -10,6 +10,8 @@ import 'package:test/core/widgets/app_primary_action.dart';
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
+import 'package:test/features/parking/domain/entities/parking_slot.dart';
+import 'package:test/features/parking/domain/entities/parking_vehicle_type.dart';
 import 'package:test/features/parking/domain/entities/parking_visitor.dart';
 import 'package:test/features/parking/domain/usecases/parking_usecases.dart';
 import 'package:test/features/parking/presentation/controllers/parking_controller.dart';
@@ -20,7 +22,7 @@ import 'support/parking_test_support.dart';
 Future<FakeParkingRemoteDataSource> _pumpGuestParkingForm(
   WidgetTester tester, {
   FakeParkingRemoteDataSource? remote,
-  Size size = const Size(390, 2400),
+  Size size = const Size(390, 3200),
   ThemeData? theme,
   double textScale = 1.0,
   Locale? locale,
@@ -103,6 +105,9 @@ Future<void> _pickDateCard(
       matching: find.byType(Scrollable),
     ),
   );
+  // scrollUntilVisible can stop with the card half-clipped at the edge.
+  await tester.ensureVisible(find.byKey(key));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(key));
   await tester.pumpAndSettle();
 }
@@ -159,6 +164,10 @@ Future<void> _fillRequiredFields(WidgetTester tester) async {
     'Ko Aung',
   );
   await tester.enterText(find.byKey(const Key('guest-plate')), 'ygn-5678');
+  await tester.enterText(
+    find.byKey(const Key('guest-vehicle-model')),
+    '  Toyota Prius  ',
+  );
   await _selectVehicleType(tester, 'Sedan (Saloon)');
   await tester.pump();
 }
@@ -169,6 +178,16 @@ Future<void> _selectVehicleType(WidgetTester tester, String name) async {
   await tester.tap(find.text(name).last);
   await tester.pumpAndSettle();
 }
+
+ParkingSlot _buildSlot({int id = 9, String code = 'B1-V-003'}) =>
+    ParkingSlot.fromJson({'id': id, 'code': code});
+
+AvailableSlotsResponse _slotsWith(ParkingSlot slot) => AvailableSlotsResponse(
+  items: [slot],
+  page: 1,
+  limit: 20,
+  total: 1,
+);
 
 void main() {
   testWidgets('renders the registration sections and no slot selection', (
@@ -220,6 +239,11 @@ void main() {
 
     expect(remote.registrations.single.hasVehicle, isFalse);
     expect(remote.registrations.single.plateNumber, isNull);
+    expect(remote.registrations.single.vehicleTypeCode, isNull);
+    expect(remote.registrations.single.vehicleModel, isNull);
+    final json = remote.registrations.single.toJson();
+    expect(json.containsKey('vehicle_type'), isFalse);
+    expect(json.containsKey('vehicle_model'), isFalse);
     // No parking request for a visitor without a vehicle.
     expect(find.text('Parking request'), findsNothing);
   });
@@ -247,6 +271,60 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('changing the vehicle type updates the submitted code', (
+    tester,
+  ) async {
+    final remote = await _pumpGuestParkingForm(tester);
+
+    await _pickScheduleDefaults(tester);
+    await tester.enterText(
+      find.byKey(const Key('guest-visitor-name')),
+      'Ko Aung',
+    );
+    await tester.enterText(find.byKey(const Key('guest-plate')), 'YGN-1');
+    await tester.enterText(
+      find.byKey(const Key('guest-vehicle-model')),
+      'Prius',
+    );
+    await _selectVehicleType(tester, 'Sedan (Saloon)');
+    await _selectVehicleType(tester, 'SUV');
+
+    await tester.tap(find.byKey(const Key('guest-parking-submit')));
+    await tester.pumpAndSettle();
+
+    expect(remote.registrations.single.vehicleTypeCode, 'suv');
+    expect(remote.registrations.single.toJson()['vehicle_type'], 'suv');
+  });
+
+  testWidgets('the vehicle type code is submitted verbatim', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..vehicleTypesResponse = ParkingVehicleTypesResponse.parse({
+        'items': [
+          {'id': 'a23', 'name': 'Sedan', 'code': 'sedan'},
+        ],
+      });
+    await _pumpGuestParkingForm(tester, remote: remote);
+
+    await _pickScheduleDefaults(tester);
+    await tester.enterText(
+      find.byKey(const Key('guest-visitor-name')),
+      'Ko Aung',
+    );
+    await tester.enterText(find.byKey(const Key('guest-plate')), 'YGN-1');
+    await tester.enterText(
+      find.byKey(const Key('guest-vehicle-model')),
+      'Prius',
+    );
+    await _selectVehicleType(tester, 'Sedan');
+
+    await tester.tap(find.byKey(const Key('guest-parking-submit')));
+    await tester.pumpAndSettle();
+
+    // §8.3 documents `vehicle_type` as the type code.
+    expect(remote.registrations.single.vehicleTypeCode, 'sedan');
+    expect(remote.registrations.single.toJson()['vehicle_type'], 'sedan');
   });
 
   testWidgets('vehicle type field is hidden without a vehicle', (tester) async {
@@ -382,9 +460,11 @@ void main() {
     expect(body.plateNumber, 'YGN-5678');
     expect(body.visitTo.isAfter(body.visitFrom), isTrue);
     expect(body.visitFrom.isUtc, isTrue);
-    // vehicle_type_id is not sent until the backend contract confirms it.
-    expect(body.vehicleTypeId, isNull);
-    expect(body.toJson().containsKey('vehicle_type_id'), isFalse);
+    // The API id is submitted as a String and the model is trimmed.
+    expect(body.vehicleTypeCode, 'sedan');
+    expect(body.toJson()['vehicle_type'], 'sedan');
+    expect(body.vehicleModel, 'Toyota Prius');
+    expect(body.toJson()['vehicle_model'], 'Toyota Prius');
 
     expect(find.text('Visitor registered'), findsOneWidget);
     expect(find.text('Parking request'), findsOneWidget);
@@ -395,6 +475,90 @@ void main() {
     await tester.tap(find.byKey(const Key('guest-registration-done')));
     await tester.pumpAndSettle();
     expect(find.text('Visitor registered'), findsNothing);
+  });
+
+  testWidgets('the optional slot is submitted when selected', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..availableSlotsResponse = _slotsWith(_buildSlot());
+    await _pumpGuestParkingForm(tester, remote: remote);
+
+    await _pickScheduleDefaults(tester);
+    await _fillRequiredFields(tester);
+
+    await tester.tap(find.text('B1-V-003'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('guest-parking-submit')));
+    await tester.pumpAndSettle();
+
+    expect(remote.registrations.single.slotId, 9);
+    expect(remote.registrations.single.toJson()['slot_id'], 9);
+  });
+
+  testWidgets('changing the schedule clears the selected slot', (
+    tester,
+  ) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..availableSlotsResponse = _slotsWith(_buildSlot());
+    await _pumpGuestParkingForm(tester, remote: remote);
+
+    await _pickScheduleDefaults(tester);
+    await _fillRequiredFields(tester);
+
+    await tester.tap(find.text('B1-V-003'));
+    await tester.pumpAndSettle();
+
+    // Any part of the schedule changing invalidates the choice.
+    await _pickTime(
+      tester,
+      const Key('guest-departure-time'),
+      hour: 7,
+      minute: 0,
+      period: 'PM',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('guest-parking-submit')));
+    await tester.pumpAndSettle();
+
+    expect(remote.registrations.single.slotId, isNull);
+    expect(
+      remote.registrations.single.toJson().containsKey('slot_id'),
+      isFalse,
+    );
+  });
+
+  testWidgets('a slot conflict clears the selection and refreshes slots', (
+    tester,
+  ) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..availableSlotsResponse = _slotsWith(_buildSlot())
+      ..registrationError = const ApiException(
+        'SLOT_TAKEN: the selected slot is no longer available.',
+        kind: ApiFailureKind.server,
+        statusCode: 409,
+      );
+    await _pumpGuestParkingForm(tester, remote: remote);
+
+    await _pickScheduleDefaults(tester);
+    await _fillRequiredFields(tester);
+    await tester.tap(find.text('B1-V-003'));
+    await tester.pumpAndSettle();
+    final callsBefore = remote.slotsCalls;
+
+    await tester.tap(find.byKey(const Key('guest-parking-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('SLOT_TAKEN'), findsOneWidget);
+    expect(remote.slotsCalls, greaterThan(callsBefore));
+    // The form inputs are preserved.
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('guest-visitor-name')))
+          .controller
+          ?.text,
+      'Ko Aung',
+    );
   });
 
   testWidgets('registration failure shows the backend message', (tester) async {

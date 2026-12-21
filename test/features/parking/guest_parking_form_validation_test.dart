@@ -86,14 +86,22 @@ void main() {
   });
 
   group('formatParkingDateTime', () {
-    test('formats an instant with the shared date and time utilities', () {
+    test('formats an instant in the condo timezone (Asia/Yangon)', () {
       expect(
         formatParkingDateTime(DateTime.utc(2026, 9, 26, 14, 5)),
-        'Sep 26, 2026 · 2:05 PM',
+        'Sep 26, 2026 · 8:35 PM',
       );
       expect(
         formatParkingDateTime(DateTime.utc(2026, 1, 1, 0, 0)),
-        'Jan 1, 2026 · 12:00 AM',
+        'Jan 1, 2026 · 6:30 AM',
+      );
+    });
+
+    test('a midnight crossing shows the next local date', () {
+      // Spec example: 18:00Z is 00:30 the next day in Yangon.
+      expect(
+        formatParkingDateTime(DateTime.utc(2026, 12, 17, 18, 0)),
+        'Dec 18, 2026 · 12:30 AM',
       );
     });
   });

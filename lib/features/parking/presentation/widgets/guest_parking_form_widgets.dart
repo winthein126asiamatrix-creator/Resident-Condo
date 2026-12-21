@@ -4,10 +4,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
-import '../../../../core/utils/app_dates.dart';
-import '../../../../core/utils/app_times.dart';
 import '../../../../core/utils/sized_box_extensions.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_status_pill.dart';
@@ -15,6 +14,7 @@ import '../../domain/entities/guest_parking_request.dart';
 import '../../domain/entities/guest_parking_reservation.dart';
 import '../../domain/entities/parking_visitor.dart';
 import 'guest_parking_reservation_widgets.dart';
+import '../../../../core/utils/condo_time.dart';
 
 /// `45 min`, `2 h`, `2 h 30 min`, `1 d 4 h`.
 ///
@@ -36,13 +36,9 @@ String formatParkingDuration(Duration duration) {
   return parts.join(' ');
 }
 
-/// `Sep 26, 2026 · 2:00 PM` for an absolute instant, read in UTC to match the
-/// parking instant convention already used by the reservation model.
-String formatParkingDateTime(DateTime value) {
-  final utc = value.toUtc();
-  return '${AppDates.format(utc)} · '
-      '${AppTimes.format(TimeOfDay(hour: utc.hour, minute: utc.minute))}';
-}
+/// `Sep 26, 2026 · 8:35 PM` for an absolute instant, displayed in the condo
+/// timezone (Asia/Yangon).
+String formatParkingDateTime(DateTime value) => formatCondoTime(value);
 
 /// The requested range is usable only when both ends exist and the departure
 /// is strictly after the arrival.
@@ -399,11 +395,15 @@ class _SheetHandle extends StatelessWidget {
   }
 }
 
+/// What the resident chose after a successful registration.
+enum VisitorRegistrationNextAction { viewVisitor, downloadPass }
+
 /// Success state after `POST /parking/visitors`.
 ///
 /// Deliberately never says a parking slot was assigned: with a vehicle the
 /// backend only creates an unassigned request.
-Future<void> showVisitorRegistrationConfirmedSheet(
+Future<VisitorRegistrationNextAction?>
+showVisitorRegistrationConfirmedSheet(
   BuildContext context, {
   required VisitorRegistrationResponse response,
   required VisitorRegistrationRequest registration,
@@ -413,7 +413,7 @@ Future<void> showVisitorRegistrationConfirmedSheet(
   final visitorName = response.visitor.name.trim().isEmpty
       ? registration.name
       : response.visitor.name;
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<VisitorRegistrationNextAction>(
     context: context,
     isScrollControlled: true,
     backgroundColor: tokens.surface,
@@ -542,8 +542,10 @@ Future<void> showVisitorRegistrationConfirmedSheet(
               ),
               10.h.heightBox(),
               Text(
-                'No parking slot is assigned yet. Slot selection will be '
-                'available once the availability service is ready.',
+                request.slot.isEmpty
+                    ? 'No parking slot is assigned yet. Choose one from the '
+                          'parking request when you are ready.'
+                    : 'Slot ${request.slot} is assigned to this visit.',
                 style: TextStyle(
                   color: tokens.muted,
                   fontSize: 11.sp,
@@ -572,11 +574,34 @@ Future<void> showVisitorRegistrationConfirmedSheet(
               ),
             ],
             16.h.heightBox(),
+            if (response.visitor.id != null) ...[
+              AppOutlinedButton(
+                key: const Key('guest-registration-view'),
+                label: 'View visitor',
+                icon: Icons.person_search_outlined,
+                onPressed: () => Navigator.of(
+                  sheetContext,
+                ).pop(VisitorRegistrationNextAction.viewVisitor),
+              ),
+              10.h.heightBox(),
+              AppOutlinedButton(
+                key: const Key('guest-registration-pass'),
+                label: 'Download visitor pass',
+                icon: Icons.picture_as_pdf_outlined,
+                onPressed: () => Navigator.of(
+                  sheetContext,
+                ).pop(VisitorRegistrationNextAction.downloadPass),
+              ),
+              10.h.heightBox(),
+            ],
             AppPrimaryAction(
               key: const Key('guest-registration-done'),
               label: 'Done',
               icon: Icons.check_rounded,
-              onPressed: () => Navigator.of(sheetContext).pop(),
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(sheetContext).pop();
+              },
             ),
           ],
         ),

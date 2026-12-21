@@ -178,6 +178,10 @@ void main() {
     expect(find.text('Access log'), findsNothing);
     expect(find.text('Building spaces'), findsNothing);
 
+    // The Visitor feature is not exposed from Parking.
+    expect(find.widgetWithText(AppOutlinedButton, 'Visitors'), findsNothing);
+    expect(find.byIcon(Icons.people_outline_rounded), findsNothing);
+
     // Previews stay hidden with no requests or reservations.
     expect(find.byKey(const Key('slot-requests-section')), findsNothing);
     expect(find.byKey(const Key('guest-reservations-section')), findsNothing);

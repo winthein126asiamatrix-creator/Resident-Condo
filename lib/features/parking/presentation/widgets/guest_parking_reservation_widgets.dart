@@ -1,14 +1,20 @@
+import 'package:get/get_core/src/get_main.dart';
+import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:test/features/parking/presentation/controllers/parking_controller.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
+import '../../../../core/utils/app_timezone.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/guest_parking_request.dart';
+import '../../../../core/utils/condo_time.dart';
 
 /// Status pill for a guest parking request.
 ///
@@ -23,11 +29,12 @@ class GuestParkingRequestStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     final color = switch (state) {
-      GuestParkingRequestState.pending => AppPalette.warning,
-      GuestParkingRequestState.confirm => AppPalette.success,
+      GuestParkingRequestState.expired => AppPalette.warning,
+      GuestParkingRequestState.allocated => AppPalette.success,
       GuestParkingRequestState.rejected => AppPalette.danger,
       GuestParkingRequestState.cancel => tokens.surfaceMuted,
       GuestParkingRequestState.unknown => tokens.surfaceMuted,
+      GuestParkingRequestState.invoiced => AppPalette.success,
     };
     return AppStatusPill(label: state.label, color: color, dense: true);
   }
@@ -108,6 +115,7 @@ class GuestParkingRequestCard extends StatelessWidget {
               label: 'Cancel request',
               icon: Icons.cancel_outlined,
               foregroundColor: AppPalette.danger,
+          
             ),
           ],
         ],
@@ -120,33 +128,74 @@ class GuestParkingRequestCard extends StatelessWidget {
 ///
 /// The two integrated APIs are GET-only and no cancellation endpoint is
 /// verified yet, so nothing is mutated locally or announced as cancelled.
-Future<void> showGuestParkingRequestCancellation(BuildContext context) async {
-  final confirmed = await showAppConfirmDialog(
-    context,
-    title: 'Cancel guest parking request?',
-    message: 'The parking request will be released after the cancellation.',
-    confirmLabel: 'Cancel request',
-    destructive: true,
-  );
-  if (!confirmed || !context.mounted) return;
-  showAppFeedback(
-    context,
-    title: 'Cancellation unavailable',
-    message:
-        'Cancelling a parking request from the app is not available yet. '
-        'Please contact management.',
-    isError: false,
-  );
-}
+// Future<void> showGuestParkingRequestCancellation(BuildContext context) async {
+//   final confirmed = await showAppConfirmDialog(
+//     context,
+//     title: 'Cancel guest parking request?',
+//     message: 'The parking request will be released after the cancellation.',
+//     confirmLabel: 'Cancel request',
+//     destructive: true,
+//   );
+//   if (!confirmed || !context.mounted) return;
+//   showAppFeedback(
+//     context,
+//     title: 'Cancellation unavailable',
+//     message:
+//         'Cancelling a parking request from the app is not available yet. '
+//         'Please contact management.',
+//     isError: false,
+//   );
+// }
+Future<void> confirmCancelRequest(
+    BuildContext context,
+    GuestParkingRequestSummary  request,
+  ) async {
+    final reason = TextEditingController();
+    final ParkingController controller = Get.find<ParkingController>();
+    try {
+      await showAppFormDialog(
+        context,
+        title: 'Cancel parking request?',
+        message: 'The request for ${request.plateNumber} will be cancelled.',
+        icon: Icons.cancel_outlined,
+        confirmLabel: 'Cancel request',
+        pendingLabel: 'Cancelling…',
+        child: TextField(
+          controller: reason,
+          maxLength: 200,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            hintText: 'Reason (optional)',
+          ),
+        ),
+        onConfirm: () async {
+          final updated = await controller.cancelParkingRequest(
+            request.id,
+            reason: reason.text.trim().isEmpty ? null : reason.text.trim(),
+          );
+          if (updated != null) return AppConfirmResult.success();
+          return AppConfirmResult.failure(
+            controller.requestCancelError.value ?? 'Unable to cancel.',
+          );
+        },
+      );
+    } finally {
+      reason.dispose();
+    }
+  }
 
-/// `yyyy-MM-dd HH:mm` in UTC, matching the parking API instant convention.
-/// Missing values render as a dash.
+/// `yyyy-MM-dd HH:mm` in the condo timezone (Asia/Yangon).
+///
+/// Missing values render as a dash. Kept as the compact form used on cards.
 String formatDateTime(DateTime? value) {
   if (value == null) return '–';
-  final utc = value.toUtc();
-  final hour = utc.hour.toString().padLeft(2, '0');
-  final minute = utc.minute.toString().padLeft(2, '0');
-  return '${utc.year}-${utc.month.toString().padLeft(2, '0')}-'
-      '${utc.day.toString().padLeft(2, '0')} '
+  final local = tz.TZDateTime.from(
+    value.toUtc(),
+    AppTimezone.locationFor(condoDisplayTimeZone),
+  );
+  final hour = local.hour.toString().padLeft(2, '0');
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '${local.year}-${local.month.toString().padLeft(2, '0')}-'
+      '${local.day.toString().padLeft(2, '0')} '
       '$hour:$minute';
 }

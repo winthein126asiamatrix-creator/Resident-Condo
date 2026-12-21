@@ -1,7 +1,9 @@
+import '../../../../core/network/dio_api_service.dart';
 import '../../domain/entities/guest_parking_request.dart';
 import '../../domain/entities/guest_parking_reservation.dart';
 import '../../domain/entities/my_parking.dart';
 import '../../domain/entities/parking.dart';
+import '../../domain/entities/parking_slot.dart';
 import '../../domain/entities/parking_visitor.dart';
 import '../../domain/entities/parking_vehicle_type.dart';
 import '../../domain/repositories/parking_repository.dart';
@@ -19,8 +21,10 @@ class ParkingRepositoryImpl implements ParkingRepository {
 
   @override
   Future<VisitorRegistrationResponse> registerVisitor(
-    VisitorRegistrationRequest request,
-  ) => remoteDataSource.registerVisitor(request);
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  }) =>
+      remoteDataSource.registerVisitor(request, idempotencyKey: idempotencyKey);
 
   @override
   Future<ParkingVehicleTypesResponse> getVehicleTypes() =>
@@ -35,6 +39,43 @@ class ParkingRepositoryImpl implements ParkingRepository {
   @override
   Future<GuestParkingRequestDetails> getGuestParkingRequestDetails(int id) =>
       remoteDataSource.getGuestParkingRequestDetails(id);
+
+  @override
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
+  }) => remoteDataSource.getAvailableSlots(page: page, limit: limit, query: query);
+
+  @override
+  Future<GuestParkingRequestSummary> selectParkingSlot({
+    required int slotId,
+    int? requestId,
+    required String idempotencyKey,
+  }) => remoteDataSource.selectParkingSlot(
+    slotId: slotId,
+    requestId: requestId,
+    idempotencyKey: idempotencyKey,
+  );
+
+  @override
+  Future<ApiBinaryResponse> getParkingReceipt(int requestId) =>
+      remoteDataSource.getParkingReceipt(requestId);
+
+  @override
+  Future<ParkingSlotRequest> submitSlotRequest(ParkingSlotRequest request) =>
+      remoteDataSource.submitSlotRequest(request);
+
+  @override
+  Future<ParkingSlotRequestsResponse> getRentalParking() => remoteDataSource.getRentalParking();
+
+  @override
+  Future<GuestParkingRequestSummary> cancelParkingRequest(
+    int requestId, {
+    String? reason,
+  }) => remoteDataSource.cancelParkingRequest(requestId, reason: reason);
+
+
 
   @override
   Future<List<ParkingSpace>> getSpaces() => localDataSource.getSpaces();
@@ -53,9 +94,7 @@ class ParkingRepositoryImpl implements ParkingRepository {
   Future<List<ParkingSlotRequest>> getSlotRequests() =>
       localDataSource.getSlotRequests();
 
-  @override
-  Future<ParkingSlotRequest> submitSlotRequest(ParkingSlotRequest request) =>
-      localDataSource.submitSlotRequest(request);
+  
 
   @override
   Future<List<ParkingAvailabilityEntry>> getAvailabilityForRange({
@@ -78,4 +117,6 @@ class ParkingRepositoryImpl implements ParkingRepository {
     String vehicle,
     String plate,
   ) => localDataSource.updateVehicle(space, vehicle, plate);
+
+
 }

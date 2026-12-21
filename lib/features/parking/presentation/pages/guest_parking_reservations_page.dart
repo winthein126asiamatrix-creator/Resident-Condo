@@ -76,7 +76,7 @@ class GuestParkingReservationsPage extends GetView<ParkingController> {
                       arguments: request.id,
                     ),
                     onCancel: request.canCancel
-                        ? () => showGuestParkingRequestCancellation(context)
+                        ? () => confirmCancelRequest(context,request)
                         : null,
                   ),
                 ),

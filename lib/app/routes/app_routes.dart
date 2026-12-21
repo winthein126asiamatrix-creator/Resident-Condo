@@ -43,6 +43,8 @@ abstract final class AppRoutes {
   static const parkingGuestReservations = '/parking/guest-reservations';
   static const parkingGuestReservationDetail =
       '/parking/guest-reservations/detail';
+  static const parkingVisitors = '/parking/visitors';
+  static const parkingVisitorDetail = '/parking/visitors/detail';
   static const complaints = '/complaints';
   static const complaintCreate = '/complaints/create';
   static const complaintDetail = '/complaints/detail';

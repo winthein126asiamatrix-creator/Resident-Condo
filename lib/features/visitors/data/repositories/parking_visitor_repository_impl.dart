@@ -1,0 +1,28 @@
+import '../../../../core/network/dio_api_service.dart';
+import '../../domain/entities/parking_visitor.dart';
+import '../../domain/repositories/parking_visitor_repository.dart';
+import '../datasources/parking_visitor_remote_data_source.dart';
+
+class ParkingVisitorRepositoryImpl implements ParkingVisitorRepository {
+  const ParkingVisitorRepositoryImpl(this.remoteDataSource);
+
+  final ParkingVisitorRemoteDataSource remoteDataSource;
+
+  @override
+  Future<VisitorListResponse> getVisitors({
+    required int page,
+    required int limit,
+  }) => remoteDataSource.getVisitors(page: page, limit: limit);
+
+  @override
+  Future<VisitorDetail> getVisitor(int id) =>
+      remoteDataSource.getVisitor(id);
+
+  @override
+  Future<VisitorSummary> cancelVisitor(int id) =>
+      remoteDataSource.cancelVisitor(id);
+
+  @override
+  Future<ApiBinaryResponse> getVisitorPass(int id) =>
+      remoteDataSource.getVisitorPass(id);
+}

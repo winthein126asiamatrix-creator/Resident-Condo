@@ -1,7 +1,7 @@
 /// A vehicle type offered by `GET /parking/vehicle-types`.
 ///
-/// The backend `id` is the only value that may be sent as `vehicle_type_id`;
-/// the [name] is display text and the [code] identifies the type locally.
+/// The backend [id] is the only value that may be sent as `vehicle_type`; the
+/// [name] is display text and the [code] identifies the type locally.
 class ParkingVehicleType {
   const ParkingVehicleType({
     required this.id,
@@ -9,7 +9,9 @@ class ParkingVehicleType {
     required this.code,
   });
 
-  final int id;
+  /// API-provided identifier, kept as a [String] because the backend may use
+  /// non-numeric ids such as `a23`.
+  final String id;
   final String name;
   final String code;
 
@@ -17,12 +19,12 @@ class ParkingVehicleType {
   static ParkingVehicleType? tryParse(Object? json) {
     if (json is! Map) return null;
     final map = Map<String, dynamic>.from(json);
-    final id = _nullableInt(map['id']);
-    if (id == null) return null;
+    final id = _asString(map['id']).trim();
+    if (id.isEmpty) return null;
     return ParkingVehicleType(
       id: id,
       name: _asString(map['name']).trim(),
-      code: _asString(map['code']).trim().toLowerCase(),
+      code: _asString(map['code']).trim(),
     );
   }
 
@@ -54,13 +56,6 @@ class ParkingVehicleTypesResponse {
 
   factory ParkingVehicleTypesResponse.fromJson(Map<String, dynamic> json) =>
       parse(json);
-}
-
-int? _nullableInt(Object? value) {
-  if (value == null || value == false) return null;
-  if (value is int) return value;
-  if (value is num) return value.toInt();
-  return int.tryParse('$value');
 }
 
 String _asString(Object? value) =>

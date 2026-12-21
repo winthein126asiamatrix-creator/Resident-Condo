@@ -26,6 +26,7 @@ Color slotRequestStatusColor(ParkingSlotRequestStatus status) {
     ParkingSlotRequestStatus.pending => AppPalette.warning,
     ParkingSlotRequestStatus.approved => AppPalette.success,
     ParkingSlotRequestStatus.rejected => AppPalette.danger,
+    ParkingSlotRequestStatus.active => AppPalette.success
   };
 }
 
@@ -60,6 +61,7 @@ Future<bool> showAdditionalSlotRequestSheet(
     isScrollControlled: true,
     backgroundColor: tokens.surface,
     clipBehavior: Clip.antiAlias,
+    
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
     ),
@@ -83,7 +85,7 @@ class _AdditionalSlotRequestSheetState
   final _formKey = GlobalKey<FormState>();
   final _notes = TextEditingController();
 
-  int _slots = 1;
+  int _months = 1;
   DateTime? _startDate;
   String? _dateError;
   String? _submitError;
@@ -117,7 +119,7 @@ class _AdditionalSlotRequestSheetState
     if (!formValid || _startDate == null) return;
 
     final created = await widget.controller.submitSlotRequest(
-      requestedSlots: _slots,
+      durationInMonths: _months,
       preferredStartDate: _startDate!,
       notes: _notes.text,
     );
@@ -276,7 +278,7 @@ class _AdditionalSlotRequestSheetState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          'Number of Additional Slots',
+          'Rental Duration(Months)',
           style: AppTextStyles.of(context).fieldLabel,
         ),
         AppSpacing.fieldLabelGap.heightBox(),
@@ -291,20 +293,20 @@ class _AdditionalSlotRequestSheetState
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'How many extra bays do you need?',
+                  'How long do you need the parking space?',
                   style: TextStyle(color: tokens.muted, fontSize: 12.sp),
                 ),
               ),
               _SlotStepperButton(
                 key: const Key('slot-request-slots-minus'),
                 icon: Icons.remove_rounded,
-                onPressed: _slots > 1 ? () => setState(() => _slots--) : null,
+                onPressed: _months > 1 ? () => setState(() => _months--) : null,
               ),
               10.w.widthBox(),
               SizedBox(
                 width: 24,
                 child: Text(
-                  '$_slots',
+                  '$_months',
                   key: const Key('slot-request-slots-value'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -318,8 +320,8 @@ class _AdditionalSlotRequestSheetState
               _SlotStepperButton(
                 key: const Key('slot-request-slots-plus'),
                 icon: Icons.add_rounded,
-                onPressed: _slots < SlotRequestRules.maxSlotsPerRequest
-                    ? () => setState(() => _slots++)
+                onPressed: _months < SlotRequestRules.maxSlotsPerRequest
+                    ? () => setState(() => _months++)
                     : null,
               ),
             ],
@@ -451,7 +453,7 @@ class SlotRequestCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      request.id,
+                      request.name,
                       style: TextStyle(
                         color: tokens.ink,
                         fontSize: 14.sp,
@@ -461,7 +463,7 @@ class SlotRequestCard extends StatelessWidget {
                     ),
                     2.h.heightBox(),
                     Text(
-                      'Requested ${AppDates.format(request.requestDate)}',
+                      'Requested ${AppDates.format(request.startDate)}',
                       style: TextStyle(color: tokens.muted, fontSize: 10.5.sp),
                     ),
                   ],
@@ -478,13 +480,11 @@ class SlotRequestCard extends StatelessWidget {
             children: <Widget>[
               _SlotRequestMeta(
                 icon: Icons.confirmation_number_outlined,
-                text: request.requestedSlots == 1
-                    ? '1 additional slot'
-                    : '${request.requestedSlots} additional slots',
+                text:  '${request.durationMonths} months',
               ),
               _SlotRequestMeta(
                 icon: Icons.event_available_outlined,
-                text: 'Start ${AppDates.format(request.preferredStartDate)}',
+                text: 'Start ${AppDates.format(request.startDate)}',
               ),
             ],
           ),
@@ -624,7 +624,7 @@ class _SlotRequestDetailsSheet extends StatelessWidget {
             Row(
               children: <Widget>[
                 Text(
-                  request.id,
+                  request.name,
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 15.sp,
@@ -642,16 +642,16 @@ class _SlotRequestDetailsSheet extends StatelessWidget {
               child: Column(
                 children: <Widget>[
                   AppLabelValueRow(
-                    label: 'Requested slots',
-                    value: '${request.requestedSlots}',
+                    label: 'Rental Duration',
+                    value: '${request.durationMonths}',
                   ),
                   AppLabelValueRow(
                     label: 'Request date',
-                    value: AppDates.format(request.requestDate),
+                    value: AppDates.format(request.startDate),
                   ),
                   AppLabelValueRow(
                     label: 'Preferred start',
-                    value: AppDates.format(request.preferredStartDate),
+                    value: AppDates.format(request.startDate),
                   ),
                   AppLabelValueRow(
                     label: 'Status',
@@ -661,12 +661,12 @@ class _SlotRequestDetailsSheet extends StatelessWidget {
               ),
             ),
             12.h.heightBox(),
-            if (request.notes.trim().isNotEmpty) ...<Widget>[
+            if (request.note.trim().isNotEmpty) ...<Widget>[
               12.h.heightBox(),
               AppSectionCard(
                 title: 'Additional notes',
                 child: Text(
-                  request.notes,
+                  request.note,
                   style: TextStyle(
                     color: tokens.mutedStrong,
                     fontSize: 12.5.sp,

@@ -1,0 +1,372 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+
+import 'package:test/app/routes/app_routes.dart';
+import 'package:test/core/files/pdf_file_saver.dart';
+import 'package:test/core/network/api_exception.dart';
+import 'package:test/features/visitors/data/repositories/parking_visitor_repository_impl.dart';
+import 'package:test/features/visitors/domain/entities/parking_visitor.dart';
+import 'package:test/features/visitors/domain/usecases/parking_visitor_usecases.dart';
+import 'package:test/features/visitors/presentation/controllers/parking_visitor_controller.dart';
+import 'package:test/features/visitors/presentation/pages/visitor_detail_page.dart';
+import 'package:test/features/visitors/presentation/pages/visitor_list_page.dart';
+
+import '../parking/support/parking_test_support.dart';
+
+class _FakePdfFileSaver extends PdfFileSaver {
+  _FakePdfFileSaver();
+
+  final List<String> savedNames = [];
+
+  @override
+  Future<PdfSaveResult> save({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    savedNames.add(fileName);
+    return PdfSaveResult(fileName: fileName, location: 'memory/$fileName');
+  }
+}
+
+VisitorSummary visitor({
+  required int id,
+  String name = 'Aung Aung',
+  String state = 'submitted',
+  int? parkingRequestId,
+}) {
+  return VisitorSummary(
+    id: id,
+    reference: 'VIS/2026/000$id',
+    name: name,
+    stateValue: state,
+    parkingRequestId: parkingRequestId,
+  );
+}
+
+Future<FakeParkingRemoteDataSource> pumpVisitorsPage(
+  WidgetTester tester, {
+  FakeParkingRemoteDataSource? remote,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  addTearDown(Get.reset);
+
+  final remoteDataSource = remote ?? FakeParkingRemoteDataSource();
+  Get.put<ParkingVisitorController>(
+    ParkingVisitorController(
+      ParkingVisitorUseCases(
+        ParkingVisitorRepositoryImpl(remoteDataSource),
+      ),
+    ),
+  );
+
+  await tester.pumpWidget(
+    ScreenUtilInit(
+      designSize: const Size(390, 844),
+      builder: (context, _) => GetMaterialApp(
+        initialRoute: AppRoutes.parkingVisitors,
+        getPages: [
+          GetPage(
+            name: AppRoutes.parkingVisitors,
+            page: () => const VisitorListPage(),
+          ),
+          GetPage(
+            name: AppRoutes.parkingVisitorDetail,
+            page: () => const Scaffold(body: Text('visitor-detail-marker')),
+          ),
+        ],
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return remoteDataSource;
+}
+
+Future<(FakeParkingRemoteDataSource, _FakePdfFileSaver)> pumpVisitorDetailPage(
+  WidgetTester tester, {
+  FakeParkingRemoteDataSource? remote,
+  int visitorId = 7,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  addTearDown(Get.reset);
+
+  final remoteDataSource = remote ?? FakeParkingRemoteDataSource();
+  final saver = _FakePdfFileSaver();
+  Get.put<ParkingVisitorController>(
+    ParkingVisitorController(
+      ParkingVisitorUseCases(
+        ParkingVisitorRepositoryImpl(remoteDataSource),
+      ),
+      pdfFileSaver: saver,
+    ),
+  );
+
+  await tester.pumpWidget(
+    ScreenUtilInit(
+      designSize: const Size(390, 844),
+      builder: (context, _) =>
+          GetMaterialApp(home: VisitorDetailPage(visitorId: visitorId)),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return (remoteDataSource, saver);
+}
+
+void main() {
+  test('the lobby and guest parking visitor routes are distinct', () {
+    expect(AppRoutes.visitors, isNot(AppRoutes.parkingVisitors));
+    expect(AppRoutes.parkingVisitors, '/parking/visitors');
+    expect(AppRoutes.parkingVisitorDetail, '/parking/visitors/detail');
+  });
+
+  testWidgets('each visitor route resolves to its own destination', (
+    tester,
+  ) async {
+    addTearDown(Get.reset);
+    await tester.pumpWidget(
+      GetMaterialApp(
+        initialRoute: AppRoutes.visitors,
+        getPages: [
+          GetPage(
+            name: AppRoutes.visitors,
+            page: () => const Scaffold(body: Text('lobby-visitors-marker')),
+          ),
+          GetPage(
+            name: AppRoutes.parkingVisitors,
+            page: () => const Scaffold(body: Text('guest-visitors-marker')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('lobby-visitors-marker'), findsOneWidget);
+
+    Get.toNamed(AppRoutes.parkingVisitors);
+    await tester.pumpAndSettle();
+
+    expect(find.text('guest-visitors-marker'), findsOneWidget);
+    expect(find.text('lobby-visitors-marker'), findsNothing);
+  });
+
+  group('visitor list', () {
+    testWidgets('the guest parking page has its own title', (tester) async {
+      await pumpVisitorsPage(tester);
+
+      expect(find.text('Guest parking visitors'), findsOneWidget);
+      // The lobby Visitors page keeps its own title.
+      expect(find.text('Visitors'), findsNothing);
+    });
+
+    testWidgets('renders the API visitors', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorsListResponse = VisitorListResponse(
+          items: [
+            visitor(id: 7, name: 'Aung Aung', parkingRequestId: 21),
+            visitor(id: 8, name: 'Su Su', state: 'cancelled'),
+          ],
+          page: 1,
+          limit: 20,
+          total: 2,
+        );
+
+      await pumpVisitorsPage(tester, remote: remote);
+
+      expect(find.text('Aung Aung'), findsOneWidget);
+      expect(find.text('Su Su'), findsOneWidget);
+      expect(find.text('Submitted'), findsOneWidget);
+      expect(find.text('Cancelled'), findsOneWidget);
+      expect(find.text('Parking request #21'), findsOneWidget);
+    });
+
+    testWidgets('shows the empty state', (tester) async {
+      await pumpVisitorsPage(tester);
+
+      expect(find.text('No visitors'), findsOneWidget);
+    });
+
+    testWidgets('shows an error with retry', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorsListError = const ApiException(
+          'No connection. Check your network and try again.',
+          kind: ApiFailureKind.network,
+        );
+
+      await pumpVisitorsPage(tester, remote: remote);
+
+      expect(find.text('Unable to load visitors'), findsOneWidget);
+
+      remote.visitorsListError = null;
+      remote.visitorsListResponse = VisitorListResponse(
+        items: [visitor(id: 7)],
+        page: 1,
+        limit: 20,
+        total: 1,
+      );
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aung Aung'), findsOneWidget);
+    });
+
+    testWidgets('loads the next page on request', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorsListResponse = VisitorListResponse(
+          items: [
+            visitor(id: 7),
+            visitor(id: 8, name: 'Su Su'),
+          ],
+          page: 1,
+          limit: 20,
+          total: 3,
+        );
+
+      await pumpVisitorsPage(tester, remote: remote);
+      expect(
+        find.byKey(const Key('parking-visitors-load-more')),
+        findsOneWidget,
+      );
+
+      remote.visitorsListResponse = VisitorListResponse(
+        items: [visitor(id: 9, name: 'Kyaw Kyaw')],
+        page: 2,
+        limit: 20,
+        total: 3,
+      );
+      await tester.tap(find.byKey(const Key('parking-visitors-load-more')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kyaw Kyaw'), findsOneWidget);
+      expect(find.byKey(const Key('parking-visitors-load-more')), findsNothing);
+    });
+
+    testWidgets('a visitor opens the visitor detail route', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorsListResponse = VisitorListResponse(
+          items: [visitor(id: 7)],
+          page: 1,
+          limit: 20,
+          total: 1,
+        );
+
+      await pumpVisitorsPage(tester, remote: remote);
+      await tester.tap(find.text('Aung Aung'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('visitor-detail-marker'), findsOneWidget);
+    });
+  });
+
+  group('visitor detail', () {
+    testWidgets('renders the visitor fields', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          reference: 'VIS/2026/0007',
+          phone: '09******678',
+          stateValue: 'submitted',
+          hostUnit: 'Tower A - 1001',
+          hasVehicle: true,
+          plateNumber: 'YGN-1234',
+          parkingRequestId: 21,
+          parkingState: 'new',
+          canCancel: true,
+        );
+
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('Aung Aung'), findsOneWidget);
+      expect(find.text('VIS/2026/0007'), findsWidgets);
+      expect(find.text('09******678'), findsOneWidget);
+      expect(find.text('YGN-1234'), findsOneWidget);
+      expect(find.text('#21'), findsOneWidget);
+    });
+
+    testWidgets('downloads the pass using the Visitor ID', (tester) async {
+      final (remote, saver) = await pumpVisitorDetailPage(tester);
+
+      await tester.tap(find.byKey(const Key('visitor-pass-download')));
+      await tester.pumpAndSettle();
+
+      // Visitor ID 7 - never the parking request id.
+      expect(remote.passVisitorIds, [7]);
+      expect(saver.savedNames.single, 'Visitor-Pass-VIS-7.pdf');
+    });
+
+    testWidgets('cancels the visitor after confirmation', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          canCancel: true,
+        );
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      await tester.tap(find.byKey(const Key('visitor-cancel')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cancel this visitor?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Cancel visitor'));
+      await tester.pumpAndSettle();
+
+      expect(remote.cancelledVisitorIds, [7]);
+    });
+
+    testWidgets('hides cancel when the backend says it is not allowed', (
+      tester,
+    ) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = const VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          canCancel: false,
+        );
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.byKey(const Key('visitor-cancel')), findsNothing);
+    });
+
+    testWidgets('hides cancel for an already cancelled visitor', (
+      tester,
+    ) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = const VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'cancelled',
+          canCancel: true,
+        );
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.byKey(const Key('visitor-cancel')), findsNothing);
+    });
+
+    testWidgets('shows an error with retry', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailError = const ApiException(
+          'Visitor not found.',
+          kind: ApiFailureKind.notFound,
+          statusCode: 404,
+        );
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('Unable to load this visitor'), findsOneWidget);
+
+      remote.visitorDetailError = null;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      // The fake's default visitor is Ko Aung.
+      expect(find.text('Ko Aung'), findsOneWidget);
+    });
+  });
+}

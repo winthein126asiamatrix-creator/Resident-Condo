@@ -24,7 +24,7 @@ class ParkingLocalDataSource {
        _guestParkingReservations = List.of(
          guestParkingReservations ?? _initialGuestParkingReservations,
        ),
-       _slotRequests = List.of(slotRequests ?? _initialSlotRequests),
+       _slotRequests = List.of(slotRequests ?? []),
        _now = now ?? DateTime.now;
 
   final List<ParkingSpace> _spaces;
@@ -175,36 +175,7 @@ class ParkingLocalDataSource {
 
   Future<List<ParkingSpace>> getSpaces() async => List.unmodifiable(_spaces);
 
-  static final List<ParkingSlotRequest> _initialSlotRequests = [
-    ParkingSlotRequest(
-      id: 'PSR-001',
-      requestedSlots: 1,
-      requestDate: DateTime.utc(2026, 9, 20),
-      preferredStartDate: DateTime.utc(2026, 10, 1),
-      reason: 'A second car for the family.',
-      parkingType: ParkingType.assigned,
-      status: ParkingSlotRequestStatus.pending,
-    ),
-    ParkingSlotRequest(
-      id: 'PSR-002',
-      requestedSlots: 2,
-      requestDate: DateTime.utc(2026, 9, 14),
-      preferredStartDate: DateTime.utc(2026, 9, 22),
-      reason: 'Visitors staying over the holidays.',
-      notes: 'Two covered bays if possible.',
-      parkingType: ParkingType.covered,
-      status: ParkingSlotRequestStatus.approved,
-    ),
-    ParkingSlotRequest(
-      id: 'PSR-003',
-      requestedSlots: 1,
-      requestDate: DateTime.utc(2026, 9, 7),
-      preferredStartDate: DateTime.utc(2026, 9, 10),
-      reason: 'Temporary slot while my car was repaired.',
-      parkingType: ParkingType.openAir,
-      status: ParkingSlotRequestStatus.rejected,
-    ),
-  ];
+  
 
   Future<ParkingSpace?> getMySpace() async {
     for (final space in _spaces) {
@@ -227,41 +198,33 @@ class ParkingLocalDataSource {
   ///
   /// The entitlement never changes here: only management can approve a
   /// request, and only an approved request adds slots to the resident.
-  Future<ParkingSlotRequest> submitSlotRequest(
-    ParkingSlotRequest request,
-  ) async {
-    final now = _now();
-    final validation = SlotRequestRules.validate(
-      requestedSlots: request.requestedSlots,
-      preferredStartDate: request.preferredStartDate,
-      now: now,
-    );
-    if (validation != null) {
-      throw AppException(validation);
-    }
-    final created = ParkingSlotRequest(
-      id: _nextSlotRequestId(),
-      requestedSlots: request.requestedSlots,
-      requestDate: SlotRequestRules.dateOnly(now),
-      preferredStartDate: SlotRequestRules.dateOnly(request.preferredStartDate),
-      reason: request.reason.trim(),
-      notes: request.notes.trim(),
-      parkingType: request.parkingType,
-      status: ParkingSlotRequestStatus.pending,
-    );
-    _slotRequests.insert(0, created);
-    return created;
-  }
+  // Future<ParkingSlotRequest> submitSlotRequest(
+  //   ParkingSlotRequest request,
+  // ) async {
+  //   final now = _now();
+  //   final validation = SlotRequestRules.validate(
+  //     durationMonths: request.durationMonths,
+  //     preferredStartDate: request.startDate,
+  //     now: now,
+  //   );
+  //   if (validation != null) {
+  //     throw AppException(validation);
+  //   }
+  //   final created = ParkingSlotRequest(
+  //     id: _nextSlotRequestId(),
+  //     requestedSlots: request.requestedSlots,
+  //     requestDate: SlotRequestRules.dateOnly(now),
+  //     preferredStartDate: SlotRequestRules.dateOnly(request.preferredStartDate),
+  //     reason: request.reason.trim(),
+  //     notes: request.notes.trim(),
+  //     parkingType: request.parkingType,
+  //     status: ParkingSlotRequestStatus.pending,
+  //   );
+  //   _slotRequests.insert(0, created);
+  //   return created;
+  // }
 
-  /// Sequential `PSR-###` id, so a new request never repeats an existing one.
-  String _nextSlotRequestId() {
-    var highest = 0;
-    for (final request in _slotRequests) {
-      final suffix = int.tryParse(request.id.split('-').last) ?? 0;
-      if (suffix > highest) highest = suffix;
-    }
-    return 'PSR-${(highest + 1).toString().padLeft(3, '0')}';
-  }
+  
 
   Future<List<ParkingAvailabilityEntry>> getAvailabilityForRange({
     required DateTime start,

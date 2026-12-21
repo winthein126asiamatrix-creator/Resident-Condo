@@ -1,0 +1,71 @@
+import '../../../../core/network/api_end_points.dart';
+import '../../../../core/network/dio_api_service.dart';
+import '../../domain/entities/parking_visitor.dart';
+
+/// Visitor record APIs owned by the Visitor feature.
+///
+/// Every method here takes a **Visitor ID** - the id returned by
+/// `GET /parking/visitors` - never the parking Request ID.
+abstract interface class ParkingVisitorRemoteDataSource {
+  Future<VisitorListResponse> getVisitors({
+    required int page,
+    required int limit,
+  });
+
+  Future<VisitorDetail> getVisitor(int id);
+
+  Future<VisitorSummary> cancelVisitor(int id);
+
+  Future<ApiBinaryResponse> getVisitorPass(int id);
+}
+
+class ApiParkingVisitorRemoteDataSource
+    implements ParkingVisitorRemoteDataSource {
+  const ApiParkingVisitorRemoteDataSource(this._service);
+
+  final DioApiService _service;
+
+  @override
+  Future<VisitorListResponse> getVisitors({
+    required int page,
+    required int limit,
+  }) {
+    return _service.get<VisitorListResponse>(
+      ApiEndPoints.parkingVisitors,
+      query: <String, dynamic>{'page': page, 'limit': limit},
+      parse: VisitorListResponse.parse,
+    );
+  }
+
+  @override
+  Future<VisitorDetail> getVisitor(int id) {
+    return _service.get<VisitorDetail>(
+      ApiEndPoints.parkingVisitor(id),
+      parse: (json) {
+        if (json is! Map) {
+          throw const FormatException('Invalid visitor details.');
+        }
+        return VisitorDetail.fromJson(Map<String, dynamic>.from(json));
+      },
+    );
+  }
+
+  @override
+  Future<VisitorSummary> cancelVisitor(int id) {
+    return _service.post<VisitorSummary>(
+      ApiEndPoints.parkingVisitorCancel(id),
+      data: const <String, dynamic>{},
+      parse: (json) {
+        if (json is! Map) {
+          throw const FormatException('Invalid visitor response.');
+        }
+        return VisitorSummary.fromJson(Map<String, dynamic>.from(json));
+      },
+    );
+  }
+
+  @override
+  Future<ApiBinaryResponse> getVisitorPass(int id) {
+    return _service.getBytes(ApiEndPoints.parkingVisitorPass(id));
+  }
+}

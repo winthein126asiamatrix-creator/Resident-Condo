@@ -1,7 +1,9 @@
+import '../../../../core/network/dio_api_service.dart';
 import '../entities/guest_parking_request.dart';
 import '../entities/guest_parking_reservation.dart';
 import '../entities/my_parking.dart';
 import '../entities/parking.dart';
+import '../entities/parking_slot.dart';
 import '../entities/parking_visitor.dart';
 import '../entities/parking_vehicle_type.dart';
 
@@ -11,8 +13,9 @@ abstract interface class ParkingRepository {
 
   /// Registers a visitor through `POST /parking/visitors`.
   Future<VisitorRegistrationResponse> registerVisitor(
-    VisitorRegistrationRequest request,
-  );
+    VisitorRegistrationRequest request, {
+    String? idempotencyKey,
+  });
 
   /// Vehicle type catalogue from `GET /parking/vehicle-types`.
   Future<ParkingVehicleTypesResponse> getVehicleTypes();
@@ -26,6 +29,30 @@ abstract interface class ParkingRepository {
   /// One guest parking request, fetched from the backend so another
   /// resident's request can never be read.
   Future<GuestParkingRequestDetails> getGuestParkingRequestDetails(int id);
+
+  /// Free visitor slots for the pending request, paginated.
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
+  });
+
+  /// Selects or changes a slot (`slot_id` is the API integer id).
+  Future<GuestParkingRequestSummary> selectParkingSlot({
+    required int slotId,
+    int? requestId,
+    required String idempotencyKey,
+  });
+
+  /// Fee receipt PDF for a request, by **Request ID**.
+  Future<ApiBinaryResponse> getParkingReceipt(int requestId);
+
+  /// Cancels a parking request by **Request ID**
+  /// (`POST /parking/requests/{id}/cancel`).
+  Future<GuestParkingRequestSummary> cancelParkingRequest(
+    int requestId, {
+    String? reason,
+  });
 
   Future<List<ParkingSpace>> getSpaces();
 
@@ -42,6 +69,8 @@ abstract interface class ParkingRepository {
   Future<List<ParkingSlotRequest>> getSlotRequests();
 
   Future<ParkingSlotRequest> submitSlotRequest(ParkingSlotRequest request);
+
+   Future<ParkingSlotRequestsResponse> getRentalParking();
 
   /// Availability of every space for the half-open range `[start, end)`.
   Future<List<ParkingAvailabilityEntry>> getAvailabilityForRange({
