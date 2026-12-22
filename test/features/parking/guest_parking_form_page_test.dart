@@ -207,6 +207,18 @@ Future<void> _pickScheduleDefaults(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _selectSlotFromSheet(
+  WidgetTester tester,
+  String code,
+) async {
+  await tester.tap(find.byKey(const Key('parking-slot-field')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(code));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('parking-slot-confirm')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _fillRequiredFields(WidgetTester tester) async {
   await tester.enterText(
     find.byKey(const Key('guest-visitor-name')),
@@ -458,9 +470,11 @@ void main() {
     tester,
   ) async {
     final remote = await _pumpGuestParkingForm(tester);
+    remote.availableSlotsResponse = _slotsWith(_buildSlot());
 
     await _pickScheduleDefaults(tester);
     await _fillRequiredFields(tester);
+    await _selectSlotFromSheet(tester, 'B1-V-003');
 
     expect(_submitAction(tester).onPressed, isNotNull);
     await tester.tap(find.byKey(const Key('guest-parking-submit')));
@@ -498,8 +512,7 @@ void main() {
     await _pickScheduleDefaults(tester);
     await _fillRequiredFields(tester);
 
-    await tester.tap(find.text('B1-V-003'));
-    await tester.pumpAndSettle();
+    await _selectSlotFromSheet(tester, 'B1-V-003');
 
     await tester.tap(find.byKey(const Key('guest-parking-submit')));
     await tester.pumpAndSettle();
@@ -518,8 +531,7 @@ void main() {
     await _pickScheduleDefaults(tester);
     await _fillRequiredFields(tester);
 
-    await tester.tap(find.text('B1-V-003'));
-    await tester.pumpAndSettle();
+    await _selectSlotFromSheet(tester, 'B1-V-003');
 
     // Any part of the schedule changing invalidates the choice.
     await _pickTime(
@@ -531,14 +543,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('guest-parking-submit')));
-    await tester.pumpAndSettle();
-
-    expect(remote.registrations.single.slotId, isNull);
-    expect(
-      remote.registrations.single.toJson().containsKey('slot_id'),
-      isFalse,
-    );
+    expect(find.text('Select Parking Slot'), findsOneWidget);
+    expect(_submitAction(tester).onPressed, isNull);
   });
 
   testWidgets('a slot conflict clears the selection and refreshes slots', (
@@ -555,8 +561,7 @@ void main() {
 
     await _pickScheduleDefaults(tester);
     await _fillRequiredFields(tester);
-    await tester.tap(find.text('B1-V-003'));
-    await tester.pumpAndSettle();
+    await _selectSlotFromSheet(tester, 'B1-V-003');
     final callsBefore = remote.slotsCalls;
 
     await tester.tap(find.byKey(const Key('guest-parking-submit')));
@@ -576,6 +581,7 @@ void main() {
 
   testWidgets('registration failure shows the backend message', (tester) async {
     final remote = FakeParkingRemoteDataSource()
+      ..availableSlotsResponse = _slotsWith(_buildSlot())
       ..registrationError = const ApiException(
         'An active parking request already exists.',
         kind: ApiFailureKind.server,
@@ -585,6 +591,7 @@ void main() {
 
     await _pickScheduleDefaults(tester);
     await _fillRequiredFields(tester);
+    await _selectSlotFromSheet(tester, 'B1-V-003');
     await tester.tap(find.byKey(const Key('guest-parking-submit')));
     await tester.pumpAndSettle();
 

@@ -185,8 +185,14 @@ void main() {
       find.byKey(const Key('visitor-plate-field')),
       'YGN-1234',
     );
-    await scrollTo(tester, const Key('visitor-slot-9'));
-    await tester.tap(find.byKey(const Key('visitor-slot-9')));
+    await scrollTo(tester, const Key('parking-slot-field'));
+    // The full slot list is not rendered inline.
+    expect(find.byKey(const Key('parking-slot-option-9')), findsNothing);
+    await tester.tap(find.byKey(const Key('parking-slot-field')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('parking-slot-option-9')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('parking-slot-confirm')));
     await tester.pumpAndSettle();
 
     await scrollTo(tester, const Key('submit-visitor'));

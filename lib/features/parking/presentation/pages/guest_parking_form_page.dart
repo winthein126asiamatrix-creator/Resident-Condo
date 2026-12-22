@@ -18,6 +18,7 @@ import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_form_field.dart';
 import '../../../../core/widgets/app_picker_field.dart';
 import '../../../../core/widgets/app_primary_action.dart';
+import '../../../../core/widgets/parking_slot_picker_field.dart';
 import '../../../../core/widgets/app_segmented_control.dart';
 import '../../../visitors/presentation/controllers/parking_visitor_controller.dart';
 import '../../domain/entities/parking_slot.dart';
@@ -25,7 +26,6 @@ import '../../domain/entities/parking_visitor.dart';
 import '../controllers/parking_controller.dart';
 import '../widgets/guest_parking_form_widgets.dart';
 import '../../../../core/widgets/app_date_card_picker.dart';
-import '../widgets/parking_slot_tile.dart';
 
 /// Guest Vehicle Parking visitor registration form.
 ///
@@ -491,19 +491,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                 title: 'Vehicle information',
               ),
               12.h.heightBox(),
-              // AppSegmentedControl<bool>(
-              //   segments: const {true: 'With vehicle', false: 'No vehicle'},
-              //   value: _hasVehicle,
-              //   optionKey: (value) => 'guest-has-vehicle-$value',
-              //   onChanged: (value) {
-              //     setState(() {
-              //       _hasVehicle = value;
-              //       if (!value) _selectedFormSlotId = null;
-              //     });
-              //     _onScheduleChanged();
-              //   },
-              // ),
-             // if (_hasVehicle) ...[
                 AppSpacing.fieldGap.heightBox(),
                 AppTextField(
                   fieldKey: const Key('guest-vehicle-make'),
@@ -554,17 +541,9 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                   onChanged: (_) => setState(() {}),
                 ),
               if (_slotQuery != null) ...[
-                AppSpacing.sectionGap.heightBox(),
-                GuestFormSectionHeader(
-                  icon: Icons.local_parking_rounded,
-                  title: 'Parking slot ${'optionalLabel'.tr}',
-                  caption: 'Pick a free slot now, or leave it to management.',
-                ),
-                10.h.heightBox(),
+              
                 _buildSlotPicker(),
-              ],
-             // ],
-             
+              ],             
               if (_error != null) ...[
                 AppSpacing.fieldGap.heightBox(),
                 Text(
@@ -589,84 +568,35 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
   }
 
   Widget _buildSlotPicker() {
-    final tokens = AppThemeTokens.of(context);
-    return Obx(() {
-      final slots = controller.availableSlots;
-      final loading = controller.isAvailableSlotsLoading.value;
-      final error = controller.availableSlotsError.value;
-      if (loading && slots.isEmpty) {
-        return AppCard(
-          child: Row(
-            children: [
-              const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              10.w.widthBox(),
-              Expanded(
-                child: Text(
-                  'Checking available slots…',
-                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-                ),
-              ),
-            ],
-          ),
-        );
+    ParkingSlot? selected;
+    for (final slot in controller.availableSlots) {
+      if (slot.id == _selectedFormSlotId) {
+        selected = slot;
+        break;
       }
-      if (error != null && slots.isEmpty) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              error,
-              style: TextStyle(color: AppPalette.danger, fontSize: 12.sp),
-            ),
-            4.h.heightBox(),
-            TextButton(
-              onPressed: () {
-                final query = _slotQuery;
-                if (query != null) {
-                  controller.loadAvailableSlots(query, force: true);
-                }
-              },
-              child: const Text('Try again'),
-            ),
-          ],
-        );
-      }
-      if (slots.isEmpty) {
-        return Text(
-          'No visitor slots are free for this schedule.',
-          style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-        );
-      }
-      return Column(
-        children: [
-          for (final slot in slots)
-            Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: ParkingSlotTile(
-                slot: slot,
-                selected: _selectedFormSlotId == slot.id,
-                onTap: () => setState(() {
-                  // Tapping the selected slot clears the optional choice.
-                  _selectedFormSlotId = _selectedFormSlotId == slot.id
-                      ? null
-                      : slot.id;
-                }),
-              ),
-            ),
-          if (controller.hasMoreAvailableSlots)
-            TextButton(
-              onPressed: loading
-                  ? null
-                  : controller.loadMoreAvailableSlots,
-              child: const Text('Load more slots'),
-            ),
-        ],
-      );
-    });
+    }
+    final source = ParkingSlotPickerSource(
+      slots: () => controller.availableSlots,
+      isLoading: () => controller.isAvailableSlotsLoading.value,
+      // The Parking controller uses one loading flag for both the first page
+      // and load-more.
+      isLoadingMore: () => controller.isAvailableSlotsLoading.value,
+      error: () => controller.availableSlotsError.value,
+      hasMore: () => controller.hasMoreAvailableSlots,
+      onRetry: () async {
+        final query = _slotQuery;
+        if (query != null) {
+          await controller.loadAvailableSlots(query, force: true);
+        }
+      },
+      onLoadMore: controller.loadMoreAvailableSlots,
+    );
+    return ParkingSlotPickerField(
+      source: source,
+      selectedSlot: selected,
+      enabled: !controller.isRegisteringVisitor.value,
+      onConfirmed: (id) => setState(() => _selectedFormSlotId = id),
+    );
   }
 
 
