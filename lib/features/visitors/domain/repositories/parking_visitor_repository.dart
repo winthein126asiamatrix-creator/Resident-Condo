@@ -1,3 +1,4 @@
+import '../../../../core/models/visitor_parking_slot.dart';
 import '../../../../core/network/dio_api_service.dart';
 import '../entities/parking_visitor.dart';
 import '../entities/visitor_registration.dart';
@@ -14,6 +15,12 @@ abstract interface class ParkingVisitorRepository {
   Future<VisitorRegistrationResponse> registerVisitor(
     VisitorRegistrationRequest request, {
     String? idempotencyKey,
+  });
+
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
   });
 
   Future<VisitorSummary> cancelVisitor(int id);

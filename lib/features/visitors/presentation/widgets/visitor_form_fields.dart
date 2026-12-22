@@ -27,6 +27,7 @@ class VisitorScheduleFields extends StatelessWidget {
     required this.onArrivalTimePressed,
     required this.onDepartureTimePressed,
     this.durationLabel,
+    this.enabled = true,
     super.key,
   });
 
@@ -44,6 +45,9 @@ class VisitorScheduleFields extends StatelessWidget {
   final VoidCallback onDepartureTimePressed;
   final String? durationLabel;
 
+  /// Locks the schedule while a registration is in flight.
+  final bool enabled;
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
@@ -57,6 +61,7 @@ class VisitorScheduleFields extends StatelessWidget {
             fieldKey: const Key('visitor-arrival-date'),
             keyPrefix: 'visitor-arrival',
             icon: Icons.login_rounded,
+            enabled: enabled,
             selectedDate: arrivalDate,
             visibleMonth: arrivalMonth,
             onPreviousMonth: () => onArrivalMonthChanged(-1),
@@ -71,6 +76,7 @@ class VisitorScheduleFields extends StatelessWidget {
                 ? 'Select time'
                 : AppTimes.format(arrivalTime!),
             icon: Icons.login_rounded,
+            enabled: enabled,
             onPressed: onArrivalTimePressed,
           ),
           16.h.heightBox(),
@@ -81,6 +87,7 @@ class VisitorScheduleFields extends StatelessWidget {
             fieldKey: const Key('visitor-departure-date'),
             keyPrefix: 'visitor-departure',
             icon: Icons.logout_rounded,
+            enabled: enabled,
             selectedDate: departureDate,
             visibleMonth: departureMonth,
             firstAllowedDate: arrivalDate,
@@ -96,6 +103,7 @@ class VisitorScheduleFields extends StatelessWidget {
                 ? 'Select time'
                 : AppTimes.format(departureTime!),
             icon: Icons.logout_rounded,
+            enabled: enabled,
             onPressed: onDepartureTimePressed,
           ),
           if (durationLabel != null && durationLabel!.isNotEmpty) ...[
@@ -153,6 +161,7 @@ class VisitorVehicleFields extends StatelessWidget {
     required this.brandController,
     required this.modelController,
     required this.colorController,
+    this.enabled = true,
     super.key,
   });
 
@@ -162,6 +171,9 @@ class VisitorVehicleFields extends StatelessWidget {
   final TextEditingController brandController;
   final TextEditingController modelController;
   final TextEditingController colorController;
+
+  /// Locks the toggle and fields while a registration is in flight.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +225,7 @@ class VisitorVehicleFields extends StatelessWidget {
               Switch.adaptive(
                 key: const Key('visitor-has-vehicle'),
                 value: hasVehicle,
-                onChanged: onHasVehicleChanged,
+                onChanged: enabled ? onHasVehicleChanged : null,
               ),
             ],
           ),
@@ -227,6 +239,7 @@ class VisitorVehicleFields extends StatelessWidget {
               controller: plateController,
               hint: 'ABC-1234',
               icon: Icons.pin_outlined,
+              enabled: enabled,
               textCapitalization: TextCapitalization.characters,
               inputFormatters: const [UpperCaseTextFormatter()],
             ),
@@ -237,6 +250,7 @@ class VisitorVehicleFields extends StatelessWidget {
               controller: brandController,
               hint: 'Toyota',
               icon: Icons.factory_outlined,
+              enabled: enabled,
               textCapitalization: TextCapitalization.words,
             ),
             AppSpacing.fieldGap.heightBox(),
@@ -246,6 +260,7 @@ class VisitorVehicleFields extends StatelessWidget {
               controller: modelController,
               hint: 'Prius',
               icon: Icons.directions_car_filled_outlined,
+              enabled: enabled,
               textCapitalization: TextCapitalization.words,
             ),
             AppSpacing.fieldGap.heightBox(),
@@ -255,6 +270,7 @@ class VisitorVehicleFields extends StatelessWidget {
               controller: colorController,
               hint: 'Black',
               icon: Icons.palette_outlined,
+              enabled: enabled,
               textCapitalization: TextCapitalization.words,
             ),
           ],

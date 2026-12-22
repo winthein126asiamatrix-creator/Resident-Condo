@@ -1,3 +1,4 @@
+import '../../../../core/models/visitor_parking_slot.dart';
 import '../../../../core/network/dio_api_service.dart';
 import '../entities/parking_visitor.dart';
 import '../entities/visitor_registration.dart';
@@ -19,6 +20,12 @@ class ParkingVisitorUseCases {
     VisitorRegistrationRequest request, {
     String? idempotencyKey,
   }) => repository.registerVisitor(request, idempotencyKey: idempotencyKey);
+
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
+  }) => repository.getAvailableSlots(page: page, limit: limit, query: query);
 
   Future<VisitorSummary> cancelVisitor(int id) => repository.cancelVisitor(id);
 

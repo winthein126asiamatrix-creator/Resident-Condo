@@ -10,6 +10,7 @@ import 'package:test/core/files/pdf_file_saver.dart';
 import 'package:test/core/network/api_exception.dart';
 import 'package:test/features/visitors/data/repositories/parking_visitor_repository_impl.dart';
 import 'package:test/features/visitors/domain/entities/parking_visitor.dart';
+import 'package:test/features/visitors/domain/entities/visitor_parking_request.dart';
 import 'package:test/features/visitors/domain/usecases/parking_visitor_usecases.dart';
 import 'package:test/features/visitors/presentation/controllers/parking_visitor_controller.dart';
 import 'package:test/features/visitors/presentation/pages/visitor_detail_page.dart';
@@ -380,6 +381,33 @@ void main() {
         );
       await pumpVisitorDetailPage(tester, remote: remote);
 
+      expect(find.byKey(const Key('visitor-cancel')), findsNothing);
+    });
+
+    testWidgets('shows the assigned slot read-only without slot actions', (
+      tester,
+    ) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = const VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          canCancel: false,
+          parkingRequest: VisitorParkingRequest(
+            id: 21,
+            stateValue: 'allotted',
+            slot: 'P-01',
+            tower: 'Tower A',
+          ),
+        );
+
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('P-01'), findsOneWidget);
+      expect(find.text('Allocated'), findsOneWidget);
+      expect(find.text('Select slot'), findsNothing);
+      expect(find.text('Change slot'), findsNothing);
+      expect(find.text('Confirm slot'), findsNothing);
       expect(find.byKey(const Key('visitor-cancel')), findsNothing);
     });
 

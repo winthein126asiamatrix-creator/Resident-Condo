@@ -1,3 +1,4 @@
+import '../../../../core/models/visitor_parking_slot.dart';
 import '../../../../core/network/dio_api_service.dart';
 import '../../domain/entities/parking_visitor.dart';
 import '../../domain/entities/visitor_registration.dart';
@@ -26,6 +27,17 @@ class ParkingVisitorRepositoryImpl implements ParkingVisitorRepository {
   }) => remoteDataSource.registerVisitor(
     request,
     idempotencyKey: idempotencyKey,
+  );
+
+  @override
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
+  }) => remoteDataSource.getAvailableSlots(
+    page: page,
+    limit: limit,
+    query: query,
   );
 
   @override

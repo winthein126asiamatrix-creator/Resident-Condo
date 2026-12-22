@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/files/pdf_file_saver.dart';
 import '../../../../core/files/pdf_validation.dart';
+import '../../../../core/models/visitor_parking_slot.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../domain/entities/parking_visitor.dart';
@@ -18,12 +19,21 @@ class ParkingVisitorController extends GetxController {
     this.useCases, {
     SessionController? sessionController,
     PdfFileSaver? pdfFileSaver,
+    Set<String> slotConflictCodes = const <String>{},
   }) : _sessionController = sessionController,
-       _pdfFileSaver = pdfFileSaver ?? const PdfFileSaver();
+       _pdfFileSaver = pdfFileSaver ?? const PdfFileSaver(),
+       _slotConflictCodes = slotConflictCodes;
 
   final ParkingVisitorUseCases useCases;
   final SessionController? _sessionController;
   final PdfFileSaver _pdfFileSaver;
+
+  /// Backend error codes that are *verified* to mean the chosen slot was lost.
+  ///
+  /// Empty by default: until the Visitor registration contract documents a
+  /// code, no HTTP status is treated as a slot conflict. The mechanism is
+  /// testable by injecting the confirmed codes.
+  final Set<String> _slotConflictCodes;
 
   final visitors = <VisitorSummary>[].obs;
   final visitorsTotal = 0.obs;
@@ -41,6 +51,16 @@ class ParkingVisitorController extends GetxController {
   final visitorRegistrationError = RxnString();
   final lastVisitorRegistration = Rxn<VisitorRegistrationResponse>();
 
+  /// Available visitor slots for the registration form
+  /// (`GET /parking/available-slots`).
+  final availableSlots = <ParkingSlot>[].obs;
+  final availableSlotsPage = 0.obs;
+  final availableSlotsTotal = 0.obs;
+  final isAvailableSlotsLoading = false.obs;
+  final isAvailableSlotsLoadingMore = false.obs;
+  final availableSlotsError = RxnString();
+  final selectedSlotId = RxnInt();
+
   final isCancellingVisitor = false.obs;
   final visitorCancelError = RxnString();
   final isDownloadingVisitorPass = false.obs;
@@ -53,7 +73,12 @@ class ParkingVisitorController extends GetxController {
   int? _visitorDetailInFlightId;
   int _visitorsSeq = 0;
 
+  Future<void>? _slotsInFlight;
+  SlotQuery? _slotsQuery;
+  int _slotsSeq = 0;
+
   static const int visitorsPageSize = 20;
+  static const int slotsPageSize = 20;
 
   SessionController? get _session =>
       _sessionController ??
@@ -74,6 +99,21 @@ class ParkingVisitorController extends GetxController {
   /// claimed as exact for the whole account until every page is loaded.
   int get upcomingVisits =>
       visitors.where((item) => item.isUpcomingAt(DateTime.now())).length;
+
+  bool get hasMoreAvailableSlots =>
+      availableSlots.length < availableSlotsTotal.value;
+
+  ParkingSlot? get selectedSlot {
+    final id = selectedSlotId.value;
+    if (id == null) return null;
+    for (final slot in availableSlots) {
+      if (slot.id == id) return slot;
+    }
+    return null;
+  }
+
+  /// True only while the selected id is still in the loaded availability list.
+  bool get hasSelectedSlot => selectedSlot != null;
 
   /// Loads the first page of visitors.
   Future<void> loadVisitors() async {
@@ -202,11 +242,157 @@ class ParkingVisitorController extends GetxController {
     }
   }
 
+  // ------------------------------------------------- available slots / slot
+
+  /// Loads available visitor slots for [query].
+  ///
+  /// A new query clears the selection and invalidates an older in-flight
+  /// response. A refresh of the same query keeps the selection only if the
+  /// refreshed list still contains it.
+  Future<void> loadAvailableSlots(
+    SlotQuery query, {
+    bool force = false,
+  }) async {
+    final sameQuery = _slotsQuery == query;
+    final existing = _slotsInFlight;
+    if (existing != null && sameQuery) return existing;
+    if (!force && sameQuery && availableSlots.isNotEmpty) return;
+    if (!sameQuery) {
+      // A response for the previous window must not overwrite this one.
+      _slotsSeq++;
+      _slotsInFlight = null;
+      selectedSlotId.value = null;
+    }
+    final future = _runAvailableSlots(query);
+    _slotsInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_slotsInFlight, future)) _slotsInFlight = null;
+    }
+  }
+
+  Future<void> _runAvailableSlots(SlotQuery query) async {
+    final seq = ++_slotsSeq;
+    _slotsQuery = query;
+    isAvailableSlotsLoading.value = true;
+    availableSlotsError.value = null;
+    try {
+      final response = await useCases.getAvailableSlots(
+        page: 1,
+        limit: slotsPageSize,
+        query: query,
+      );
+      if (seq != _slotsSeq) return;
+      availableSlots.assignAll(response.items);
+      availableSlotsPage.value = response.page;
+      availableSlotsTotal.value = response.total;
+      _discardSelectionIfGone();
+    } on AppException catch (error) {
+      if (seq == _slotsSeq) availableSlotsError.value = error.message;
+    } catch (_) {
+      if (seq == _slotsSeq) {
+        availableSlotsError.value = 'Unable to load available slots.';
+      }
+    } finally {
+      if (seq == _slotsSeq) isAvailableSlotsLoading.value = false;
+    }
+  }
+
+  /// Loads the next availability page for the exact query currently shown.
+  Future<void> loadMoreAvailableSlots() async {
+    final query = _slotsQuery;
+    if (query == null) return;
+    if (isAvailableSlotsLoading.value ||
+        isAvailableSlotsLoadingMore.value ||
+        !hasMoreAvailableSlots) {
+      return;
+    }
+    final seq = _slotsSeq;
+    isAvailableSlotsLoadingMore.value = true;
+    try {
+      final response = await useCases.getAvailableSlots(
+        page: availableSlotsPage.value + 1,
+        limit: slotsPageSize,
+        query: query,
+      );
+      if (seq != _slotsSeq) return;
+      final loaded = availableSlots.map((item) => item.id).toSet();
+      availableSlots.addAll(
+        response.items.where((item) => !loaded.contains(item.id)),
+      );
+      availableSlotsPage.value = response.page;
+      availableSlotsTotal.value = response.total;
+      _discardSelectionIfGone();
+    } on AppException catch (error) {
+      if (seq == _slotsSeq) availableSlotsError.value = error.message;
+    } catch (_) {
+      if (seq == _slotsSeq) {
+        availableSlotsError.value = 'Unable to load more slots.';
+      }
+    } finally {
+      if (seq == _slotsSeq) isAvailableSlotsLoadingMore.value = false;
+    }
+  }
+
+  /// Selects a slot that is present in the current availability list.
+  ///
+  /// Passing null clears the selection. An id that is no longer listed is
+  /// ignored, so a stale tile cannot re-select a gone slot.
+  void selectSlot(int? id) {
+    if (id == null) {
+      selectedSlotId.value = null;
+      return;
+    }
+    if (!availableSlots.any((slot) => slot.id == id)) return;
+    selectedSlotId.value = id;
+  }
+
+  /// Refreshes availability for the current query, keeping the selection only
+  /// when the refreshed list still contains it.
+  Future<void> refreshAvailableSlots() async {
+    final query = _slotsQuery;
+    if (query == null) return;
+    await loadAvailableSlots(query, force: true);
+  }
+
+  /// Drops the slot list and selection, e.g. when the schedule is no longer
+  /// valid or the visitor stops bringing a vehicle.
+  void clearAvailableSlots() {
+    _slotsSeq++;
+    _slotsInFlight = null;
+    _slotsQuery = null;
+    availableSlots.clear();
+    availableSlotsPage.value = 0;
+    availableSlotsTotal.value = 0;
+    isAvailableSlotsLoading.value = false;
+    isAvailableSlotsLoadingMore.value = false;
+    availableSlotsError.value = null;
+    selectedSlotId.value = null;
+  }
+
+  void _discardSelectionIfGone() {
+    final id = selectedSlotId.value;
+    if (id == null) return;
+    if (availableSlots.any((slot) => slot.id == id)) return;
+    selectedSlotId.value = null;
+  }
+
+  bool _isVerifiedSlotConflict(ApiException error, int? slotId) {
+    if (slotId == null) return false;
+    final code = error.code?.trim().toUpperCase() ?? '';
+    if (code.isEmpty) return false;
+    return _slotConflictCodes
+        .map((item) => item.trim().toUpperCase())
+        .contains(code);
+  }
+
   /// Registers a visitor through `POST /parking/visitors`.
   ///
-  /// A vehicle registration may also create an *unassigned* parking request;
-  /// the caller must never claim a slot was assigned unless the response says
-  /// so. Duplicate submissions are ignored while one is in flight.
+  /// The Visitor Request and its parking assignment are sent together through
+  /// `slot_id`; no separate slot-confirmation call is made here. The caller
+  /// must never claim a slot was assigned unless the response contains one.
+  /// Duplicate submissions are ignored while one is in flight.
   Future<VisitorRegistrationResponse?> registerVisitor(
     VisitorRegistrationRequest request, {
     String? idempotencyKey,
@@ -216,6 +402,18 @@ class ParkingVisitorController extends GetxController {
     final validation = request.validate();
     if (validation != null) {
       visitorRegistrationError.value = validation;
+      return null;
+    }
+    if (request.hasVehicle && request.slotId == null) {
+      visitorRegistrationError.value =
+          'Select a parking slot for this visit.';
+      return null;
+    }
+    if (request.slotId != null &&
+        !availableSlots.any((slot) => slot.id == request.slotId)) {
+      selectedSlotId.value = null;
+      visitorRegistrationError.value =
+          'The selected parking slot is no longer available.';
       return null;
     }
 
@@ -235,6 +433,13 @@ class ParkingVisitorController extends GetxController {
     } on AppException catch (error) {
       if (userId == _currentUserId) {
         visitorRegistrationError.value = _registrationErrorMessage(error);
+        // Only a verified slot-unavailable code clears the choice. A generic
+        // 409/422 keeps the resident's selection and its validation message.
+        if (error is ApiException &&
+            _isVerifiedSlotConflict(error, request.slotId)) {
+          selectedSlotId.value = null;
+          await refreshAvailableSlots();
+        }
       }
       return null;
     } catch (_) {
@@ -343,6 +548,16 @@ class ParkingVisitorController extends GetxController {
     isRegisteringVisitor.value = false;
     visitorRegistrationError.value = null;
     lastVisitorRegistration.value = null;
+    _slotsInFlight = null;
+    _slotsQuery = null;
+    _slotsSeq++;
+    availableSlots.clear();
+    availableSlotsPage.value = 0;
+    availableSlotsTotal.value = 0;
+    isAvailableSlotsLoading.value = false;
+    isAvailableSlotsLoadingMore.value = false;
+    availableSlotsError.value = null;
+    selectedSlotId.value = null;
     isCancellingVisitor.value = false;
     visitorCancelError.value = null;
     isDownloadingVisitorPass.value = false;

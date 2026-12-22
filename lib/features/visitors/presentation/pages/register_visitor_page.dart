@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
+import '../../../../core/models/visitor_parking_slot.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
@@ -21,6 +23,7 @@ import '../../../../core/widgets/app_section.dart';
 import '../../domain/entities/visitor_registration.dart';
 import '../controllers/parking_visitor_controller.dart';
 import '../widgets/visitor_form_fields.dart';
+import '../widgets/visitor_slot_picker.dart';
 
 /// Registers a visitor through `POST /parking/visitors`.
 ///
@@ -56,6 +59,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
 
   bool _hasVehicle = false;
   String? _error;
+  Timer? _slotDebounce;
 
   /// One key per payload: identical retries reuse it, a changed form gets a
   /// new one, and a success clears it.
@@ -79,6 +83,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
 
   @override
   void dispose() {
+    _slotDebounce?.cancel();
     _nameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
@@ -133,6 +138,33 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
     return parts.isEmpty ? '0 min' : parts.join(' ');
   }
 
+  /// Dates-mode availability query for the current visit window.
+  SlotQuery? get _slotQuery {
+    final arrival = _arrivalInstant;
+    final departure = _departureInstant;
+    if (arrival == null ||
+        departure == null ||
+        !departure.isAfter(arrival)) {
+      return null;
+    }
+    return SlotQuery.forDates(visitFrom: arrival, visitTo: departure);
+  }
+
+  /// A schedule or vehicle change invalidates the selection and reloads the
+  /// availability for the new window.
+  void _onSlotInputsChanged() {
+    controller.selectSlot(null);
+    _slotDebounce?.cancel();
+    final query = _hasVehicle ? _slotQuery : null;
+    if (query == null) {
+      controller.clearAvailableSlots();
+      return;
+    }
+    _slotDebounce = Timer(const Duration(milliseconds: 300), () {
+      unawaited(controller.loadAvailableSlots(query, force: true));
+    });
+  }
+
   void _shiftArrivalMonth(int delta) {
     setState(() {
       _arrivalMonth = DateTime(_arrivalMonth.year, _arrivalMonth.month + delta);
@@ -153,10 +185,12 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
       _arrivalDate = date;
       _normalizeDeparture();
     });
+    _onSlotInputsChanged();
   }
 
   void _selectDepartureDate(DateTime date) {
     setState(() => _departureDate = date);
+    _onSlotInputsChanged();
   }
 
   /// Keeps the departure after the arrival whenever the arrival changes.
@@ -189,6 +223,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
       _arrivalTime = picked;
       _normalizeDeparture();
     });
+    _onSlotInputsChanged();
   }
 
   Future<void> _pickDepartureTime() async {
@@ -199,6 +234,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
     );
     if (picked == null || !mounted) return;
     setState(() => _departureTime = picked);
+    _onSlotInputsChanged();
   }
 
   // ------------------------------------------------------------------
@@ -220,6 +256,16 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
     if (_hasVehicle && _plateController.text.trim().isEmpty) {
       return 'License plate is required when a vehicle is registered.';
     }
+    if (_hasVehicle) {
+      final slotId = controller.selectedSlotId.value;
+      if (slotId == null) {
+        return 'Select an available parking slot.';
+      }
+      if (!controller.availableSlots.any((slot) => slot.id == slotId)) {
+        controller.selectSlot(null);
+        return 'The selected parking slot is no longer available.';
+      }
+    }
     if (_noteController.text.length > VisitorRegistrationRequest.maxNoteLength) {
       return 'The note cannot exceed '
           '${VisitorRegistrationRequest.maxNoteLength} characters.';
@@ -228,6 +274,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
   }
 
   Future<void> _submit() async {
+    if (controller.isRegisteringVisitor.value) return;
     _formKey.currentState?.validate();
     final validation = _validate();
     if (validation != null) {
@@ -247,6 +294,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
       visitFrom: _arrivalInstant!,
       visitTo: _departureInstant!,
       hasVehicle: _hasVehicle,
+      slotId: _hasVehicle ? controller.selectedSlotId.value : null,
       plateNumber: _hasVehicle ? _plateController.text.trim() : null,
       vehicleBrand: _hasVehicle ? _brandController.text.trim() : null,
       vehicleModel: _hasVehicle ? _modelController.text.trim() : null,
@@ -278,12 +326,71 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
 
     _idempotencyKey = null;
     _idempotencySignature = null;
+    await _showRegistrationResult(response, requestedParking: _hasVehicle);
+    if (!mounted) return;
     final visitorId = response.visitor.id;
     if (visitorId == null) {
       Get.back();
       return;
     }
     Get.offNamed(AppRoutes.visitorDetail, arguments: visitorId);
+  }
+
+  /// Reports exactly what the backend returned.
+  ///
+  /// A slot is shown only when the response contains one; the visitor state is
+  /// always the backend's own label and is never converted to "Confirmed".
+  Future<void> _showRegistrationResult(
+    VisitorRegistrationResponse response, {
+    required bool requestedParking,
+  }) {
+    final request = response.request;
+    final assigned = request?.hasAssignedSlot ?? false;
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          !requestedParking || assigned
+              ? 'Visitor registered'
+              : 'Visitor registered - parking not confirmed',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${response.visitor.name} · ${response.visitor.stateLabel}',
+            ),
+            if (!requestedParking) ...[
+              8.h.heightBox(),
+              const Text('No parking was requested for this visit.'),
+            ] else if (assigned) ...[
+              8.h.heightBox(),
+              Text('Parking slot ${request!.slot} is assigned.'),
+            ] else ...[
+              8.h.heightBox(),
+              const Text(
+                'The backend did not return an assigned parking slot. '
+                'Check the visitor details for the latest parking status.',
+              ),
+            ],
+            if (request != null) ...[
+              8.h.heightBox(),
+              Text(
+                'Parking request: ${request.stateLabel}',
+                style: TextStyle(fontSize: 12.sp),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('View visitor'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -296,15 +403,17 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          key: const Key('register-visitor-scroll'),
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.gutter,
-            AppSpacing.pageTop,
-            AppSpacing.gutter,
-            MediaQuery.viewInsetsOf(context).bottom + AppSpacing.pageBottom,
-          ),
-          children: [
+        child: Obx(() {
+          final submitting = controller.isRegisteringVisitor.value;
+          return ListView(
+            key: const Key('register-visitor-scroll'),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.pageTop,
+              AppSpacing.gutter,
+              MediaQuery.viewInsetsOf(context).bottom + AppSpacing.pageBottom,
+            ),
+            children: [
             AppCard(
               color: tokens.brandTint,
               borderColor: tokens.brandSoft,
@@ -315,8 +424,8 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
                   10.w.widthBox(),
                   Expanded(
                     child: Text(
-                      'Your visitor is registered for your unit. A parking '
-                      'slot is only assigned when the parking request gets one.',
+                      'Your visitor is registered for your unit. If they '
+                      'arrive by car, choose a parking slot before submitting.',
                       style: TextStyle(
                         color: tokens.mutedStrong,
                         fontSize: 12.sp,
@@ -339,6 +448,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
                     controller: _nameController,
                     hint: 'Jamie Johnson',
                     icon: Icons.person_outline_rounded,
+                    enabled: !submitting,
                     textCapitalization: TextCapitalization.words,
                   ),
                   AppSpacing.fieldGap.heightBox(),
@@ -348,6 +458,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
                     controller: _phoneController,
                     hint: '+959 9 000 000',
                     icon: Icons.phone_outlined,
+                    enabled: !submitting,
                     keyboardType: TextInputType.phone,
                   ),
                   AppSpacing.fieldGap.heightBox(),
@@ -357,6 +468,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
                     controller: _emailController,
                     hint: 'visitor@example.com',
                     icon: Icons.mail_outline_rounded,
+                    enabled: !submitting,
                     keyboardType: TextInputType.emailAddress,
                   ),
                 ],
@@ -379,18 +491,40 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
               onArrivalTimePressed: _pickArrivalTime,
               onDepartureTimePressed: _pickDepartureTime,
               durationLabel: _durationLabel,
+              enabled: !submitting,
             ),
             AppSpacing.sectionGap.heightBox(),
             VisitorVehicleFields(
               hasVehicle: _hasVehicle,
+              enabled: !submitting,
               onHasVehicleChanged: (value) {
                 setState(() => _hasVehicle = value);
+                _onSlotInputsChanged();
               },
               plateController: _plateController,
               brandController: _brandController,
               modelController: _modelController,
               colorController: _colorController,
             ),
+            if (_hasVehicle) ...[
+              AppSpacing.sectionGap.heightBox(),
+              if (_slotQuery == null)
+                AppCard(
+                  child: Text(
+                    'Select a valid arrival and departure before choosing a '
+                    'parking slot.',
+                    style: TextStyle(
+                      color: tokens.muted,
+                      fontSize: 12.sp,
+                    ),
+                  ),
+                )
+              else
+                VisitorSlotPicker(
+                  controller: controller,
+                  enabled: !submitting,
+                ),
+            ],
             AppSpacing.sectionGap.heightBox(),
             AppCard(
               child: AppTextField(
@@ -399,6 +533,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
                 controller: _noteController,
                 hint: 'Anything the visitor or lobby should know',
                 icon: Icons.notes_rounded,
+                enabled: !submitting,
                 maxLines: 3,
                 maxLength: VisitorRegistrationRequest.maxNoteLength,
               ),
@@ -428,21 +563,16 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
               ),
               12.h.heightBox(),
             ],
-            Obx(
-              () => AppPrimaryAction(
-                key: const Key('submit-visitor'),
-                label: controller.isRegisteringVisitor.value
-                    ? 'Registering…'
-                    : 'Register visitor',
-                icon: Icons.person_add_alt_1_rounded,
-                isLoading: controller.isRegisteringVisitor.value,
-                onPressed: controller.isRegisteringVisitor.value
-                    ? null
-                    : _submit,
-              ),
+            AppPrimaryAction(
+              key: const Key('submit-visitor'),
+              label: submitting ? 'Registering…' : 'Register visitor',
+              icon: Icons.person_add_alt_1_rounded,
+              isLoading: submitting,
+              onPressed: submitting ? null : _submit,
             ),
           ],
-        ),
+          );
+        }),
       ),
     );
   }

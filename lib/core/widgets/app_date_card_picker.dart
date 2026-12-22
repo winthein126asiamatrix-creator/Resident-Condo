@@ -27,6 +27,7 @@ class AppDateCardPicker extends StatefulWidget {
     this.firstAllowedDate,
     this.fieldKey,
     this.icon = Icons.event_rounded,
+    this.enabled = true,
     super.key,
   });
 
@@ -56,6 +57,9 @@ class AppDateCardPicker extends StatefulWidget {
 
   /// Leading icon in the section heading.
   final IconData icon;
+
+  /// When false, month navigation and day selection are disabled.
+  final bool enabled;
 
   @override
   State<AppDateCardPicker> createState() => _AppDateCardPickerState();
@@ -166,8 +170,8 @@ class _AppDateCardPickerState extends State<AppDateCardPicker> {
     final firstAllowed = _firstAllowedDate;
     _scheduleScrollToSelected(days);
 
-    final canGoPrevious = month.isAfter(_firstMonth);
-    final canGoNext = month.isBefore(_lastMonth);
+    final canGoPrevious = widget.enabled && month.isAfter(_firstMonth);
+    final canGoNext = widget.enabled && month.isBefore(_lastMonth);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +267,7 @@ class _AppDateCardPickerState extends State<AppDateCardPicker> {
                           widget.selectedDate!.year == date.year &&
                           widget.selectedDate!.month == date.month &&
                           widget.selectedDate!.day == date.day,
-                      enabled: enabled,
+                      enabled: widget.enabled && enabled,
                       onTap: () => widget.onDateSelected(date),
                     ),
                   );

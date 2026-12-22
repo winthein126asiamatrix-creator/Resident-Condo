@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import 'package:test/app/routes/app_routes.dart';
+import 'package:test/core/models/visitor_parking_slot.dart';
+import 'package:test/core/network/api_exception.dart';
 import 'package:test/features/visitors/data/repositories/parking_visitor_repository_impl.dart';
+import 'package:test/features/visitors/domain/entities/parking_visitor.dart';
+import 'package:test/features/visitors/domain/entities/visitor_parking_request.dart';
+import 'package:test/features/visitors/domain/entities/visitor_registration.dart';
 import 'package:test/features/visitors/domain/usecases/parking_visitor_usecases.dart';
 import 'package:test/features/visitors/presentation/controllers/parking_visitor_controller.dart';
 import 'package:test/features/visitors/presentation/pages/register_visitor_page.dart';
@@ -54,6 +61,14 @@ Future<void> scrollTo(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
 }
 
+/// Turns the vehicle toggle on and lets the 300 ms availability debounce run.
+Future<void> enableVehicle(WidgetTester tester) async {
+  await scrollTo(tester, const Key('visitor-has-vehicle'));
+  await tester.tap(find.byKey(const Key('visitor-has-vehicle')));
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('requires a visitor name before calling the API', (tester) async {
     final remote = await pumpRegisterPage(tester);
@@ -72,10 +87,8 @@ void main() {
       find.byKey(const Key('visitor-name-field')),
       'Aung Aung',
     );
+    await enableVehicle(tester);
 
-    await scrollTo(tester, const Key('visitor-has-vehicle'));
-    await tester.tap(find.byKey(const Key('visitor-has-vehicle')));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('visitor-plate-field')), findsOneWidget);
 
     await scrollTo(tester, const Key('submit-visitor'));
@@ -89,7 +102,144 @@ void main() {
     expect(remote.registrationCalls, 0);
   });
 
-  testWidgets('registers and opens the visitor detail', (tester) async {
+  testWidgets('a vehicle visitor cannot submit without a slot', (
+    tester,
+  ) async {
+    final remote = await pumpRegisterPage(tester);
+    await tester.enterText(
+      find.byKey(const Key('visitor-name-field')),
+      'Aung Aung',
+    );
+    await enableVehicle(tester);
+    await tester.enterText(
+      find.byKey(const Key('visitor-plate-field')),
+      'YGN-1234',
+    );
+
+    await scrollTo(tester, const Key('submit-visitor'));
+    await tester.tap(find.byKey(const Key('submit-visitor')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select an available parking slot.'), findsOneWidget);
+    expect(remote.registrationCalls, 0);
+  });
+
+  testWidgets('the selected slot is submitted once and shown', (tester) async {
+    final remote = await pumpRegisterPage(tester);
+    remote.availableSlotsResponse = const AvailableSlotsResponse(
+      items: [ParkingSlot(id: 9, code: 'P-01')],
+      page: 1,
+      limit: 20,
+      total: 1,
+    );
+    remote.registrationResponse = VisitorRegistrationResponse(
+      visitor: const VisitorSummary(
+        id: 5,
+        name: 'Aung Aung',
+        stateValue: 'submitted',
+      ),
+      request: const VisitorParkingRequest(
+        id: 21,
+        stateValue: 'allotted',
+        slot: 'P-01',
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('visitor-name-field')),
+      'Aung Aung',
+    );
+    await enableVehicle(tester);
+    await tester.enterText(
+      find.byKey(const Key('visitor-plate-field')),
+      'YGN-1234',
+    );
+    await scrollTo(tester, const Key('visitor-slot-9'));
+    await tester.tap(find.byKey(const Key('visitor-slot-9')));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, const Key('submit-visitor'));
+    await tester.tap(find.byKey(const Key('submit-visitor')));
+    await tester.pumpAndSettle();
+
+    expect(remote.registrationCalls, 1);
+    expect(remote.registrations.single.toJson()['slot_id'], 9);
+    // Availability was requested in dates mode for the chosen window.
+    final query = remote.slotQueries.last;
+    expect(query.isRequestMode, isFalse);
+    expect(query.visitFrom, isNotNull);
+    expect(query.visitTo, isNotNull);
+    expect(query.visitTo!.isAfter(query.visitFrom!), isTrue);
+    expect(find.text('Parking slot P-01 is assigned.'), findsOneWidget);
+    // The backend state is shown as returned, never relabelled to Confirmed.
+    expect(find.text('Aung Aung · Submitted'), findsOneWidget);
+    expect(find.text('Confirmed'), findsNothing);
+
+    await tester.tap(find.text('View visitor'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('detail-marker'), findsOneWidget);
+  });
+
+  testWidgets('the form is locked while registration is in flight', (
+    tester,
+  ) async {
+    final remote = await pumpRegisterPage(tester);
+    remote.registrationPending = Completer<VisitorRegistrationResponse>();
+    await tester.enterText(
+      find.byKey(const Key('visitor-name-field')),
+      'Aung Aung',
+    );
+
+    await scrollTo(tester, const Key('submit-visitor'));
+    await tester.tap(find.byKey(const Key('submit-visitor')));
+    await tester.pump();
+
+    expect(find.text('Registering…'), findsOneWidget);
+    expect(remote.registrationCalls, 1);
+
+    // A second tap is ignored: the action is disabled and the controller
+    // also guards the in-flight call.
+    await tester.tap(
+      find.byKey(const Key('submit-visitor')),
+      warnIfMissed: false,
+    );
+    await tester.pump();
+    expect(remote.registrationCalls, 1);
+
+    remote.registrationPending!.complete(remote.registrationResponse);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View visitor'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a registration failure never shows a success sheet', (
+    tester,
+  ) async {
+    final remote = await pumpRegisterPage(tester);
+    remote.registrationError = const ApiException(
+      'You have overdue invoices.',
+      kind: ApiFailureKind.server,
+      statusCode: 409,
+    );
+    await tester.enterText(
+      find.byKey(const Key('visitor-name-field')),
+      'Aung Aung',
+    );
+
+    await scrollTo(tester, const Key('submit-visitor'));
+    await tester.tap(find.byKey(const Key('submit-visitor')));
+    await tester.pumpAndSettle();
+
+    expect(remote.registrationCalls, 1);
+    expect(find.text('You have overdue invoices.'), findsOneWidget);
+    expect(find.text('Visitor registered'), findsNothing);
+    expect(find.text('Visitor registered - parking not confirmed'), findsNothing);
+  });
+
+  testWidgets('registers a non-vehicle visitor without loading slots', (
+    tester,
+  ) async {
     final remote = await pumpRegisterPage(tester);
     await tester.enterText(
       find.byKey(const Key('visitor-name-field')),
@@ -101,9 +251,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(remote.registrationCalls, 1);
-    expect(remote.idempotencyKeys, hasLength(1));
+    expect(remote.slotQueries, isEmpty);
     expect(remote.registrations.single.hasVehicle, isFalse);
-    expect(find.text('detail-marker'), findsOneWidget);
+    expect(
+      remote.registrations.single.toJson().containsKey('slot_id'),
+      isFalse,
+    );
+
+    await tester.tap(find.text('View visitor'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('hides vehicle fields until the toggle is on', (tester) async {
@@ -112,9 +268,7 @@ void main() {
     expect(find.byKey(const Key('visitor-plate-field')), findsNothing);
     expect(find.byKey(const Key('visitor-vehicle-brand-field')), findsNothing);
 
-    await scrollTo(tester, const Key('visitor-has-vehicle'));
-    await tester.tap(find.byKey(const Key('visitor-has-vehicle')));
-    await tester.pumpAndSettle();
+    await enableVehicle(tester);
 
     expect(find.byKey(const Key('visitor-plate-field')), findsOneWidget);
     expect(find.byKey(const Key('visitor-vehicle-brand-field')), findsOneWidget);

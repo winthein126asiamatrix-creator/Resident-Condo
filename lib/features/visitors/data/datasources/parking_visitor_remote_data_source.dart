@@ -1,3 +1,4 @@
+import '../../../../core/models/visitor_parking_slot.dart';
 import '../../../../core/network/api_end_points.dart';
 import '../../../../core/network/dio_api_service.dart';
 import '../../domain/entities/parking_visitor.dart';
@@ -18,6 +19,16 @@ abstract interface class ParkingVisitorRemoteDataSource {
   Future<VisitorRegistrationResponse> registerVisitor(
     VisitorRegistrationRequest request, {
     String? idempotencyKey,
+  });
+
+  /// Free visitor slots for the requested window.
+  ///
+  /// Uses the same `/parking/available-slots` contract as Parking, but through
+  /// the Visitors data source: the Visitor feature never imports Parking.
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
   });
 
   Future<VisitorSummary> cancelVisitor(int id);
@@ -66,6 +77,23 @@ class ApiParkingVisitorRemoteDataSource
       data: request.toJson(),
       options: DioApiService.idempotencyOptions(idempotencyKey),
       parse: VisitorRegistrationResponse.parse,
+    );
+  }
+
+  @override
+  Future<AvailableSlotsResponse> getAvailableSlots({
+    required int page,
+    required int limit,
+    required SlotQuery query,
+  }) {
+    return _service.get<AvailableSlotsResponse>(
+      ApiEndPoints.parkingAvailableSlots,
+      query: <String, dynamic>{
+        'page': page,
+        'limit': limit,
+        ...query.toQueryParameters(),
+      },
+      parse: AvailableSlotsResponse.parse,
     );
   }
 
