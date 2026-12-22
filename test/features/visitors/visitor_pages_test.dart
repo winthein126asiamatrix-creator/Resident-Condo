@@ -41,6 +41,10 @@ VisitorSummary visitor({
   String state = 'submitted',
   int? parkingRequestId,
   DateTime? visitFrom,
+  DateTime? visitTo,
+  DateTime? checkIn,
+  DateTime? checkOut,
+  bool hasCheckInOutEvidence = false,
 }) {
   return VisitorSummary(
     id: id,
@@ -49,6 +53,10 @@ VisitorSummary visitor({
     stateValue: state,
     parkingRequestId: parkingRequestId,
     visitFrom: visitFrom,
+    visitTo: visitTo,
+    checkIn: checkIn,
+    checkOut: checkOut,
+    hasCheckInOutEvidence: hasCheckInOutEvidence,
   );
 }
 
@@ -96,6 +104,8 @@ Future<(FakeParkingRemoteDataSource, _FakePdfFileSaver)> pumpVisitorDetailPage(
   WidgetTester tester, {
   FakeParkingRemoteDataSource? remote,
   int visitorId = 7,
+  VisitorDetail? preloaded,
+  DateTime Function()? now,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -104,20 +114,21 @@ Future<(FakeParkingRemoteDataSource, _FakePdfFileSaver)> pumpVisitorDetailPage(
 
   final remoteDataSource = remote ?? FakeParkingRemoteDataSource();
   final saver = _FakePdfFileSaver();
-  Get.put<ParkingVisitorController>(
-    ParkingVisitorController(
-      ParkingVisitorUseCases(
-        ParkingVisitorRepositoryImpl(remoteDataSource),
-      ),
-      pdfFileSaver: saver,
+  final controller = ParkingVisitorController(
+    ParkingVisitorUseCases(
+      ParkingVisitorRepositoryImpl(remoteDataSource),
     ),
+    pdfFileSaver: saver,
   );
+  if (preloaded != null) controller.visitorDetails.value = preloaded;
+  Get.put<ParkingVisitorController>(controller);
 
   await tester.pumpWidget(
     ScreenUtilInit(
       designSize: const Size(390, 844),
-      builder: (context, _) =>
-          GetMaterialApp(home: VisitorDetailPage(visitorId: visitorId)),
+      builder: (context, _) => GetMaterialApp(
+        home: VisitorDetailPage(visitorId: visitorId, now: now),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -219,19 +230,74 @@ void main() {
           items: [
             visitor(id: 7, name: 'Aung Aung', parkingRequestId: 21),
             visitor(id: 8, name: 'Su Su', state: 'cancelled'),
+            visitor(
+              id: 9,
+              name: 'Kyaw Kyaw',
+              visitTo: DateTime.now().toUtc().subtract(
+                const Duration(days: 1),
+              ),
+            ),
           ],
           page: 1,
           limit: 20,
-          total: 2,
+          total: 3,
         );
 
       await pumpVisitorsPage(tester, remote: remote);
 
       expect(find.text('Aung Aung'), findsOneWidget);
       expect(find.text('Su Su'), findsOneWidget);
-      expect(find.text('Submitted'), findsOneWidget);
+      // Submitted is never shown as a badge.
+      expect(find.text('Submitted'), findsNothing);
       expect(find.text('Cancelled'), findsOneWidget);
+      // The list has no check-in/check-out evidence, so it must not claim
+      // Expired for a past submitted visit.
+      expect(find.text('Expired'), findsNothing);
       expect(find.text('Parking request #21'), findsOneWidget);
+    });
+
+    testWidgets('uses check-in/out evidence from the list response', (
+      tester,
+    ) async {
+      final now = DateTime.now().toUtc();
+      final departure = now.subtract(const Duration(hours: 1));
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorsListResponse = VisitorListResponse(
+          items: [
+            visitor(
+              id: 7,
+              name: 'Overdue Visitor',
+              visitTo: departure,
+              checkIn: now.subtract(const Duration(hours: 3)),
+              hasCheckInOutEvidence: true,
+            ),
+            visitor(
+              id: 8,
+              name: 'Checked Out Visitor',
+              visitTo: departure,
+              checkIn: now.subtract(const Duration(hours: 3)),
+              checkOut: now,
+              hasCheckInOutEvidence: true,
+            ),
+            visitor(
+              id: 9,
+              name: 'Checked In Visitor',
+              visitTo: now.add(const Duration(hours: 1)),
+              checkIn: now.subtract(const Duration(hours: 1)),
+              hasCheckInOutEvidence: true,
+            ),
+          ],
+          page: 1,
+          limit: 20,
+          total: 3,
+        );
+
+      await pumpVisitorsPage(tester, remote: remote);
+
+      expect(find.text('Overdue'), findsOneWidget);
+      expect(find.text('Checked out'), findsOneWidget);
+      expect(find.text('Checked in'), findsOneWidget);
+      expect(find.text('Submitted'), findsNothing);
     });
 
     testWidgets('shows the empty state', (tester) async {
@@ -409,6 +475,213 @@ void main() {
       expect(find.text('Change slot'), findsNothing);
       expect(find.text('Confirm slot'), findsNothing);
       expect(find.byKey(const Key('visitor-cancel')), findsNothing);
+    });
+
+    testWidgets('hides the submitted badge before departure', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          visitTo: DateTime.now().toUtc().add(const Duration(days: 1)),
+          canCancel: true,
+        );
+
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('Submitted'), findsNothing);
+      expect(find.text('Expired'), findsNothing);
+    });
+
+    testWidgets('shows overdue after departure with check-in but no check-out', (
+      tester,
+    ) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          visitTo: DateTime.now().toUtc().subtract(const Duration(days: 1)),
+          parkingRequest: VisitorParkingRequest(
+            id: 21,
+            stateValue: 'allotted',
+            checkIn: DateTime.now().toUtc().subtract(const Duration(days: 2)),
+          ),
+        );
+
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('Overdue'), findsOneWidget);
+      expect(find.text('Expired'), findsNothing);
+    });
+
+    testWidgets('shows expired after departure with no check-in', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          visitTo: DateTime.now().toUtc().subtract(const Duration(days: 1)),
+          parkingRequest: const VisitorParkingRequest(
+            id: 21,
+            stateValue: 'new',
+          ),
+        );
+
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('Expired'), findsOneWidget);
+      expect(find.text('Overdue'), findsNothing);
+    });
+
+    testWidgets('shows checked in before departure', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          visitTo: DateTime.now().toUtc().add(const Duration(days: 1)),
+          parkingRequest: VisitorParkingRequest(
+            id: 21,
+            stateValue: 'allotted',
+            checkIn: DateTime.now().toUtc().subtract(const Duration(hours: 1)),
+          ),
+        );
+
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('Checked in'), findsOneWidget);
+    });
+
+    testWidgets('detail uses summary check fields without a nested request', (
+      tester,
+    ) async {
+      final now = DateTime.now().toUtc();
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          visitTo: now.subtract(const Duration(hours: 1)),
+          checkIn: now.subtract(const Duration(hours: 3)),
+          hasCheckInOutEvidence: true,
+        );
+
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('Overdue'), findsOneWidget);
+    });
+
+    testWidgets('does not expire a checked-out visit', (tester) async {
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          visitTo: DateTime.now().toUtc().subtract(const Duration(days: 1)),
+          parkingRequest: VisitorParkingRequest(
+            id: 21,
+            stateValue: 'allotted',
+            checkIn: DateTime.now().toUtc().subtract(const Duration(days: 2)),
+            checkOut: DateTime.now().toUtc().subtract(const Duration(days: 1)),
+          ),
+        );
+
+      await pumpVisitorDetailPage(tester, remote: remote);
+
+      expect(find.text('Checked out'), findsOneWidget);
+      expect(find.text('Expired'), findsNothing);
+      expect(find.text('Overdue'), findsNothing);
+      expect(find.text('Submitted'), findsNothing);
+    });
+
+    testWidgets('reopening the same id forces a fresh detail fetch', (
+      tester,
+    ) async {
+      final remote = FakeParkingRemoteDataSource();
+
+      await pumpVisitorDetailPage(
+        tester,
+        remote: remote,
+        preloaded: const VisitorDetail(
+          id: 7,
+          name: 'Old cached name',
+          stateValue: 'submitted',
+        ),
+      );
+
+      expect(remote.visitorDetailCalls, 1);
+      expect(find.text('Ko Aung'), findsOneWidget);
+    });
+
+    testWidgets('the visit_to boundary updates the status', (tester) async {
+      var current = DateTime.utc(2026, 12, 22, 3, 30);
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          visitTo: current.add(const Duration(seconds: 1)),
+          parkingRequest: const VisitorParkingRequest(
+            id: 21,
+            stateValue: 'new',
+          ),
+        );
+
+      await pumpVisitorDetailPage(
+        tester,
+        remote: remote,
+        now: () => current,
+      );
+      expect(find.text('Expired'), findsNothing);
+
+      current = current.add(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(find.text('Expired'), findsOneWidget);
+    });
+
+    testWidgets('app resume forces a detail refresh', (tester) async {
+      final remote = FakeParkingRemoteDataSource();
+      await pumpVisitorDetailPage(tester, remote: remote);
+      expect(remote.visitorDetailCalls, 1);
+
+      remote.visitorDetailResponse = const VisitorDetail(
+        id: 7,
+        name: 'Updated from admin',
+        stateValue: 'submitted',
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(remote.visitorDetailCalls, 2);
+      expect(find.text('Updated from admin'), findsOneWidget);
+    });
+
+    testWidgets('the boundary timer is safe after disposal', (tester) async {
+      var current = DateTime.utc(2026, 12, 22, 3, 30);
+      final remote = FakeParkingRemoteDataSource()
+        ..visitorDetailResponse = VisitorDetail(
+          id: 7,
+          name: 'Aung Aung',
+          stateValue: 'submitted',
+          visitTo: current.add(const Duration(seconds: 1)),
+          parkingRequest: const VisitorParkingRequest(
+            id: 21,
+            stateValue: 'new',
+          ),
+        );
+      await pumpVisitorDetailPage(
+        tester,
+        remote: remote,
+        now: () => current,
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      current = current.add(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('hides cancel for an already cancelled visitor', (

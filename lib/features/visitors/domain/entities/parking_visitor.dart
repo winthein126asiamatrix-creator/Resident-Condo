@@ -6,6 +6,7 @@
 /// a vehicle was registered, but the two ids stay separate.
 library;
 
+import '../../../../core/utils/backend_state.dart';
 import 'visitor_parking_request.dart';
 
 /// A visitor record.
@@ -19,6 +20,9 @@ class VisitorSummary {
     this.stateValue = '',
     this.visitFrom,
     this.visitTo,
+    this.checkIn,
+    this.checkOut,
+    this.hasCheckInOutEvidence = false,
     this.hostUnit = '',
     this.hasVehicle = false,
     this.plateNumber,
@@ -44,6 +48,18 @@ class VisitorSummary {
   final String stateValue;
   final DateTime? visitFrom;
   final DateTime? visitTo;
+
+  /// Actual check-in timestamp from the list/detail response, when present.
+  final DateTime? checkIn;
+
+  /// Actual check-out timestamp from the list/detail response, when present.
+  final DateTime? checkOut;
+
+  /// True only when the response carried both `check_in` and `check_out`
+  /// keys. Missing fields mean "no evidence", which is different from two
+  /// explicit nulls (not checked in / not checked out yet).
+  final bool hasCheckInOutEvidence;
+
   final String hostUnit;
   final bool hasVehicle;
   final String? plateNumber;
@@ -75,8 +91,7 @@ class VisitorSummary {
 
   /// Cancellation is only offered for a visitor the backend still allows it
   /// for, and never for an already cancelled record.
-  bool get isCancellable =>
-      stateValue.trim().toLowerCase() != 'cancelled';
+  bool get isCancellable => !isCancelledState(stateValue);
 
   /// True when the visit starts after [now] and was not cancelled.
   ///
@@ -99,6 +114,10 @@ class VisitorSummary {
       stateValue: _asString(json['state']),
       visitFrom: _nullableDateTime(json['visit_from']),
       visitTo: _nullableDateTime(json['visit_to']),
+      checkIn: _nullableDateTime(json['check_in']),
+      checkOut: _nullableDateTime(json['check_out']),
+      hasCheckInOutEvidence:
+          json.containsKey('check_in') && json.containsKey('check_out'),
       hostUnit: _asString(json['host_unit']),
       hasVehicle: _asBool(json['has_vehicle']),
       plateNumber: _nullableString(json['plate_number']),
@@ -125,6 +144,9 @@ class VisitorDetail extends VisitorSummary {
     super.stateValue,
     super.visitFrom,
     super.visitTo,
+    super.checkIn,
+    super.checkOut,
+    super.hasCheckInOutEvidence,
     super.hostUnit,
     super.hasVehicle,
     super.plateNumber,
@@ -149,6 +171,20 @@ class VisitorDetail extends VisitorSummary {
   /// drive Parking controllers or navigation.
   final VisitorParkingRequest? parkingRequest;
 
+  /// Defense-in-depth for the cancel action.
+  ///
+  /// The backend's `can_cancel` stays the primary authority. This only hides
+  /// the action when the nested request proves the visit is already checked in
+  /// or checked out. A missing nested request never blocks cancellation.
+  bool get isLocallyCancellable {
+    if (isCancelledState(stateValue)) return false;
+    final request = parkingRequest;
+    if (request == null) return true;
+    if (request.checkOut != null) return false;
+    if (request.checkIn != null) return false;
+    return true;
+  }
+
   factory VisitorDetail.fromJson(Map<String, dynamic> json) {
     final base = VisitorSummary.fromJson(json);
     final parkingRequestJson = json['parking_request'];
@@ -161,6 +197,9 @@ class VisitorDetail extends VisitorSummary {
       stateValue: base.stateValue,
       visitFrom: base.visitFrom,
       visitTo: base.visitTo,
+      checkIn: base.checkIn,
+      checkOut: base.checkOut,
+      hasCheckInOutEvidence: base.hasCheckInOutEvidence,
       hostUnit: base.hostUnit,
       hasVehicle: base.hasVehicle,
       plateNumber: base.plateNumber,

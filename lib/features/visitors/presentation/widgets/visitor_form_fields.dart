@@ -26,7 +26,10 @@ class VisitorScheduleFields extends StatelessWidget {
     required this.onDepartureDateSelected,
     required this.onArrivalTimePressed,
     required this.onDepartureTimePressed,
+    this.arrivalFirstAllowedDate,
+    this.departureFirstAllowedDate,
     this.durationLabel,
+    this.errorText,
     this.enabled = true,
     super.key,
   });
@@ -43,7 +46,14 @@ class VisitorScheduleFields extends StatelessWidget {
   final ValueChanged<DateTime> onDepartureDateSelected;
   final VoidCallback onArrivalTimePressed;
   final VoidCallback onDepartureTimePressed;
+
+  /// Earliest selectable calendar date for each picker.
+  final DateTime? arrivalFirstAllowedDate;
+  final DateTime? departureFirstAllowedDate;
   final String? durationLabel;
+
+  /// Inline schedule error, e.g. a cleared past time.
+  final String? errorText;
 
   /// Locks the schedule while a registration is in flight.
   final bool enabled;
@@ -62,6 +72,7 @@ class VisitorScheduleFields extends StatelessWidget {
             keyPrefix: 'visitor-arrival',
             icon: Icons.login_rounded,
             enabled: enabled,
+            firstAllowedDate: arrivalFirstAllowedDate,
             selectedDate: arrivalDate,
             visibleMonth: arrivalMonth,
             onPreviousMonth: () => onArrivalMonthChanged(-1),
@@ -90,7 +101,7 @@ class VisitorScheduleFields extends StatelessWidget {
             enabled: enabled,
             selectedDate: departureDate,
             visibleMonth: departureMonth,
-            firstAllowedDate: arrivalDate,
+            firstAllowedDate: departureFirstAllowedDate,
             onPreviousMonth: () => onDepartureMonthChanged(-1),
             onNextMonth: () => onDepartureMonthChanged(1),
             onDateSelected: onDepartureDateSelected,
@@ -106,6 +117,18 @@ class VisitorScheduleFields extends StatelessWidget {
             enabled: enabled,
             onPressed: onDepartureTimePressed,
           ),
+          if (errorText != null) ...[
+            10.h.heightBox(),
+            Text(
+              errorText!,
+              key: const Key('visitor-schedule-error'),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           if (durationLabel != null && durationLabel!.isNotEmpty) ...[
             12.h.heightBox(),
             Container(

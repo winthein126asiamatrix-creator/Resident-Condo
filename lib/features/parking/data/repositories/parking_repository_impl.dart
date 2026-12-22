@@ -5,7 +5,6 @@ import '../../domain/entities/my_parking.dart';
 import '../../domain/entities/parking.dart';
 import '../../domain/entities/parking_slot.dart';
 import '../../domain/entities/parking_visitor.dart';
-import '../../domain/entities/parking_vehicle_type.dart';
 import '../../domain/repositories/parking_repository.dart';
 import '../datasources/parking_local_data_source.dart';
 import '../datasources/parking_remote_data_source.dart';
@@ -27,10 +26,6 @@ class ParkingRepositoryImpl implements ParkingRepository {
       remoteDataSource.registerVisitor(request, idempotencyKey: idempotencyKey);
 
   @override
-  Future<ParkingVehicleTypesResponse> getVehicleTypes() =>
-      remoteDataSource.getVehicleTypes();
-
-  @override
   Future<GuestParkingRequestsResponse> getGuestParkingRequests({
     required int page,
     required int limit,
@@ -46,17 +41,6 @@ class ParkingRepositoryImpl implements ParkingRepository {
     required int limit,
     required SlotQuery query,
   }) => remoteDataSource.getAvailableSlots(page: page, limit: limit, query: query);
-
-  @override
-  Future<GuestParkingRequestSummary> selectParkingSlot({
-    required int slotId,
-    int? requestId,
-    required String idempotencyKey,
-  }) => remoteDataSource.selectParkingSlot(
-    slotId: slotId,
-    requestId: requestId,
-    idempotencyKey: idempotencyKey,
-  );
 
   @override
   Future<ApiBinaryResponse> getParkingReceipt(int requestId) =>

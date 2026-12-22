@@ -5,7 +5,6 @@ import '../entities/my_parking.dart';
 import '../entities/parking.dart';
 import '../entities/parking_slot.dart';
 import '../entities/parking_visitor.dart';
-import '../entities/parking_vehicle_type.dart';
 
 abstract interface class ParkingRepository {
   /// The resident's parking allocations from `GET /parking/my`.
@@ -16,9 +15,6 @@ abstract interface class ParkingRepository {
     VisitorRegistrationRequest request, {
     String? idempotencyKey,
   });
-
-  /// Vehicle type catalogue from `GET /parking/vehicle-types`.
-  Future<ParkingVehicleTypesResponse> getVehicleTypes();
 
   /// Guest parking requests for the resident's unit, paginated.
   Future<GuestParkingRequestsResponse> getGuestParkingRequests({
@@ -35,13 +31,6 @@ abstract interface class ParkingRepository {
     required int page,
     required int limit,
     required SlotQuery query,
-  });
-
-  /// Selects or changes a slot (`slot_id` is the API integer id).
-  Future<GuestParkingRequestSummary> selectParkingSlot({
-    required int slotId,
-    int? requestId,
-    required String idempotencyKey,
   });
 
   /// Fee receipt PDF for a request, by **Request ID**.

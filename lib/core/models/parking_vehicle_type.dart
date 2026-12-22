@@ -35,28 +35,5 @@ class ParkingVehicleType {
   };
 }
 
-/// `GET /parking/vehicle-types` response.
-class ParkingVehicleTypesResponse {
-  const ParkingVehicleTypesResponse({required this.items});
-
-  final List<ParkingVehicleType> items;
-
-  static ParkingVehicleTypesResponse parse(Object? json) {
-    final raw = json is Map ? json['items'] : json;
-    if (raw is! List) {
-      throw const FormatException('Invalid vehicle types response.');
-    }
-    return ParkingVehicleTypesResponse(
-      items: raw
-          .map(ParkingVehicleType.tryParse)
-          .whereType<ParkingVehicleType>()
-          .toList(growable: false),
-    );
-  }
-
-  factory ParkingVehicleTypesResponse.fromJson(Map<String, dynamic> json) =>
-      parse(json);
-}
-
 String _asString(Object? value) =>
     value is String ? value : (value == null || value == false ? '' : '$value');

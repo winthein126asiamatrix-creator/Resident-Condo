@@ -18,6 +18,8 @@ Future<FakeParkingRemoteDataSource> pumpDetailPage(
   WidgetTester tester, {
   FakeParkingRemoteDataSource? remote,
   int requestId = 21,
+  GuestParkingRequestDetails? preloaded,
+  DateTime Function()? now,
 }) async {
   tester.view.physicalSize = const Size(390, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -25,25 +27,30 @@ Future<FakeParkingRemoteDataSource> pumpDetailPage(
   addTearDown(Get.reset);
 
   final remoteDataSource = remote ?? FakeParkingRemoteDataSource();
-  Get.put<ParkingController>(
-    ParkingController(
-      ParkingUseCases(
-        ParkingRepositoryImpl(
-          ParkingLocalDataSource(
-            guestParkingReservations: const [],
-            slotRequests: const [],
-          ),
-          remoteDataSource,
+  final controller = ParkingController(
+    ParkingUseCases(
+      ParkingRepositoryImpl(
+        ParkingLocalDataSource(
+          guestParkingReservations: const [],
+          slotRequests: const [],
         ),
+        remoteDataSource,
       ),
     ),
   );
+  if (preloaded != null) {
+    controller.guestParkingRequestDetails.value = preloaded;
+  }
+  Get.put<ParkingController>(controller);
 
   await tester.pumpWidget(
     ScreenUtilInit(
       designSize: const Size(390, 2400),
       builder: (context, _) => GetMaterialApp(
-        home: GuestParkingRequestDetailPage(requestId: requestId),
+        home: GuestParkingRequestDetailPage(
+          requestId: requestId,
+          now: now,
+        ),
       ),
     ),
   );
@@ -75,6 +82,78 @@ void main() {
     expect(find.text('Not checked in'), findsOneWidget);
     expect(find.text('Not checked out'), findsOneWidget);
     expect(find.text('4 h'), findsOneWidget);
+  });
+
+  testWidgets('the assigned slot is read-only', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..detailsResponse = GuestParkingRequestDetails.fromJson({
+        ...guestRequestDetailsJson(),
+        // These were the conditions that used to enable slot re-selection.
+        'state': 'allotted',
+        'check_in': null,
+        'slot': 'P-01',
+      });
+    await pumpDetailPage(tester, remote: remote);
+
+    expect(rowValue(tester, 'Assigned slot'), 'P-01');
+    expect(find.text('Available slots'), findsNothing);
+    expect(find.byKey(const Key('guest-request-select-slot')), findsNothing);
+    expect(find.text('Confirm slot'), findsNothing);
+    expect(find.text('Change slot'), findsNothing);
+    expect(find.text('Update slot'), findsNothing);
+  });
+
+  testWidgets('reopening the same id forces a fresh fetch', (tester) async {
+    final remote = FakeParkingRemoteDataSource();
+
+    await pumpDetailPage(
+      tester,
+      remote: remote,
+      preloaded: GuestParkingRequestDetails.fromJson(
+        guestRequestDetailsJson(id: 21),
+      ),
+    );
+
+    expect(remote.detailCalls, 1);
+  });
+
+  testWidgets('the visit_to boundary updates the status', (tester) async {
+    var current = DateTime.utc(2026, 12, 22, 3, 30);
+    final remote = FakeParkingRemoteDataSource()
+      ..detailsResponse = GuestParkingRequestDetails.fromJson({
+        ...guestRequestDetailsJson(),
+        'state': 'confirm',
+        'visit_from': current
+            .subtract(const Duration(hours: 1))
+            .toIso8601String(),
+        'visit_to': current.add(const Duration(seconds: 1)).toIso8601String(),
+        'check_in': null,
+        'check_out': null,
+      });
+
+    await pumpDetailPage(tester, remote: remote, now: () => current);
+    expect(find.text('Expired'), findsNothing);
+
+    current = current.add(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.text('Expired'), findsOneWidget);
+  });
+
+  testWidgets('app resume forces a detail refresh', (tester) async {
+    final remote = FakeParkingRemoteDataSource();
+    await pumpDetailPage(tester, remote: remote);
+    expect(remote.detailCalls, 1);
+
+    remote.detailsResponse = GuestParkingRequestDetails.fromJson({
+      ...guestRequestDetailsJson(),
+      'visitor_name': 'Admin Updated',
+    });
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(remote.detailCalls, 2);
+    expect(find.text('Admin Updated'), findsWidgets);
   });
 
   testWidgets('a null balance is not displayed as zero', (tester) async {

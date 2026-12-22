@@ -4,6 +4,8 @@
 /// the enum is only a display mapping and never replaces the API value.
 library;
 
+import '../../../../core/utils/backend_state.dart';
+
 /// Display mapping of the backend `state` values.
 ///
 /// The backend owns the transitions; the app never invents an approval stage.
@@ -81,6 +83,22 @@ class GuestParkingRequestSummary {
 
   GuestParkingRequestState get state =>
       GuestParkingRequestStateX.parse(stateValue);
+
+  /// Defense-in-depth for the cancel action.
+  ///
+  /// The backend's `can_cancel` stays the primary authority. This only hides
+  /// the action for states the confirmed contract treats as terminal or for a
+  /// request that is already checked in / checked out.
+  bool get isLocallyCancellable {
+    if (isCancelledState(stateValue)) return false;
+    if (checkOut != null || checkIn != null) return false;
+    return switch (state) {
+      GuestParkingRequestState.expired ||
+      GuestParkingRequestState.rejected ||
+      GuestParkingRequestState.invoiced => false,
+      _ => true,
+    };
+  }
 
   factory GuestParkingRequestSummary.fromJson(Map<String, dynamic> json) {
     final id = _nullableInt(json['id']);

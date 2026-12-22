@@ -5,7 +5,6 @@ import '../entities/my_parking.dart';
 import '../entities/parking.dart';
 import '../entities/parking_slot.dart';
 import '../entities/parking_visitor.dart';
-import '../entities/parking_vehicle_type.dart';
 import '../repositories/parking_repository.dart';
 
 class ParkingUseCases {
@@ -19,9 +18,6 @@ class ParkingUseCases {
     VisitorRegistrationRequest request, {
     String? idempotencyKey,
   }) => repository.registerVisitor(request, idempotencyKey: idempotencyKey);
-
-  Future<ParkingVehicleTypesResponse> getVehicleTypes() =>
-      repository.getVehicleTypes();
 
   Future<GuestParkingRequestsResponse> getGuestParkingRequests({
     required int page,
@@ -38,16 +34,6 @@ class ParkingUseCases {
     required int limit,
     required SlotQuery query,
   }) => repository.getAvailableSlots(page: page, limit: limit, query: query);
-
-  Future<GuestParkingRequestSummary> selectParkingSlot({
-    required int slotId,
-    int? requestId,
-    required String idempotencyKey,
-  }) => repository.selectParkingSlot(
-    slotId: slotId,
-    requestId: requestId,
-    idempotencyKey: idempotencyKey,
-  );
 
   Future<ApiBinaryResponse> getParkingReceipt(int requestId) =>
       repository.getParkingReceipt(requestId);

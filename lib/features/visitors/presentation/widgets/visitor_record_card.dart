@@ -1,24 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/condo_time.dart';
 import '../../../../core/utils/sized_box_extensions.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/parking_visitor.dart';
-
-/// Status colour for a visitor state.
-Color visitorStateColor(BuildContext context, String stateValue) {
-  final tokens = AppThemeTokens.of(context);
-  return switch (stateValue.trim().toLowerCase()) {
-    'submitted' => AppPalette.success,
-    'cancelled' || 'canceled' => AppPalette.danger,
-    'draft' => AppPalette.warning,
-    _ => tokens.surfaceMuted,
-  };
-}
+import '../../domain/entities/visitor_display_status.dart';
+import 'visitor_status_badge.dart';
 
 /// One visitor record, used by the Visitor list pages.
 class VisitorRecordCard extends StatelessWidget {
@@ -30,6 +19,13 @@ class VisitorRecordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
+    final status = VisitorDisplayStatus.resolve(
+      visitor,
+      now: DateTime.now(),
+      checkIn: visitor.checkIn,
+      checkOut: visitor.checkOut,
+      hasCheckInOutEvidence: visitor.hasCheckInOutEvidence,
+    );
     final plate = (visitor.plateNumber ?? '').trim();
     final vehicleDetails = <String>[
       if ((visitor.vehicleBrand ?? '').trim().isNotEmpty) visitor.vehicleBrand!,
@@ -56,11 +52,8 @@ class VisitorRecordCard extends StatelessWidget {
                 ),
               ),
               8.w.widthBox(),
-              AppStatusPill(
-                label: visitor.stateLabel,
-                color: visitorStateColor(context, visitor.stateValue),
-                dense: true,
-              ),
+              if (status.showBadge)
+                VisitorStatusBadge(status: status, dense: true),
             ],
           ),
           if (visitor.reference.isNotEmpty) ...[

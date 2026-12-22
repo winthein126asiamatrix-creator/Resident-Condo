@@ -19,8 +19,9 @@ import 'package:test/features/visitors/presentation/pages/register_visitor_page.
 import '../parking/support/parking_test_support.dart';
 
 Future<FakeParkingRemoteDataSource> pumpRegisterPage(
-  WidgetTester tester,
-) async {
+  WidgetTester tester, {
+  DateTime? now,
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -37,7 +38,7 @@ Future<FakeParkingRemoteDataSource> pumpRegisterPage(
     ScreenUtilInit(
       designSize: const Size(390, 844),
       builder: (context, _) => GetMaterialApp(
-        home: const RegisterVisitorPage(),
+        home: RegisterVisitorPage(now: now == null ? null : () => now),
         getPages: [
           GetPage(
             name: AppRoutes.visitorDetail,
@@ -59,6 +60,36 @@ Future<void> scrollTo(WidgetTester tester, Key key) async {
   );
   await tester.ensureVisible(find.byKey(key));
   await tester.pumpAndSettle();
+}
+
+Future<void> pickTime(
+  WidgetTester tester,
+  Key key, {
+  required int hour,
+  required int minute,
+  required String period,
+}) async {
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byIcon(Icons.keyboard_outlined));
+  await tester.pumpAndSettle();
+
+  final dialog = find.byType(TimePickerDialog);
+  final fields = find.descendant(of: dialog, matching: find.byType(TextField));
+  await tester.enterText(fields.at(0), '$hour');
+  await tester.enterText(fields.at(1), '$minute');
+  await tester.tap(find.descendant(of: dialog, matching: find.text(period)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+}
+
+double dateCardOpacity(WidgetTester tester, Key key) {
+  return tester
+      .widget<Opacity>(
+        find.descendant(of: find.byKey(key), matching: find.byType(Opacity)).first,
+      )
+      .opacity;
 }
 
 /// Turns the vehicle toggle on and lets the 300 ms availability debounce run.
@@ -171,8 +202,8 @@ void main() {
     expect(query.visitTo, isNotNull);
     expect(query.visitTo!.isAfter(query.visitFrom!), isTrue);
     expect(find.text('Parking slot P-01 is assigned.'), findsOneWidget);
-    // The backend state is shown as returned, never relabelled to Confirmed.
-    expect(find.text('Aung Aung · Submitted'), findsOneWidget);
+    // Submitted is hidden and never relabelled to Confirmed.
+    expect(find.text('Submitted'), findsNothing);
     expect(find.text('Confirmed'), findsNothing);
 
     await tester.tap(find.text('View visitor'));
@@ -274,5 +305,80 @@ void main() {
     expect(find.byKey(const Key('visitor-vehicle-brand-field')), findsOneWidget);
     expect(find.byKey(const Key('visitor-vehicle-model-field')), findsOneWidget);
     expect(find.byKey(const Key('visitor-vehicle-color-field')), findsOneWidget);
+  });
+
+  testWidgets('past arrival dates are disabled', (tester) async {
+    // 10:00 in Asia/Yangon.
+    final now = DateTime.utc(2026, 12, 22, 3, 30);
+    await pumpRegisterPage(tester, now: now);
+    await scrollTo(tester, const Key('visitor-arrival-date-scroll'));
+
+    expect(
+      dateCardOpacity(
+        tester,
+        const Key('visitor-arrival-date-2026-12-21'),
+      ),
+      0.5,
+    );
+    expect(
+      dateCardOpacity(
+        tester,
+        const Key('visitor-arrival-date-2026-12-22'),
+      ),
+      1.0,
+    );
+  });
+
+  testWidgets('a past arrival time is rejected', (tester) async {
+    final now = DateTime.utc(2026, 12, 22, 3, 30);
+    await pumpRegisterPage(tester, now: now);
+
+    await scrollTo(tester, const Key('visitor-arrival-time'));
+    await pickTime(
+      tester,
+      const Key('visitor-arrival-time'),
+      hour: 9,
+      minute: 0,
+      period: 'AM',
+    );
+
+    expect(find.text('Arrival time cannot be in the past.'), findsOneWidget);
+  });
+
+  testWidgets('changing arrival clears an invalid departure', (tester) async {
+    final now = DateTime.utc(2026, 12, 22, 3, 30);
+    await pumpRegisterPage(tester, now: now);
+    await scrollTo(tester, const Key('visitor-arrival-date-scroll'));
+
+    final tomorrowCard = find.byKey(
+      const Key('visitor-arrival-date-2026-12-23'),
+    );
+    if (tomorrowCard.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        tomorrowCard,
+        120,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('visitor-arrival-date-scroll')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+    }
+    await tester.ensureVisible(tomorrowCard);
+    await tester.pumpAndSettle();
+    await tester.tap(tomorrowCard);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('visitor-schedule-error')), findsOneWidget);
+    expect(
+      find.text('Expected departure must be after arrival.'),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('visitor-departure-time')),
+        matching: find.text('Select time'),
+      ),
+      findsOneWidget,
+    );
   });
 }

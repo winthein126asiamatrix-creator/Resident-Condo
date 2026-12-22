@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/core/utils/haptics.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
@@ -36,8 +38,24 @@ import '../../../visitors/presentation/controllers/parking_visitor_controller.da
 import '../../../../core/widgets/app_detail_app_bar.dart';
 
 /// Hub for every resident module that is not part of the bottom navigation.
-class MoreServicesPage extends StatelessWidget {
+class MoreServicesPage extends StatefulWidget {
   const MoreServicesPage({super.key});
+
+  @override
+  State<MoreServicesPage> createState() => _MoreServicesPageState();
+}
+
+class _MoreServicesPageState extends State<MoreServicesPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Cache-only: keeps the Parking badge without waking the Parking API.
+    if (Get.isRegistered<ParkingController>()) {
+      unawaited(
+        Get.find<ParkingController>().hydrateMyParkingFromCache(),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -10,10 +12,10 @@ import '../../../../core/widgets/app_detail_app_bar.dart';
 import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_state_message.dart';
-import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/parking_visitor.dart';
+import '../../domain/entities/visitor_display_status.dart';
 import '../controllers/parking_visitor_controller.dart';
-import '../widgets/visitor_record_card.dart';
+import '../widgets/visitor_status_badge.dart';
 import '../../../../core/utils/condo_time.dart';
 
 /// One visitor from `GET /parking/visitors/{id}`.
@@ -24,6 +26,7 @@ class VisitorDetailPage extends StatefulWidget {
   const VisitorDetailPage({
     required this.visitorId,
     this.title = 'Guest parking visitor',
+    this.now,
     super.key,
   });
 
@@ -33,18 +36,60 @@ class VisitorDetailPage extends StatefulWidget {
   /// Visitors route reads as the resident Visitor detail.
   final String title;
 
+  /// Injectable clock for deterministic status/boundary tests.
+  final DateTime Function()? now;
+
   @override
   State<VisitorDetailPage> createState() =>
       _VisitorDetailPageState();
 }
 
-class _VisitorDetailPageState extends State<VisitorDetailPage> {
+class _VisitorDetailPageState extends State<VisitorDetailPage>
+    with WidgetsBindingObserver {
   final ParkingVisitorController controller = Get.find<ParkingVisitorController>();
+  Timer? _boundaryTimer;
+
+  DateTime get _now => widget.now?.call() ?? DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    controller.loadVisitorDetails(widget.visitorId);
+    WidgetsBinding.instance.addObserver(this);
+    _load(force: true);
+  }
+
+  @override
+  void dispose() {
+    _boundaryTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    _load(force: true);
+  }
+
+  Future<void> _load({bool force = false}) async {
+    await controller.loadVisitorDetails(widget.visitorId, force: force);
+    _scheduleBoundary();
+  }
+
+  /// One-shot rebuild at the expected departure, so Overdue/Expired appears
+  /// without polling while the page stays open.
+  void _scheduleBoundary() {
+    _boundaryTimer?.cancel();
+    _boundaryTimer = null;
+    final details = controller.visitorDetails.value;
+    final departure = details?.visitTo;
+    if (departure == null) return;
+    if (details?.parkingRequest?.checkOut != null) return;
+    final delay = departure.toUtc().difference(_now.toUtc());
+    if (delay <= Duration.zero) return;
+    _boundaryTimer = Timer(delay, () {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -68,8 +113,7 @@ class _VisitorDetailPageState extends State<VisitorDetailPage> {
             message: error,
             icon: Icons.people_outline_rounded,
             actionLabel: 'Try again',
-            onAction: () =>
-                controller.loadVisitorDetails(widget.visitorId, force: true),
+            onAction: () => _load(force: true),
           );
         }
         if (visitor == null) {
@@ -80,8 +124,7 @@ class _VisitorDetailPageState extends State<VisitorDetailPage> {
           );
         }
         return RefreshIndicator(
-          onRefresh: () =>
-              controller.loadVisitorDetails(widget.visitorId, force: true),
+          onRefresh: () => _load(force: true),
           child: ListView(
             key: const Key('parking-visitor-detail-scroll'),
             physics: const AlwaysScrollableScrollPhysics(),
@@ -92,7 +135,7 @@ class _VisitorDetailPageState extends State<VisitorDetailPage> {
               AppSpacing.pageBottom,
             ),
             children: [
-              _VisitorHeader(visitor: visitor),
+              _VisitorHeader(visitor: visitor, now: _now),
               14.h.heightBox(),
               AppSectionCard(
                 title: 'Visitor information',
@@ -141,12 +184,6 @@ class _VisitorDetailPageState extends State<VisitorDetailPage> {
                         emphasize: true,
                       ),
                       AppLabelValueRow(
-                        label: 'Vehicle type',
-                        value: (visitor.vehicleType ?? '').isEmpty
-                            ? '–'
-                            : visitor.vehicleType!,
-                      ),
-                      AppLabelValueRow(
                         label: 'Brand',
                         value: (visitor.vehicleBrand ?? '').isEmpty
                             ? '–'
@@ -185,9 +222,7 @@ class _VisitorDetailPageState extends State<VisitorDetailPage> {
   Widget _buildActions(BuildContext context, VisitorDetail visitor) {
     final id = visitor.id;
     if (id == null) return const SizedBox.shrink();
-    final canCancel =
-        visitor.canCancel &&
-        visitor.stateValue.trim().toLowerCase() != 'cancelled';
+    final canCancel = visitor.canCancel && visitor.isLocallyCancellable;
     return Obx(() {
       final downloading = controller.isDownloadingVisitorPass.value;
       final cancelling = controller.isCancellingVisitor.value;
@@ -309,13 +344,27 @@ class _ParkingRequestSection extends StatelessWidget {
 }
 
 class _VisitorHeader extends StatelessWidget {
-  const _VisitorHeader({required this.visitor});
+  const _VisitorHeader({required this.visitor, required this.now});
 
   final VisitorDetail visitor;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
+    // The Visitor detail response has no Visitor-level check-in/out fields.
+    // A parking request check-out timestamp is the only positive completion
+    // evidence available; an absent timestamp is never treated as completed.
+    final parkingRequest = visitor.parkingRequest;
+    final hasNestedRequest = parkingRequest != null;
+    final status = VisitorDisplayStatus.resolve(
+      visitor,
+      now: now,
+      checkIn: hasNestedRequest ? parkingRequest.checkIn : visitor.checkIn,
+      checkOut: hasNestedRequest ? parkingRequest.checkOut : visitor.checkOut,
+      hasCheckInOutEvidence:
+          hasNestedRequest || visitor.hasCheckInOutEvidence,
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -343,12 +392,10 @@ class _VisitorHeader extends StatelessWidget {
             ],
           ),
         ),
-        8.w.widthBox(),
-        AppStatusPill(
-          label: visitor.stateLabel,
-          color: visitorStateColor(context, visitor.stateValue),
-          dense: true,
-        ),
+        if (status.showBadge) ...[
+          8.w.widthBox(),
+          VisitorStatusBadge(status: status, dense: true),
+        ],
       ],
     );
   }

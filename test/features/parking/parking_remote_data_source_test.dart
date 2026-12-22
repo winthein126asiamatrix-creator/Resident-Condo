@@ -163,17 +163,6 @@ void main() {
     expect(response.availableSlotsCount, 2);
   });
 
-  test('requests the vehicle type catalogue', () async {
-    final service = _FakeDioApiService()..payload = sampleVehicleTypesJson;
-
-    final response = await ApiParkingRemoteDataSource(service)
-        .getVehicleTypes();
-
-    expect(ApiEndPoints.parkingVehicleTypes, '/parking/vehicle-types');
-    expect(service.requestedPaths, ['/parking/vehicle-types']);
-    expect(response.items.length, 6);
-  });
-
   test('sends request-mode slot query parameters', () async {
     final service = _FakeDioApiService()
       ..payload = {'items': [], 'page': 1, 'limit': 20, 'total': 0};

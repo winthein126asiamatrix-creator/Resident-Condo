@@ -10,7 +10,6 @@ import 'package:test/features/parking/domain/entities/my_parking.dart';
 import 'package:test/features/parking/domain/entities/parking.dart';
 import 'package:test/features/parking/domain/entities/parking_slot.dart';
 import 'package:test/features/parking/domain/entities/parking_visitor.dart';
-import 'package:test/features/parking/domain/entities/parking_vehicle_type.dart';
 
 /// The verified `GET /parking/my` response fixture.
 const Map<String, dynamic> sampleMyParkingJson = <String, dynamic>{
@@ -112,21 +111,6 @@ Map<String, dynamic> guestRequestDetailsJson({
   };
 }
 
-/// Vehicle type catalogue fixture for `GET /parking/vehicle-types`.
-const Map<String, dynamic> sampleVehicleTypesJson = <String, dynamic>{
-  'items': [
-    {'id': 1, 'name': 'Sedan (Saloon)', 'code': 'sedan'},
-    {'id': 2, 'name': 'SUV', 'code': 'suv'},
-    {'id': 3, 'name': 'Hatchback', 'code': 'hatchback'},
-    {'id': 4, 'name': 'Coupe', 'code': 'coupe'},
-    {'id': 5, 'name': 'Station Wagon', 'code': 'wagon'},
-    {'id': 6, 'name': 'Convertible', 'code': 'convertible'},
-  ],
-};
-
-ParkingVehicleTypesResponse sampleVehicleTypes() =>
-    ParkingVehicleTypesResponse.parse(sampleVehicleTypesJson);
-
 /// In-memory remote data source for widget and controller tests.
 class FakeParkingRemoteDataSource
     implements ParkingRemoteDataSource, ParkingVisitorRemoteDataSource {
@@ -181,10 +165,6 @@ class FakeParkingRemoteDataSource
   );
   AvailableSlotsResponse availableSlotsResponse =
       const AvailableSlotsResponse(items: [], page: 1, limit: 20, total: 0);
-  GuestParkingRequestSummary slotSelectionResponse =
-      GuestParkingRequestSummary.fromJson(
-        guestRequestJson(id: 21, state: 'allotted', slot: 'P-01'),
-      );
   GuestParkingRequestSummary requestCancelResponse =
       GuestParkingRequestSummary.fromJson(
         guestRequestJson(id: 21, state: 'cancelled'),
@@ -205,7 +185,6 @@ class FakeParkingRemoteDataSource
   /// When true, each call waits on its own completer in [pendingSlotCalls].
   bool holdSlots = false;
   final List<Completer<AvailableSlotsResponse>> pendingSlotCalls = [];
-  Object? slotSelectionError;
   Object? receiptError;
   Object? requestCancelError;
 
@@ -214,7 +193,6 @@ class FakeParkingRemoteDataSource
   int visitorCancelCalls = 0;
   int visitorPassCalls = 0;
   int slotsCalls = 0;
-  int slotSelectionCalls = 0;
   int receiptCalls = 0;
   int requestCancelCalls = 0;
   final List<String> idempotencyKeys = [];
@@ -223,7 +201,6 @@ class FakeParkingRemoteDataSource
   final List<int> receiptRequestIds = [];
   final List<int> cancelledRequestIds = [];
   final List<String?> cancelReasons = [];
-  final List<Map<String, dynamic>?> slotBodies = [];
 
   VisitorRegistrationResponse registrationResponse =
       VisitorRegistrationResponse(
@@ -239,11 +216,6 @@ class FakeParkingRemoteDataSource
   Completer<VisitorRegistrationResponse>? registrationPending;
   int registrationCalls = 0;
   final List<VisitorRegistrationRequest> registrations = [];
-
-  ParkingVehicleTypesResponse vehicleTypesResponse = sampleVehicleTypes();
-  Object? vehicleTypesError;
-  int vehicleTypesCalls = 0;
-  Completer<ParkingVehicleTypesResponse>? vehicleTypesPending;
 
   @override
   Future<MyParkingResponse> getMyParking() {
@@ -302,18 +274,6 @@ class FakeParkingRemoteDataSource
   }
 
   @override
-  Future<ParkingVehicleTypesResponse> getVehicleTypes() {
-    vehicleTypesCalls++;
-    final failure = vehicleTypesError;
-    if (failure != null) {
-      return Future<ParkingVehicleTypesResponse>.error(failure);
-    }
-    final waiting = vehicleTypesPending;
-    if (waiting != null) return waiting.future;
-    return Future<ParkingVehicleTypesResponse>.value(vehicleTypesResponse);
-  }
-
-  @override
   Future<VisitorListResponse> getVisitors({
     required int page,
     required int limit,
@@ -366,22 +326,6 @@ class FakeParkingRemoteDataSource
       return completer.future;
     }
     return Future<AvailableSlotsResponse>.value(availableSlotsResponse);
-  }
-
-  @override
-  Future<GuestParkingRequestSummary> selectParkingSlot({
-    required int slotId,
-    int? requestId,
-    required String idempotencyKey,
-  }) {
-    slotSelectionCalls++;
-    idempotencyKeys.add(idempotencyKey);
-    slotBodies.add({'slot_id': slotId, 'request_id': requestId});
-    final failure = slotSelectionError;
-    if (failure != null) {
-      return Future<GuestParkingRequestSummary>.error(failure);
-    }
-    return Future<GuestParkingRequestSummary>.value(slotSelectionResponse);
   }
 
   @override

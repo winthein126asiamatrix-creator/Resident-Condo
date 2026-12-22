@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 
 import 'package:test/core/models/visitor_parking_slot.dart';
 import 'package:test/core/network/api_exception.dart';
+import 'package:test/core/services/app_data_invalidation.dart';
 import 'package:test/features/visitors/data/repositories/parking_visitor_repository_impl.dart';
 import 'package:test/features/visitors/domain/entities/parking_visitor.dart';
 import 'package:test/features/visitors/domain/entities/visitor_registration.dart';
@@ -186,6 +188,50 @@ void main() {
     expect(cancelled, isNotNull);
     expect(remote.cancelledVisitorIds, [7]);
     expect(remote.visitorDetailCalls, 2);
+  });
+
+  test('a NOT_CANCELLABLE code gets dedicated feedback and refreshes', () async {
+    final remote = FakeParkingRemoteDataSource()
+      ..visitorCancelError = const ApiException(
+        'Already checked in.',
+        kind: ApiFailureKind.server,
+        statusCode: 409,
+        code: 'NOT_CANCELLABLE',
+      );
+    final controller = buildController(remote);
+
+    final cancelled = await controller.cancelVisitor(7);
+
+    expect(cancelled, isNull);
+    expect(
+      controller.visitorCancelError.value,
+      'This visitor can no longer be cancelled.',
+    );
+    expect(remote.visitorsListCalls, 1);
+    expect(remote.visitorDetailCalls, 1);
+  });
+
+  test('parking invalidation refreshes visitor data', () async {
+    addTearDown(Get.reset);
+    final invalidation = AppDataInvalidation();
+    Get.put<AppDataInvalidation>(invalidation);
+    final remote = FakeParkingRemoteDataSource()
+      ..visitorsListResponse = VisitorListResponse(
+        items: [summary(id: 7)],
+        page: 1,
+        limit: 20,
+        total: 1,
+      );
+    final controller = buildController(remote);
+    controller.onInit();
+    addTearDown(controller.onClose);
+    await controller.loadVisitors();
+    final before = remote.visitorsListCalls;
+
+    invalidation.invalidateParking();
+    await pumpEventQueue();
+
+    expect(remote.visitorsListCalls, greaterThan(before));
   });
 
   test('clear drops the previous account visitor state', () async {

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../core/services/app_data_invalidation.dart';
 import '../../features/announcements/presentation/bindings/announcement_binding.dart';
 import '../../features/complaints/presentation/bindings/complaint_binding.dart';
 import '../../features/config/presentation/bindings/config_binding.dart';
@@ -31,6 +32,9 @@ import '../../features/unit/presentation/bindings/unit_binding.dart';
 class AppBinding extends Bindings {
   @override
   void dependencies() {
+    if (!Get.isRegistered<AppDataInvalidation>()) {
+      Get.put<AppDataInvalidation>(AppDataInvalidation(), permanent: true);
+    }
     final bindings = <Bindings>[
       SessionBinding(),
       ConfigBinding(),

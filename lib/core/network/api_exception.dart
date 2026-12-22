@@ -111,6 +111,16 @@ class ApiException extends AppException {
   /// True when the app should send the resident back to the login screen.
   bool get isUnauthorized => kind == ApiFailureKind.unauthorized;
 
+  /// True when the backend rejected a cancellation because the record is no
+  /// longer cancellable.
+  ///
+  /// Prefers the parsed REST/JSON-RPC code and falls back to the message, so a
+  /// backend that has not exposed a code yet still gets the dedicated feedback.
+  bool get isNotCancellable {
+    if ((code ?? '').trim().toUpperCase() == 'NOT_CANCELLABLE') return true;
+    return message.toUpperCase().contains('NOT_CANCELLABLE');
+  }
+
   /// Translates a transport level failure into something readable.
   ///
   /// Never returns null: a failure always becomes an [ApiException] so a
@@ -153,11 +163,13 @@ class ApiException extends AppException {
     // envelope is inspected before the status is trusted.
     final rpcError = _rpcErrorOf(error.response?.data);
     if (rpcError != null) {
+      // A nested REST envelope can look like an Odoo error object. Keep the
+      // message extraction, but prefer an explicit string code when present.
       return ApiException(
         rpcError,
         kind: _kindFor(status),
         statusCode: status,
-        code: 'odoo',
+        code: _serverCodeOf(error.response?.data) ?? 'odoo',
       );
     }
 
@@ -186,6 +198,7 @@ class ApiException extends AppException {
           serverMessage ?? _messageForStatus(status),
           kind: _kindFor(status),
           statusCode: status,
+          code: _serverCodeOf(error.response?.data),
         );
       case DioExceptionType.unknown:
       // Newer Dio versions add transport outcomes; treating an unfamiliar one
@@ -252,6 +265,16 @@ class ApiException extends AppException {
     if (data is! Map) {
       return null;
     }
+    // Nested REST envelopes, e.g. {"error": {"code": ..., "message": ...}}.
+    final nestedError = data['error'];
+    if (nestedError is Map) {
+      for (final key in const <String>['message', 'detail', 'reason']) {
+        final value = nestedError[key];
+        if (value is String && value.trim().isNotEmpty) {
+          return value.trim();
+        }
+      }
+    }
     for (final key in const <String>[
       'message',
       'detail',
@@ -262,6 +285,26 @@ class ApiException extends AppException {
       final value = data[key];
       if (value is String && value.trim().isNotEmpty) {
         return value.trim();
+      }
+    }
+    return null;
+  }
+
+  /// A machine-readable error code from a plain REST body, when present.
+  ///
+  /// Supports a top-level `code` and the nested `error.code` shape. Returns
+  /// null rather than guessing for bodies that carry no code.
+  static String? _serverCodeOf(Object? data) {
+    if (data is! Map) return null;
+    final direct = data['code'];
+    if (direct is String && direct.trim().isNotEmpty) {
+      return direct.trim();
+    }
+    final error = data['error'];
+    if (error is Map) {
+      final nested = error['code'];
+      if (nested is String && nested.trim().isNotEmpty) {
+        return nested.trim();
       }
     }
     return null;

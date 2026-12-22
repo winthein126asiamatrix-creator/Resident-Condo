@@ -14,29 +14,39 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/guest_parking_request.dart';
+import '../../domain/entities/guest_parking_display_status.dart';
 import '../../../../core/utils/condo_time.dart';
 
 /// Status pill for a guest parking request.
 ///
-/// The backend state is mapped to a display label here; unknown future values
-/// render as `Unknown` rather than being treated as confirmed.
+/// Uses the display-only derivation; the raw backend state stays on the
+/// request model and is never replaced here.
 class GuestParkingRequestStatusPill extends StatelessWidget {
-  const GuestParkingRequestStatusPill({required this.state, super.key});
+  const GuestParkingRequestStatusPill({required this.status, super.key});
 
-  final GuestParkingRequestState state;
+  final GuestParkingDisplayStatus status;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final color = switch (state) {
-      GuestParkingRequestState.expired => AppPalette.warning,
-      GuestParkingRequestState.allocated => AppPalette.success,
-      GuestParkingRequestState.rejected => AppPalette.danger,
-      GuestParkingRequestState.cancel => tokens.surfaceMuted,
-      GuestParkingRequestState.unknown => tokens.surfaceMuted,
-      GuestParkingRequestState.invoiced => AppPalette.success,
+    final color = switch (status.kind) {
+      GuestParkingDisplayStatusKind.upcoming => AppPalette.info,
+      GuestParkingDisplayStatusKind.checkedIn => AppPalette.success,
+      GuestParkingDisplayStatusKind.overdue => AppPalette.warning,
+      GuestParkingDisplayStatusKind.expired => AppPalette.warning,
+      GuestParkingDisplayStatusKind.checkedOut => tokens.surfaceMuted,
+      GuestParkingDisplayStatusKind.cancelled => AppPalette.danger.withValues(alpha: 0.6.toDouble()),
+      GuestParkingDisplayStatusKind.rejected => AppPalette.danger,
+      GuestParkingDisplayStatusKind.invoiced => AppPalette.success,
+      GuestParkingDisplayStatusKind.other => AppPalette.success,
+      GuestParkingDisplayStatusKind.unknown => tokens.surfaceMuted,
     };
-    return AppStatusPill(label: state.label, color: color, dense: true);
+    return AppStatusPill(
+      label: status.label,
+      color: color,
+      textColor: Colors.white,
+      dense: true,
+    );
   }
 }
 
@@ -79,7 +89,12 @@ class GuestParkingRequestCard extends StatelessWidget {
                 ),
               ),
               8.w.widthBox(),
-              GuestParkingRequestStatusPill(state: request.state),
+              GuestParkingRequestStatusPill(
+                status: GuestParkingDisplayStatus.resolve(
+                  request,
+                  now: DateTime.now(),
+                ),
+              ),
             ],
           ),
           8.h.heightBox(),

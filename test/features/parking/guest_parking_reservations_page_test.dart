@@ -23,15 +23,17 @@ GuestParkingRequestSummary request({
   String state = 'confirm',
   String visitorName = 'Aung Aung',
   bool canCancel = false,
+  Map<String, dynamic> overrides = const <String, dynamic>{},
 }) {
-  return GuestParkingRequestSummary.fromJson(
-    guestRequestJson(
+  return GuestParkingRequestSummary.fromJson({
+    ...guestRequestJson(
       id: id,
       state: state,
       visitorName: visitorName,
       canCancel: canCancel,
     ),
-  );
+    ...overrides,
+  });
 }
 
 GuestParkingRequestsResponse listResponse(
@@ -118,31 +120,57 @@ void main() {
     expect(find.textContaining('YGN-1234'), findsNWidgets(2));
   });
 
-  testWidgets('renders all four backend statuses', (tester) async {
+  testWidgets('renders the documented backend statuses', (tester) async {
+    final now = DateTime.now().toUtc();
+    final inWindow = {
+      'visit_from': now.subtract(const Duration(hours: 1)).toIso8601String(),
+      'visit_to': now.add(const Duration(hours: 1)).toIso8601String(),
+    };
     final remote = FakeParkingRemoteDataSource()
       ..listResponse = listResponse([
-        request(id: 1, state: 'pending'),
-        request(id: 2, state: 'confirm'),
+        request(id: 1, state: 'allotted', overrides: inWindow),
+        request(id: 2, state: 'invoiced'),
         request(id: 3, state: 'rejected'),
         request(id: 4, state: 'cancel'),
       ]);
 
     await pumpGuestReservationsPage(tester, remote: remote);
 
-    expect(find.text('Pending'), findsOneWidget);
-    expect(find.text('Confirmed'), findsOneWidget);
+    expect(find.text('Allocated'), findsOneWidget);
+    expect(find.text('Invoiced'), findsOneWidget);
     expect(find.text('Rejected'), findsOneWidget);
     expect(find.text('Cancelled'), findsOneWidget);
   });
 
   testWidgets('unknown states render as Unknown', (tester) async {
+    final now = DateTime.now().toUtc();
     final remote = FakeParkingRemoteDataSource()
-      ..listResponse = listResponse([request(id: 1, state: 'expired')]);
+      ..listResponse = listResponse([
+        request(
+          id: 1,
+          state: 'mystery',
+          overrides: {
+            'visit_from': now
+                .subtract(const Duration(hours: 1))
+                .toIso8601String(),
+            'visit_to': now.add(const Duration(hours: 1)).toIso8601String(),
+          },
+        ),
+      ]);
 
     await pumpGuestReservationsPage(tester, remote: remote);
 
     expect(find.text('Unknown'), findsOneWidget);
     expect(find.text('Confirmed'), findsNothing);
+  });
+
+  testWidgets('expired backend state renders Expired', (tester) async {
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([request(id: 1, state: 'expired')]);
+
+    await pumpGuestReservationsPage(tester, remote: remote);
+
+    expect(find.text('Expired'), findsOneWidget);
   });
 
   testWidgets('shows the empty state', (tester) async {
@@ -249,5 +277,87 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(GuestParkingRequestCard), findsOneWidget);
+  });
+
+  testWidgets('opening over a mounted Obx does not throw and reloads', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    addTearDown(Get.reset);
+
+    final remote = FakeParkingRemoteDataSource()
+      ..listResponse = listResponse([request(id: 21)])
+      ..listPending = Completer<GuestParkingRequestsResponse>();
+    Get.put<ParkingController>(
+      ParkingController(
+        ParkingUseCases(
+          ParkingRepositoryImpl(
+            ParkingLocalDataSource(
+              guestParkingReservations: const [],
+              slotRequests: const [],
+            ),
+            remote,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (context, _) => GetMaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Column(
+                children: [
+                  // A mounted listener reproduces the build-phase conflict.
+                  Obx(
+                    () => Text(
+                      'loading:'
+                      '${Get.find<ParkingController>().isGuestParkingRequestsLoading.value}',
+                    ),
+                  ),
+                  ElevatedButton(
+                    key: const Key('open-guest-reservations'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const GuestParkingReservationsPage(),
+                      ),
+                    ),
+                    child: const Text('Open reservations'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('open-guest-reservations')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    // The request started after the frame and the page keeps its spinner.
+    expect(remote.listCalls, 1);
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
+
+    remote.listPending!.complete(remote.listResponse);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GuestParkingRequestCard), findsOneWidget);
+
+    Navigator.of(
+      tester.element(find.byType(GuestParkingReservationsPage)),
+    ).pop();
+    await tester.pumpAndSettle();
+    remote.listPending = null;
+    await tester.tap(find.byKey(const Key('open-guest-reservations')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(remote.listCalls, 2);
   });
 }

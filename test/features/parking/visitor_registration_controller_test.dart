@@ -110,15 +110,4 @@ void main() {
     expect(await second, isNull);
   });
 
-  test('vehicle types are loaded once', () async {
-    final remote = FakeParkingRemoteDataSource();
-    final controller = buildController(remote);
-
-    await controller.loadVehicleTypes();
-    await controller.loadVehicleTypes();
-
-    expect(remote.vehicleTypesCalls, 1);
-    expect(controller.vehicleTypes.length, 6);
-    expect(controller.vehicleTypesError.value, isNull);
-  });
 }

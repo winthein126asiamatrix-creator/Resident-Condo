@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/files/pdf_file_saver.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_api_service.dart';
+import '../../../../core/services/app_data_invalidation.dart';
 import '../../../../core/utils/idempotency_key.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../data/datasources/my_parking_local_data_source.dart';
@@ -13,7 +16,6 @@ import '../../domain/entities/my_parking.dart';
 import '../../domain/entities/parking.dart';
 import '../../domain/entities/parking_slot.dart';
 import '../../domain/entities/parking_visitor.dart';
-import '../../domain/entities/parking_vehicle_type.dart';
 import '../../../../core/files/pdf_validation.dart';
 import '../../domain/usecases/parking_usecases.dart';
 
@@ -69,11 +71,6 @@ class ParkingController extends GetxController {
   /// longer available/eligible (the backend rolled the registration back).
   final visitorRegistrationSlotConflict = false.obs;
 
-  /// Vehicle type catalogue (`GET /parking/vehicle-types`).
-  final vehicleTypes = <ParkingVehicleType>[].obs;
-  final isVehicleTypesLoading = false.obs;
-  final vehicleTypesError = RxnString();
-
   /// Available slots for the pending request (`GET /parking/available-slots`).
   final availableSlots = <ParkingSlot>[].obs;
   final availableSlotsRequestId = RxnInt();
@@ -81,10 +78,6 @@ class ParkingController extends GetxController {
   final availableSlotsTotal = 0.obs;
   final isAvailableSlotsLoading = false.obs;
   final availableSlotsError = RxnString();
-
-  final selectedSlotId = RxnInt();
-  final isSelectingSlot = false.obs;
-  final slotSelectionError = RxnString();
 
   final isCancellingRequest = false.obs;
   final requestCancelError = RxnString();
@@ -104,8 +97,6 @@ class ParkingController extends GetxController {
   Future<MyParkingResponse?>? _myParkingInFlight;
   int _myParkingSeq = 0;
 
-  Future<void>? _vehicleTypesInFlight;
-
   Future<void>? _guestRequestsInFlight;
   Future<void>? _guestRequestsMoreInFlight;
   Future<GuestParkingRequestDetails?>? _guestDetailsInFlight;
@@ -115,6 +106,13 @@ class ParkingController extends GetxController {
   Future<void>? _slotsInFlight;
   SlotQuery? _slotsQuery;
   int _slotsSeq = 0;
+
+  AppDataInvalidation? _invalidation;
+  Worker? _invalidationWorker;
+
+  /// True once the Guest Parking request list has been requested. Keeps a
+  /// Visitor invalidation from waking this feature before it was ever opened.
+  bool _hasLoadedGuestRequests = false;
 
   static const int guestParkingRequestsPageSize = 20;
   static const int slotsPageSize = 20;
@@ -130,9 +128,38 @@ class ParkingController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadParking();
-    loadMyParking();
-    loadGuestParkingRequests();
+    final source = Get.isRegistered<AppDataInvalidation>()
+        ? Get.find<AppDataInvalidation>()
+        : null;
+    _invalidation = source;
+    _invalidationWorker = source == null
+        ? null
+        : ever(source.visitorsRevision, (_) {
+            unawaited(_refreshAfterVisitorChange());
+          });
+    // Data loads lazily from the Parking page lifecycle, like Visitors.
+  }
+
+  @override
+  void onClose() {
+    _invalidationWorker?.dispose();
+    super.onClose();
+  }
+
+  /// Visitors changed (for example a Visitor cancellation). Refresh only the
+  /// Parking state that can be affected, never release a slot locally.
+  Future<void> _refreshAfterVisitorChange() async {
+    if (_hasLoadedGuestRequests) {
+      await loadGuestParkingRequests();
+    }
+    final detailId = guestParkingRequestDetails.value?.id;
+    if (detailId != null) {
+      await loadGuestParkingRequestDetails(detailId, force: true);
+    }
+    final query = _slotsQuery;
+    if (query != null) {
+      await loadAvailableSlots(query, force: true);
+    }
   }
 
   /// Number of allocated parking spaces for the resident.
@@ -231,6 +258,40 @@ class ParkingController extends GetxController {
     ]);
   }
 
+  /// First load when the Parking page opens.
+  ///
+  /// Non-forced my-parking keeps the existing cache-then-API behavior, and
+  /// every loader keeps its in-flight deduplication.
+  Future<void> ensureLoaded() async {
+    await Future.wait([
+      loadParking(),
+      loadMyParking(),
+      loadGuestParkingRequests(),
+    ]);
+  }
+
+  /// Loads `/parking/my` only when it is not already in memory.
+  ///
+  /// Used by Parking subpages that need `maxVisitHours` when opened directly.
+  Future<void> ensureMyParkingLoaded() async {
+    if (myParking.value != null) return;
+    await loadMyParking();
+  }
+
+  /// Populates the More Services badge from the account-scoped cache without
+  /// making any network request.
+  Future<void> hydrateMyParkingFromCache() async {
+    if (myParking.value != null) return;
+    final userId = _currentUserId;
+    // Never read account data without an owning account.
+    if (userId == null) return;
+    final cached = await _myParkingCache?.read(userId);
+    if (cached == null) return;
+    // A different account may have signed in while the cache was read.
+    if (userId != _currentUserId || myParking.value != null) return;
+    myParking.value = cached;
+  }
+
   /// Drops the in-memory allocations (and their cache) on sign-out.
   void clear() {
     _myParkingSeq++;
@@ -269,9 +330,6 @@ class ParkingController extends GetxController {
     availableSlotsTotal.value = 0;
     isAvailableSlotsLoading.value = false;
     availableSlotsError.value = null;
-    selectedSlotId.value = null;
-    isSelectingSlot.value = false;
-    slotSelectionError.value = null;
     isCancellingRequest.value = false;
     requestCancelError.value = null;
     isDownloadingReceipt.value = false;
@@ -295,6 +353,7 @@ class ParkingController extends GetxController {
   /// Reuses an in-flight request, keeps previously loaded items while
   /// refreshing, and keeps API errors distinct from an empty list.
   Future<void> loadGuestParkingRequests() async {
+    _hasLoadedGuestRequests = true;
     final existing = _guestRequestsInFlight;
     if (existing != null) return existing;
     final future = _runGuestRequests();
@@ -547,7 +606,6 @@ class ParkingController extends GetxController {
     _slotsQuery = query;
     isAvailableSlotsLoading.value = true;
     availableSlotsError.value = null;
-    selectedSlotId.value = null;
     try {
       final response = await useCases.getAvailableSlots(
         page: 1,
@@ -600,47 +658,6 @@ class ParkingController extends GetxController {
       if (seq == _slotsSeq) isAvailableSlotsLoading.value = false;
     }
   }
-  void selectSlot(int slotId) {
-    selectedSlotId.value = slotId;
-  }
-
-  /// Submits the selected slot id (the API integer id).
-  Future<GuestParkingRequestSummary?> selectParkingSlot({
-    required int slotId,
-    int? requestId,
-  }) async {
-    if (isSelectingSlot.value) return null;
-    isSelectingSlot.value = true;
-    slotSelectionError.value = null;
-    try {
-      final updated = await useCases.selectParkingSlot(
-        slotId: slotId,
-        requestId: requestId,
-        idempotencyKey: IdempotencyKey.generate(),
-      );
-      selectedSlotId.value = slotId;
-      availableSlots.clear();
-      await loadGuestParkingRequests();
-      await loadGuestParkingRequestDetails(updated.id, force: true);
-      return updated;
-    } on AppException catch (error) {
-      slotSelectionError.value = error.message;
-      // A 409 may mean SLOT_TAKEN: always refresh the slot list before a retry.
-      if (error is ApiException && error.statusCode == 409) {
-        final query =
-            _slotsQuery ??
-            (requestId == null ? null : SlotQuery.forRequest(requestId));
-        if (query != null) await loadAvailableSlots(query, force: true);
-      }
-      return null;
-    } catch (_) {
-      slotSelectionError.value = 'Unable to select the slot.';
-      return null;
-    } finally {
-      isSelectingSlot.value = false;
-    }
-  }
-
   /// Cancels a parking request by **Request ID**.
   Future<GuestParkingRequestSummary?> cancelParkingRequest(
     int requestId, {
@@ -656,9 +673,21 @@ class ParkingController extends GetxController {
       );
       await loadGuestParkingRequests();
       await loadGuestParkingRequestDetails(requestId, force: true);
+      _invalidation?.invalidateVisitors();
+      final query = _slotsQuery;
+      if (query != null) {
+        await loadAvailableSlots(query, force: true);
+      }
       return updated;
     } on AppException catch (error) {
-      requestCancelError.value = error.message;
+      if (error is ApiException && error.isNotCancellable) {
+        requestCancelError.value =
+            'This parking request can no longer be cancelled.';
+        await loadGuestParkingRequests();
+        await loadGuestParkingRequestDetails(requestId, force: true);
+      } else {
+        requestCancelError.value = error.message;
+      }
       return null;
     } catch (_) {
       requestCancelError.value = 'Unable to cancel the parking request.';
@@ -720,40 +749,6 @@ class ParkingController extends GetxController {
     } catch (_) {
       errorSink.value = 'Unable to save the PDF. Please try again.';
       return null;
-    }
-  }
-
-  /// Loads the vehicle type catalogue once, reusing an in-flight request.
-  ///
-  /// Reference data shared by every resident, so it is not account-scoped and
-  /// survives sign-out.
-  Future<void> loadVehicleTypes({bool force = false}) async {
-    final existing = _vehicleTypesInFlight;
-    if (existing != null) return existing;
-    if (!force && vehicleTypes.isNotEmpty) return;
-    final future = _runVehicleTypes();
-    _vehicleTypesInFlight = future;
-    try {
-      await future;
-    } finally {
-      if (identical(_vehicleTypesInFlight, future)) {
-        _vehicleTypesInFlight = null;
-      }
-    }
-  }
-
-  Future<void> _runVehicleTypes() async {
-    isVehicleTypesLoading.value = true;
-    vehicleTypesError.value = null;
-    try {
-      final response = await useCases.getVehicleTypes();
-      vehicleTypes.assignAll(response.items);
-    } on AppException catch (error) {
-      vehicleTypesError.value = error.message;
-    } catch (_) {
-      vehicleTypesError.value = 'Unable to load vehicle types.';
-    } finally {
-      isVehicleTypesLoading.value = false;
     }
   }
 

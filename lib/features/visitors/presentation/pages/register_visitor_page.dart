@@ -11,15 +11,15 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_times.dart';
-import '../../../../core/utils/app_timezone.dart';
-import '../../../../core/utils/condo_time.dart';
 import '../../../../core/utils/idempotency_key.dart';
 import '../../../../core/utils/sized_box_extensions.dart';
+import '../../../../core/utils/visit_schedule_rules.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_detail_app_bar.dart';
 import '../../../../core/widgets/app_form_field.dart';
 import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_section.dart';
+import '../../domain/entities/visitor_display_status.dart';
 import '../../domain/entities/visitor_registration.dart';
 import '../controllers/parking_visitor_controller.dart';
 import '../widgets/visitor_form_fields.dart';
@@ -30,7 +30,10 @@ import '../widgets/visitor_slot_picker.dart';
 /// The parking request is created by the backend when a vehicle is declared;
 /// this page never claims a slot was assigned and never opens the Parking flow.
 class RegisterVisitorPage extends StatefulWidget {
-  const RegisterVisitorPage({super.key});
+  const RegisterVisitorPage({this.now, super.key});
+
+  /// Injectable clock for deterministic tests; defaults to [DateTime.now].
+  final DateTime Function()? now;
 
   @override
   State<RegisterVisitorPage> createState() => _RegisterVisitorPageState();
@@ -51,15 +54,20 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
   final TextEditingController _noteController = TextEditingController();
 
   late DateTime _arrivalDate;
-  late TimeOfDay _arrivalTime;
-  late DateTime _departureDate;
-  late TimeOfDay _departureTime;
+  TimeOfDay? _arrivalTime;
+  DateTime? _departureDate;
+  TimeOfDay? _departureTime;
   late DateTime _arrivalMonth;
   late DateTime _departureMonth;
 
   bool _hasVehicle = false;
   String? _error;
+  String? _scheduleError;
   Timer? _slotDebounce;
+
+  DateTime get _now => widget.now?.call() ?? DateTime.now();
+
+  DateTime get _today => VisitScheduleRules.todayInCondo(_now);
 
   /// One key per payload: identical retries reuse it, a changed form gets a
   /// new one, and a success clears it.
@@ -69,16 +77,20 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
   @override
   void initState() {
     super.initState();
-    final first = AppTimes.nextFullHour(DateTime.now());
+    final first = AppTimes.nextFullHour(
+      VisitScheduleRules.nowInCondo(_now),
+    );
     _arrivalDate = DateTime(first.year, first.month, first.day);
-    _arrivalTime = TimeOfDay.fromDateTime(first);
-    final departureTime = AppTimes.addHours(_arrivalTime, 2);
-    _departureDate = AppTimes.rollsOver(_arrivalTime, departureTime)
+    final arrivalTime = TimeOfDay.fromDateTime(first);
+    _arrivalTime = arrivalTime;
+    final departureTime = AppTimes.addHours(arrivalTime, 2);
+    final departureDate = AppTimes.rollsOver(arrivalTime, departureTime)
         ? _arrivalDate.add(const Duration(days: 1))
         : _arrivalDate;
+    _departureDate = departureDate;
     _departureTime = departureTime;
     _arrivalMonth = DateTime(_arrivalDate.year, _arrivalDate.month);
-    _departureMonth = DateTime(_departureDate.year, _departureDate.month);
+    _departureMonth = DateTime(departureDate.year, departureDate.month);
   }
 
   @override
@@ -99,23 +111,11 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
   // Schedule
   // ------------------------------------------------------------------
 
-  DateTime? get _arrivalInstant => _instantFor(_arrivalDate, _arrivalTime);
+  DateTime? get _arrivalInstant =>
+      VisitScheduleRules.toUtc(_arrivalDate, _arrivalTime);
 
   DateTime? get _departureInstant =>
-      _instantFor(_departureDate, _departureTime);
-
-  DateTime _instantFor(DateTime date, TimeOfDay time) {
-    return AppTimezone.toUtcDateTime(
-      date:
-          '${date.year.toString().padLeft(4, '0')}-'
-          '${date.month.toString().padLeft(2, '0')}-'
-          '${date.day.toString().padLeft(2, '0')}',
-      time:
-          '${time.hour.toString().padLeft(2, '0')}:'
-          '${time.minute.toString().padLeft(2, '0')}',
-      timeZone: condoDisplayTimeZone,
-    );
-  }
+      VisitScheduleRules.toUtc(_departureDate, _departureTime);
 
   String? get _durationLabel {
     final arrival = _arrivalInstant;
@@ -180,48 +180,93 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
     });
   }
 
+  TimeOfDay _earliestArrivalTime() {
+    final next = AppTimes.nextFullHour(VisitScheduleRules.nowInCondo(_now));
+    return TimeOfDay(hour: next.hour, minute: next.minute);
+  }
+
+  TimeOfDay _earliestDepartureTime() {
+    final arrival = VisitScheduleRules.wallClock(_arrivalDate, _arrivalTime);
+    final now = VisitScheduleRules.nowInCondo(_now);
+    final base = arrival != null && arrival.isAfter(now) ? arrival : now;
+    final next = base.add(const Duration(hours: 1));
+    return TimeOfDay(hour: next.hour, minute: next.minute);
+  }
+
+  String? get _departureValidationError =>
+      VisitScheduleRules.validateDeparture(
+        arrivalDate: _arrivalDate,
+        arrivalTime: _arrivalTime,
+        departureDate: _departureDate,
+        departureTime: _departureTime,
+        now: _now,
+      );
+
+  /// Clears a departure that is no longer valid after the arrival changed.
+  void _clearInvalidDeparture() {
+    if (_departureDate == null && _departureTime == null) return;
+    final error = _departureValidationError;
+    if (error == null) return;
+    _departureDate = null;
+    _departureTime = null;
+    _scheduleError = error;
+  }
+
   void _selectArrivalDate(DateTime date) {
     setState(() {
       _arrivalDate = date;
-      _normalizeDeparture();
+      _arrivalMonth = DateTime(date.year, date.month);
+      final arrivalError = VisitScheduleRules.validateArrival(
+        date: date,
+        time: _arrivalTime,
+        now: _now,
+      );
+      if (_arrivalTime != null && arrivalError != null) {
+        _arrivalTime = null;
+        _scheduleError = arrivalError;
+      } else {
+        _scheduleError = null;
+      }
+      _clearInvalidDeparture();
     });
     _onSlotInputsChanged();
   }
 
   void _selectDepartureDate(DateTime date) {
-    setState(() => _departureDate = date);
-    _onSlotInputsChanged();
-  }
-
-  /// Keeps the departure after the arrival whenever the arrival changes.
-  void _normalizeDeparture() {
-    final arrival = _arrivalInstant;
-    if (arrival == null) return;
-    final departure = _departureInstant;
-    if (departure != null && departure.isAfter(arrival)) {
-      if (_departureDate.isBefore(_arrivalDate)) {
-        _departureDate = _arrivalDate;
+    setState(() {
+      _departureDate = date;
+      _departureMonth = DateTime(date.year, date.month);
+      final error = _departureValidationError;
+      if (error != null && _departureTime != null) {
+        _departureTime = null;
+        _scheduleError = error;
+      } else {
+        _scheduleError = null;
       }
-      return;
-    }
-    final next = AppTimes.addHours(_arrivalTime, 1);
-    _departureTime = next;
-    _departureDate = AppTimes.rollsOver(_arrivalTime, next)
-        ? _arrivalDate.add(const Duration(days: 1))
-        : _arrivalDate;
-    _departureMonth = DateTime(_departureDate.year, _departureDate.month);
+    });
+    _onSlotInputsChanged();
   }
 
   Future<void> _pickArrivalTime() async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: _arrivalTime,
+      initialTime: _arrivalTime ?? _earliestArrivalTime(),
       helpText: 'Arrival time',
     );
     if (picked == null || !mounted) return;
+    final error = VisitScheduleRules.validateArrival(
+      date: _arrivalDate,
+      time: picked,
+      now: _now,
+    );
+    if (error != null) {
+      setState(() => _scheduleError = error);
+      return;
+    }
     setState(() {
       _arrivalTime = picked;
-      _normalizeDeparture();
+      _scheduleError = null;
+      _clearInvalidDeparture();
     });
     _onSlotInputsChanged();
   }
@@ -229,11 +274,25 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
   Future<void> _pickDepartureTime() async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: _departureTime,
+      initialTime: _departureTime ?? _earliestDepartureTime(),
       helpText: 'Departure time',
     );
     if (picked == null || !mounted) return;
-    setState(() => _departureTime = picked);
+    final error = VisitScheduleRules.validateDeparture(
+      arrivalDate: _arrivalDate,
+      arrivalTime: _arrivalTime,
+      departureDate: _departureDate,
+      departureTime: picked,
+      now: _now,
+    );
+    if (error != null) {
+      setState(() => _scheduleError = error);
+      return;
+    }
+    setState(() {
+      _departureTime = picked;
+      _scheduleError = null;
+    });
     _onSlotInputsChanged();
   }
 
@@ -245,13 +304,23 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
     if (_nameController.text.trim().isEmpty) {
       return 'Visitor name is required.';
     }
-    final arrival = _arrivalInstant;
-    final departure = _departureInstant;
-    if (arrival == null || departure == null) {
-      return 'Select arrival and expected departure date and time.';
+    final arrivalError = VisitScheduleRules.validateArrival(
+      date: _arrivalDate,
+      time: _arrivalTime,
+      now: _now,
+    );
+    if (arrivalError != null) {
+      return arrivalError;
     }
-    if (!departure.isAfter(arrival)) {
-      return 'Expected departure must be after arrival.';
+    final departureError = VisitScheduleRules.validateDeparture(
+      arrivalDate: _arrivalDate,
+      arrivalTime: _arrivalTime,
+      departureDate: _departureDate,
+      departureTime: _departureTime,
+      now: _now,
+    );
+    if (departureError != null) {
+      return departureError;
     }
     if (_hasVehicle && _plateController.text.trim().isEmpty) {
       return 'License plate is required when a vehicle is registered.';
@@ -346,6 +415,15 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
   }) {
     final request = response.request;
     final assigned = request?.hasAssignedSlot ?? false;
+    final hasNestedRequest = request != null;
+    final status = VisitorDisplayStatus.resolve(
+      response.visitor,
+      now: DateTime.now(),
+      checkIn: hasNestedRequest ? request.checkIn : response.visitor.checkIn,
+      checkOut: hasNestedRequest ? request.checkOut : response.visitor.checkOut,
+      hasCheckInOutEvidence:
+          hasNestedRequest || response.visitor.hasCheckInOutEvidence,
+    );
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -359,7 +437,9 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${response.visitor.name} · ${response.visitor.stateLabel}',
+              status.showBadge
+                  ? '${response.visitor.name} · ${status.label}'
+                  : response.visitor.name,
             ),
             if (!requestedParking) ...[
               8.h.heightBox(),
@@ -490,7 +570,13 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
               onDepartureDateSelected: _selectDepartureDate,
               onArrivalTimePressed: _pickArrivalTime,
               onDepartureTimePressed: _pickDepartureTime,
+              arrivalFirstAllowedDate: _today,
+              departureFirstAllowedDate: VisitScheduleRules.laterDate(
+                _today,
+                _arrivalDate,
+              ),
               durationLabel: _durationLabel,
+              errorText: _scheduleError,
               enabled: !submitting,
             ),
             AppSpacing.sectionGap.heightBox(),

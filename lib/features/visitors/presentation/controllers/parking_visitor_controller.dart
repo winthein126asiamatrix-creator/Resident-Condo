@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
 import '../../../../core/errors/app_exception.dart';
@@ -5,6 +7,7 @@ import '../../../../core/files/pdf_file_saver.dart';
 import '../../../../core/files/pdf_validation.dart';
 import '../../../../core/models/visitor_parking_slot.dart';
 import '../../../../core/network/api_exception.dart';
+import '../../../../core/services/app_data_invalidation.dart';
 import '../../../session/presentation/controllers/session_controller.dart';
 import '../../domain/entities/parking_visitor.dart';
 import '../../domain/entities/visitor_registration.dart';
@@ -77,8 +80,44 @@ class ParkingVisitorController extends GetxController {
   SlotQuery? _slotsQuery;
   int _slotsSeq = 0;
 
+  AppDataInvalidation? _invalidation;
+  Worker? _invalidationWorker;
+
   static const int visitorsPageSize = 20;
   static const int slotsPageSize = 20;
+
+  @override
+  void onInit() {
+    super.onInit();
+    final source = Get.isRegistered<AppDataInvalidation>()
+        ? Get.find<AppDataInvalidation>()
+        : null;
+    _invalidation = source;
+    _invalidationWorker = source == null
+        ? null
+        : ever(source.parkingRevision, (_) {
+            unawaited(_refreshAfterParkingChange());
+          });
+  }
+
+  @override
+  void onClose() {
+    _invalidationWorker?.dispose();
+    super.onClose();
+  }
+
+  /// Parking changed (for example a Visitor cancellation released its request).
+  /// Refresh only data this feature actually holds.
+  Future<void> _refreshAfterParkingChange() async {
+    await loadVisitors();
+    final detailId = visitorDetails.value?.id;
+    if (detailId != null) {
+      await loadVisitorDetails(detailId, force: true);
+    }
+    if (_slotsQuery != null) {
+      await refreshAvailableSlots();
+    }
+  }
 
   SessionController? get _session =>
       _sessionController ??
@@ -482,9 +521,19 @@ class ParkingVisitorController extends GetxController {
       final cancelled = await useCases.cancelVisitor(id);
       await loadVisitors();
       await loadVisitorDetails(id, force: true);
+      // The linked parking request and its slot may have changed on the
+      // backend; tell Parking without importing it.
+      _invalidation?.invalidateParking();
       return cancelled;
     } on AppException catch (error) {
-      visitorCancelError.value = error.message;
+      if (error is ApiException && error.isNotCancellable) {
+        visitorCancelError.value =
+            'This visitor can no longer be cancelled.';
+        await loadVisitors();
+        await loadVisitorDetails(id, force: true);
+      } else {
+        visitorCancelError.value = error.message;
+      }
       return null;
     } catch (_) {
       visitorCancelError.value = 'Unable to cancel the visitor.';

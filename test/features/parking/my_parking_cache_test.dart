@@ -6,12 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:test/core/cache/api_cache_store.dart';
 import 'package:test/core/cache/app_cache_database.dart';
+import 'package:test/features/auth/data/models/auth_user.dart';
 import 'package:test/features/parking/data/datasources/my_parking_local_data_source.dart';
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
 import 'package:test/features/parking/domain/usecases/parking_usecases.dart';
 import 'package:test/features/parking/presentation/controllers/parking_controller.dart';
+import 'package:test/features/session/presentation/controllers/session_controller.dart';
 
 import 'support/parking_test_support.dart';
 
@@ -110,6 +112,38 @@ void main() {
 
     remote.pending!.complete(sampleMyParking());
     await future;
+  });
+
+  test('hydrateMyParkingFromCache never calls the API', () async {
+    final db = await _openTempCache();
+    final cache = MyParkingLocalDataSource(
+      cache: ApiCacheStore(db),
+      accountKey: () => '1',
+    );
+    await cache.save(1, sampleMyParking());
+    final remote = FakeParkingRemoteDataSource();
+    final session = SessionController()
+      ..setSession(
+        const AuthUser(id: 1, name: 'Resident', phone: '', role: 'owner'),
+      );
+    final controller = ParkingController(
+      ParkingUseCases(
+        ParkingRepositoryImpl(
+          ParkingLocalDataSource(
+            guestParkingReservations: const [],
+            slotRequests: const [],
+          ),
+          remote,
+        ),
+      ),
+      myParkingCache: cache,
+      sessionController: session,
+    );
+
+    await controller.hydrateMyParkingFromCache();
+
+    expect(controller.myParking.value?.allocations.length, 2);
+    expect(remote.calls, 0);
   });
 
   test('controller clear drops the allocations', () async {

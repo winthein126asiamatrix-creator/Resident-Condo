@@ -42,7 +42,7 @@ class SlotRequestStatusPill extends StatelessWidget {
     return AppStatusPill(
       label: status.label,
       color: color.withValues(alpha: 0.12),
-      textColor: color,
+      textColor: Colors.white,
       dense: true,
     );
   }

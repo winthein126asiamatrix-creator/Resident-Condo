@@ -117,9 +117,6 @@ abstract final class ApiEndPoints {
   /// Registers a visitor (and, with a vehicle, an unassigned parking request).
   static const String parkingVisitors = '/parking/visitors';
 
-  /// Vehicle type catalogue used by the visitor registration form.
-  static const String parkingVehicleTypes = '/parking/vehicle-types';
-
   /// Cancel/pass take a Visitor ID, never a Request ID.
   static String parkingVisitor(int id) => '/parking/visitors/$id';
 

@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 
 import 'package:test/core/files/pdf_file_saver.dart';
+import 'package:test/core/services/app_data_invalidation.dart';
 import 'package:test/core/network/api_exception.dart';
 import 'package:test/core/network/dio_api_service.dart';
 import 'package:test/features/parking/data/datasources/parking_local_data_source.dart';
@@ -153,46 +155,23 @@ void main() {
       expect(controller.availableSlots.single.code, 'NEW-SLOT');
     });
 
-    test('slot selection sends the integer slot id and an idempotency key', () async {
-      final remote = FakeParkingRemoteDataSource();
-      final controller = buildController(remote);
+  });
 
-      await controller.selectParkingSlot(slotId: 9, requestId: 21);
+  test('visitor invalidation refreshes guest requests', () async {
+    addTearDown(Get.reset);
+    final invalidation = AppDataInvalidation();
+    Get.put<AppDataInvalidation>(invalidation);
+    final remote = FakeParkingRemoteDataSource();
+    final controller = buildController(remote);
+    controller.onInit();
+    addTearDown(controller.onClose);
+    await controller.loadGuestParkingRequests();
+    final before = remote.listCalls;
 
-      expect(remote.slotSelectionCalls, 1);
-      expect(remote.slotBodies.single, {'slot_id': 9, 'request_id': 21});
-      expect(remote.idempotencyKeys.single, matches(RegExp(
-        r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
-      )));
-      expect(controller.selectedSlotId.value, 9);
-    });
+    invalidation.invalidateVisitors();
+    await pumpEventQueue();
 
-    test('a 409 refreshes the slot list before a retry', () async {
-      final remote = FakeParkingRemoteDataSource()
-        ..slotSelectionError = const ApiException(
-          'SLOT_TAKEN',
-          kind: ApiFailureKind.server,
-          statusCode: 409,
-        );
-      final controller = buildController(remote);
-
-      await controller.selectParkingSlot(slotId: 9, requestId: 21);
-
-      // One refresh triggered after the conflict.
-      expect(remote.slotsCalls, 1);
-      expect(controller.slotSelectionError.value, 'SLOT_TAKEN');
-    });
-
-    test('duplicate slot submissions are ignored while one runs', () async {
-      final remote = FakeParkingRemoteDataSource();
-      final controller = buildController(remote);
-
-      final first = controller.selectParkingSlot(slotId: 9);
-      final second = controller.selectParkingSlot(slotId: 9);
-      await Future.wait([first, second]);
-
-      expect(remote.slotSelectionCalls, 1);
-    });
+    expect(remote.listCalls, greaterThan(before));
   });
 
   group('request cancellation', () {
@@ -210,6 +189,27 @@ void main() {
       expect(remote.cancelReasons, ['Plans changed']);
       expect(remote.listCalls, 1); // list refreshed
       expect(remote.detailCalls, 1); // detail refreshed
+    });
+
+    test('a NOT_CANCELLABLE code gets dedicated feedback and refreshes', () async {
+      final remote = FakeParkingRemoteDataSource()
+        ..requestCancelError = const ApiException(
+          'Already checked in.',
+          kind: ApiFailureKind.server,
+          statusCode: 409,
+          code: 'NOT_CANCELLABLE',
+        );
+      final controller = buildController(remote);
+
+      final updated = await controller.cancelParkingRequest(21);
+
+      expect(updated, isNull);
+      expect(
+        controller.requestCancelError.value,
+        'This parking request can no longer be cancelled.',
+      );
+      expect(remote.listCalls, 1);
+      expect(remote.detailCalls, 1);
     });
 
     test('a NOT_CANCELLABLE error is surfaced', () async {

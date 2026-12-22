@@ -6,7 +6,6 @@ import '../../domain/entities/guest_parking_request.dart';
 import '../../domain/entities/my_parking.dart';
 import '../../domain/entities/parking_slot.dart';
 import '../../domain/entities/parking_visitor.dart';
-import '../../domain/entities/parking_vehicle_type.dart';
 
 /// Reads and mutates the resident's parking data through the backend.
 ///
@@ -15,8 +14,6 @@ import '../../domain/entities/parking_vehicle_type.dart';
 /// exactly the same as every other feature.
 abstract interface class ParkingRemoteDataSource {
   Future<MyParkingResponse> getMyParking();
-
-  Future<ParkingVehicleTypesResponse> getVehicleTypes();
 
   Future<VisitorRegistrationResponse> registerVisitor(
     VisitorRegistrationRequest request, {
@@ -34,12 +31,6 @@ abstract interface class ParkingRemoteDataSource {
     required int page,
     required int limit,
     required SlotQuery query,
-  });
-
-  Future<GuestParkingRequestSummary> selectParkingSlot({
-    required int slotId,
-    int? requestId,
-    required String idempotencyKey,
   });
 
   Future<ApiBinaryResponse> getParkingReceipt(int requestId);
@@ -69,14 +60,6 @@ class ApiParkingRemoteDataSource implements ParkingRemoteDataSource {
     return _service.get<MyParkingResponse>(
       ApiEndPoints.parkingMy,
       parse: MyParkingResponse.parse,
-    );
-  }
-
-  @override
-  Future<ParkingVehicleTypesResponse> getVehicleTypes() {
-    return _service.get<ParkingVehicleTypesResponse>(
-      ApiEndPoints.parkingVehicleTypes,
-      parse: ParkingVehicleTypesResponse.parse,
     );
   }
 
@@ -134,23 +117,6 @@ class ApiParkingRemoteDataSource implements ParkingRemoteDataSource {
         ...query.toQueryParameters(),
       },
       parse: AvailableSlotsResponse.parse,
-    );
-  }
-
-  @override
-  Future<GuestParkingRequestSummary> selectParkingSlot({
-    required int slotId,
-    int? requestId,
-    required String idempotencyKey,
-  }) {
-    return _service.post<GuestParkingRequestSummary>(
-      ApiEndPoints.parkingSlot,
-      data: <String, dynamic>{
-        'slot_id': slotId,
-        if (requestId != null) 'request_id': requestId,
-      },
-      options: DioApiService.idempotencyOptions(idempotencyKey),
-      parse: _requestParser,
     );
   }
 

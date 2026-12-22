@@ -27,8 +27,24 @@ import '../widgets/slot_request_widgets.dart';
 ///   shown as occupancy.
 /// * Guest parking (instant reservations) and additional slot requests
 ///   (management approval) stay separate workflows.
-class ParkingPage extends GetView<ParkingController> {
+class ParkingPage extends StatefulWidget {
   const ParkingPage({super.key});
+
+  @override
+  State<ParkingPage> createState() => _ParkingPageState();
+}
+
+class _ParkingPageState extends State<ParkingPage> {
+  final ParkingController controller = Get.find<ParkingController>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      controller.ensureLoaded();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,7 +196,7 @@ class _AllocationCard extends StatelessWidget {
         children: [
           AppIconTile(
             icon: Icons.local_parking_rounded,
-            color: tokens.brand,
+            color: tokens.infoTint,
             size: 38,
           ),
           12.w.widthBox(),
@@ -381,8 +397,9 @@ class _GuestReservationsPreview extends StatelessWidget {
                       AppRoutes.parkingGuestReservationDetail,
                       arguments: request.id,
                     ),
-                    onCancel: request.canCancel
-                        ? () => confirmCancelRequest(context,request)
+                    onCancel:
+                        request.canCancel && request.isLocallyCancellable
+                        ? () => confirmCancelRequest(context, request)
                         : null,
                   ),
                 ),

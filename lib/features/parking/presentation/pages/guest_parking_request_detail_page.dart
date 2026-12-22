@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,19 +7,16 @@ import 'package:get/get.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
-import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_detail_app_bar.dart';
 import '../../../../core/widgets/app_dialogs.dart';
-import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_state_message.dart';
+import '../../domain/entities/guest_parking_display_status.dart';
 import '../../domain/entities/guest_parking_request.dart';
-import '../../domain/entities/parking_slot.dart';
 import '../controllers/parking_controller.dart';
 import '../widgets/guest_parking_form_widgets.dart';
 import '../widgets/guest_parking_reservation_widgets.dart';
-import '../widgets/parking_slot_tile.dart';
 
 /// Full details of one guest parking request from
 /// `GET /parking/requests/{id}`.
@@ -25,9 +24,16 @@ import '../widgets/parking_slot_tile.dart';
 /// The request is always re-fetched by id, so another resident's request can
 /// never be shown from a list entry.
 class GuestParkingRequestDetailPage extends StatefulWidget {
-  const GuestParkingRequestDetailPage({required this.requestId, super.key});
+  const GuestParkingRequestDetailPage({
+    required this.requestId,
+    this.now,
+    super.key,
+  });
 
   final int requestId;
+
+  /// Injectable clock for deterministic status/boundary tests.
+  final DateTime Function()? now;
 
   @override
   State<GuestParkingRequestDetailPage> createState() =>
@@ -35,30 +41,56 @@ class GuestParkingRequestDetailPage extends StatefulWidget {
 }
 
 class _GuestParkingRequestDetailPageState
-    extends State<GuestParkingRequestDetailPage> {
+    extends State<GuestParkingRequestDetailPage>
+    with WidgetsBindingObserver {
   final ParkingController controller = Get.find<ParkingController>();
+  Timer? _boundaryTimer;
+
+  DateTime get _now => widget.now?.call() ?? DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    _load();
+    WidgetsBinding.instance.addObserver(this);
+    _load(force: true);
   }
 
-  Future<void> _load() async {
-    final details = await controller.loadGuestParkingRequestDetails(
+  @override
+  void dispose() {
+    _boundaryTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    _load(force: true);
+  }
+
+  Future<void> _load({bool force = false}) async {
+    await controller.loadGuestParkingRequestDetails(
       widget.requestId,
+      force: force,
     );
-    if (!mounted || details == null) return;
-    if (_canChangeSlot(details)) {
-      await controller.loadAvailableSlots(SlotQuery.forRequest(details.id));
-    }
+    _scheduleBoundary();
   }
 
-  /// The backend only lets a slot change before check-in, while the request is
-  /// `new` or `allotted`.
-  bool _canChangeSlot(GuestParkingRequestDetails details) =>
-      details.checkIn == null &&
-      (details.stateValue == 'new' || details.stateValue == 'allotted');
+  /// One-shot rebuild at the expected departure, so Overdue/Expired appears
+  /// without polling while the page stays open.
+  void _scheduleBoundary() {
+    _boundaryTimer?.cancel();
+    _boundaryTimer = null;
+    final details = controller.guestParkingRequestDetails.value;
+    final departure = details?.visitTo;
+    if (departure == null) return;
+    if (details?.checkOut != null) return;
+    final delay = departure.toUtc().difference(_now.toUtc());
+    if (delay <= Duration.zero) return;
+    _boundaryTimer = Timer(delay, () {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,19 +127,7 @@ class _GuestParkingRequestDetailPageState
           );
         }
         return RefreshIndicator(
-          onRefresh: () async {
-            await controller.loadGuestParkingRequestDetails(
-              widget.requestId,
-              force: true,
-            );
-            final refreshed = controller.guestParkingRequestDetails.value;
-            if (refreshed != null && _canChangeSlot(refreshed)) {
-              await controller.loadAvailableSlots(
-                SlotQuery.forRequest(refreshed.id),
-                force: true,
-              );
-            }
-          },
+          onRefresh: () => _load(force: true),
           child: ListView(
             key: const Key('guest-request-detail-scroll'),
             physics: const AlwaysScrollableScrollPhysics(),
@@ -118,7 +138,7 @@ class _GuestParkingRequestDetailPageState
               AppSpacing.pageBottom,
             ),
             children: [
-              _RequestHeader(details: details),
+              _RequestHeader(details: details, now: _now),
               14.h.heightBox(),
               AppSectionCard(
                 title: 'Visitor information',
@@ -161,7 +181,9 @@ class _GuestParkingRequestDetailPageState
                   children: [
                     AppLabelValueRow(
                       label: 'Assigned slot',
-                      value: details.slot,
+                      value: details.slot.trim().isEmpty
+                          ? 'Not assigned'
+                          : details.slot,
                     ),
                     AppLabelValueRow(
                       label: 'Location',
@@ -203,11 +225,7 @@ class _GuestParkingRequestDetailPageState
                   ],
                 ),
               ),
-              if (_canChangeSlot(details)) ...[
-                16.h.heightBox(),
-                _buildSlotSection(context, details),
-              ],
-              if (details.canCancel && details.stateValue != 'cancel') ...[
+              if (details.canCancel && details.isLocallyCancellable) ...[
                 12.h.heightBox(),
                 AppOutlinedButton(
                   key: const Key('guest-request-cancel'),
@@ -235,130 +253,6 @@ class _GuestParkingRequestDetailPageState
     if (from == null || to == null) return '–';
     return formatParkingDuration(to.difference(from));
   }
-
-  Widget _buildSlotSection(
-    BuildContext context,
-    GuestParkingRequestDetails details,
-  ) {
-    final tokens = AppThemeTokens.of(context);
-    return Obx(() {
-      final slots = controller.availableSlots;
-      final loading = controller.isAvailableSlotsLoading.value;
-      final error = controller.availableSlotsError.value;
-      final selected = controller.selectedSlotId.value;
-      final selectionError = controller.slotSelectionError.value;
-      return AppSectionCard(
-        title: 'Available slots',
-        subtitle: 'Choose a visitor slot for these dates',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (loading && slots.isEmpty)
-              Row(
-                children: [
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  10.w.widthBox(),
-                  Text(
-                    'Loading slots…',
-                    style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-                  ),
-                ],
-              )
-            else if (error != null && slots.isEmpty)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    error,
-                    style: TextStyle(
-                      color: tokens.ink,
-                      fontSize: 12.sp,
-                    ),
-                  ),
-                  6.h.heightBox(),
-                  TextButton(
-                    onPressed: () => controller.loadAvailableSlots(
-                      SlotQuery.forRequest(details.id),
-                      force: true,
-                    ),
-                    child: const Text('Try again'),
-                  ),
-                ],
-              )
-            else if (slots.isEmpty)
-              Text(
-                'No visitor slots are free for this request.',
-                style: TextStyle(color: tokens.muted, fontSize: 12.sp),
-              )
-            else ...[
-              for (final slot in slots)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 8),
-                  child: ParkingSlotTile(
-                    slot: slot,
-                    selected: slot.id == selected,
-                    onTap: () => controller.selectSlot(slot.id),
-                  ),
-                ),
-              if (controller.hasMoreAvailableSlots)
-                TextButton(
-                  onPressed: loading
-                      ? null
-                      : controller.loadMoreAvailableSlots,
-                  child: const Text('Load more slots'),
-                ),
-              10.h.heightBox(),
-              AppPrimaryAction(
-                key: const Key('guest-request-select-slot'),
-                label: 'Confirm slot',
-                icon: Icons.check_circle_outline_rounded,
-                onPressed: selected == null || controller.isSelectingSlot.value
-                    ? null
-                    : () => _selectSlot(context, details.id, selected),
-                isLoading: controller.isSelectingSlot.value,
-              ),
-            ],
-            if (selectionError != null) ...[
-              8.h.heightBox(),
-              Text(
-                selectionError,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.error,
-                  fontSize: 12.sp,
-                ),
-              ),
-            ],
-          ],
-        ),
-      );
-    });
-  }
-
-  Future<void> _selectSlot(
-    BuildContext context,
-    int requestId,
-    int slotId,
-  ) async {
-    final updated = await controller.selectParkingSlot(
-      slotId: slotId,
-      requestId: requestId,
-    );
-    if (!context.mounted) return;
-    showAppFeedback(
-      context,
-      title: updated == null ? 'Unable to select the slot' : 'Slot selected',
-      message: updated == null
-          ? (controller.slotSelectionError.value ?? 'Please try again.')
-          : 'Your visitor slot is confirmed.',
-      isError: updated == null,
-    );
-  }
-
-
 
   Future<void> _confirmCancelRequest(
     BuildContext context,
@@ -400,9 +294,10 @@ class _GuestParkingRequestDetailPageState
 
 /// One selectable visitor slot.
 class _RequestHeader extends StatelessWidget {
-  const _RequestHeader({required this.details});
+  const _RequestHeader({required this.details, required this.now});
 
   final GuestParkingRequestDetails details;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -433,7 +328,9 @@ class _RequestHeader extends StatelessWidget {
           ),
         ),
         8.w.widthBox(),
-        GuestParkingRequestStatusPill(state: details.state),
+        GuestParkingRequestStatusPill(
+          status: GuestParkingDisplayStatus.resolve(details, now: now),
+        ),
       ],
     );
   }

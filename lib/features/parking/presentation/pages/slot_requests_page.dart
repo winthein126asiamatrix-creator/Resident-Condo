@@ -11,8 +11,21 @@ import '../widgets/slot_request_widgets.dart';
 ///
 /// A thin host around [SlotRequestsList]: the same cards and details sheet the
 /// overview preview uses, with no second list implementation.
-class SlotRequestsPage extends GetView<ParkingController> {
+class SlotRequestsPage extends StatefulWidget {
   const SlotRequestsPage({super.key});
+
+  @override
+  State<SlotRequestsPage> createState() => _SlotRequestsPageState();
+}
+
+class _SlotRequestsPageState extends State<SlotRequestsPage> {
+  final ParkingController controller = Get.find<ParkingController>();
+
+  @override
+  void initState() {
+    super.initState();
+    controller.loadParking();
+  }
 
   @override
   Widget build(BuildContext context) {

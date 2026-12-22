@@ -11,7 +11,6 @@ import 'package:test/features/parking/data/datasources/parking_local_data_source
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
 import 'package:test/features/parking/domain/entities/my_parking.dart';
 import 'package:test/features/parking/domain/entities/parking_slot.dart';
-import 'package:test/features/parking/domain/entities/parking_vehicle_type.dart';
 import 'package:test/features/parking/domain/entities/parking_visitor.dart';
 import 'package:test/features/parking/domain/usecases/parking_usecases.dart';
 import 'package:test/features/parking/presentation/controllers/parking_controller.dart';
@@ -26,9 +25,12 @@ Future<FakeParkingRemoteDataSource> _pumpGuestParkingForm(
   ThemeData? theme,
   double textScale = 1.0,
   Locale? locale,
+  DateTime? now,
+  FakeViewPadding padding = FakeViewPadding.zero,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
+  tester.view.padding = padding;
   addTearDown(tester.view.reset);
   addTearDown(Get.reset);
 
@@ -56,7 +58,9 @@ Future<FakeParkingRemoteDataSource> _pumpGuestParkingForm(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(textScale)),
-            child: const GuestParkingFormPage(),
+            child: GuestParkingFormPage(
+              now: now == null ? null : () => now,
+            ),
           ),
         ),
       ),
@@ -112,6 +116,51 @@ Future<void> _pickDateCard(
   await tester.pumpAndSettle();
 }
 
+Future<double> _dateCardOpacity(
+  WidgetTester tester,
+  String prefix,
+  DateTime date,
+) async {
+  final key = Key(
+    '$prefix-date-${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}',
+  );
+  await tester.scrollUntilVisible(
+    find.byKey(key),
+    120,
+    scrollable: find.descendant(
+      of: find.byKey(Key('$prefix-date-scroll')),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.ensureVisible(find.byKey(key));
+  await tester.pumpAndSettle();
+  return tester
+      .widget<Opacity>(
+        find.descendant(of: find.byKey(key), matching: find.byType(Opacity)).first,
+      )
+      .opacity;
+}
+
+bool _dateCardSelected(
+  WidgetTester tester,
+  String prefix,
+  DateTime date,
+) {
+  final key = Key(
+    '$prefix-date-${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}',
+  );
+  final semantics = tester
+      .widgetList<Semantics>(
+        find.descendant(of: find.byKey(key), matching: find.byType(Semantics)),
+      )
+      .first;
+  return semantics.properties.selected ?? false;
+}
+
 Future<void> _pickTime(
   WidgetTester tester,
   Key key, {
@@ -136,10 +185,10 @@ Future<void> _pickTime(
   await tester.pumpAndSettle();
 }
 
-/// Picks today 9:00 AM - 6:00 PM.
+/// Picks tomorrow 9:00 AM - 6:00 PM, always in the future.
 Future<void> _pickScheduleDefaults(WidgetTester tester) async {
-  final today = DateTime.now();
-  await _pickDateCard(tester, 'guest-arrival', today);
+  final visitDay = DateTime.now().add(const Duration(days: 1));
+  await _pickDateCard(tester, 'guest-arrival', visitDay);
   await _pickTime(
     tester,
     const Key('guest-arrival-time'),
@@ -147,7 +196,7 @@ Future<void> _pickScheduleDefaults(WidgetTester tester) async {
     minute: 0,
     period: 'AM',
   );
-  await _pickDateCard(tester, 'guest-departure', today);
+  await _pickDateCard(tester, 'guest-departure', visitDay);
   await _pickTime(
     tester,
     const Key('guest-departure-time'),
@@ -168,15 +217,7 @@ Future<void> _fillRequiredFields(WidgetTester tester) async {
     find.byKey(const Key('guest-vehicle-model')),
     '  Toyota Prius  ',
   );
-  await _selectVehicleType(tester, 'Sedan (Saloon)');
   await tester.pump();
-}
-
-Future<void> _selectVehicleType(WidgetTester tester, String name) async {
-  await tester.tap(find.byKey(const Key('guest-vehicle-type')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(name).last);
-  await tester.pumpAndSettle();
 }
 
 ParkingSlot _buildSlot({int id = 9, String code = 'B1-V-003'}) =>
@@ -190,6 +231,56 @@ AvailableSlotsResponse _slotsWith(ParkingSlot slot) => AvailableSlotsResponse(
 );
 
 void main() {
+  testWidgets('the parking schedule appears before vehicle information', (
+    tester,
+  ) async {
+    // Tall enough for both sections to be built by the lazy ListView.
+    await _pumpGuestParkingForm(tester, size: const Size(390, 1600));
+
+    final schedule = tester.getTopLeft(find.text('Parking schedule')).dy;
+    final vehicle = tester.getTopLeft(find.text('Vehicle information')).dy;
+
+    expect(schedule, lessThan(vehicle));
+  });
+
+  testWidgets('arrival and departure date strips are visible on open', (
+    tester,
+  ) async {
+    await _pumpGuestParkingForm(
+      tester,
+      size: const Size(390, 844),
+      padding: const FakeViewPadding(top: 47, bottom: 34),
+    );
+
+    final arrival = find.byKey(const Key('guest-arrival-date-scroll'));
+    final departure = find.byKey(const Key('guest-departure-date-scroll'));
+    expect(arrival, findsOneWidget);
+    expect(departure, findsOneWidget);
+    expect(tester.getBottomRight(arrival).dy, lessThanOrEqualTo(844));
+    expect(tester.getBottomRight(departure).dy, lessThanOrEqualTo(844));
+  });
+
+  testWidgets('arrival and departure default to today', (tester) async {
+    final now = DateTime.utc(2026, 12, 22, 3, 30); // 10:00 Asia/Yangon
+    final today = DateTime(2026, 12, 22);
+    await _pumpGuestParkingForm(tester, now: now);
+
+    expect(_dateCardSelected(tester, 'guest-arrival', today), isTrue);
+    expect(_dateCardSelected(tester, 'guest-departure', today), isTrue);
+  });
+
+  testWidgets('either default date can still be changed', (tester) async {
+    final now = DateTime.utc(2026, 12, 22, 3, 30);
+    final tomorrow = DateTime(2026, 12, 23);
+    await _pumpGuestParkingForm(tester, now: now);
+
+    await _pickDateCard(tester, 'guest-arrival', tomorrow, from: now);
+    expect(_dateCardSelected(tester, 'guest-arrival', tomorrow), isTrue);
+
+    await _pickDateCard(tester, 'guest-departure', tomorrow, from: now);
+    expect(_dateCardSelected(tester, 'guest-departure', tomorrow), isTrue);
+  });
+
   testWidgets('renders the registration sections and no slot selection', (
     tester,
   ) async {
@@ -198,6 +289,9 @@ void main() {
     expect(find.text('Visitor information'), findsOneWidget);
     expect(find.text('Vehicle information'), findsOneWidget);
     expect(find.text('Parking schedule'), findsOneWidget);
+    // The vehicle-types API and its dropdown are gone.
+    expect(find.text('Vehicle Type'), findsNothing);
+    expect(find.byKey(const Key('guest-vehicle-type')), findsNothing);
     expect(find.text('Parking spot selection'), findsNothing);
     expect(find.text('Reservation summary'), findsNothing);
     expect(find.text('Register visitor'), findsOneWidget);
@@ -248,100 +342,15 @@ void main() {
     expect(find.text('Parking request'), findsNothing);
   });
 
-  testWidgets('vehicle type options come from the API', (tester) async {
-    final remote = await _pumpGuestParkingForm(tester);
-
-    expect(find.text('Vehicle Type'), findsOneWidget);
-    expect(remote.vehicleTypesCalls, 1);
-
-    await tester.tap(find.byKey(const Key('guest-vehicle-type')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Sedan (Saloon)'), findsWidgets);
-    expect(find.text('SUV'), findsWidgets);
-    expect(find.text('Convertible'), findsWidgets);
-
-    await tester.tap(find.text('SUV').last);
-    await tester.pumpAndSettle();
-
-    // The localized description follows the selected code.
-    expect(
-      find.text(
-        'High-clearance 4WD / crossover (Harrier, CR-V, Prado, Pajero)',
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('changing the vehicle type updates the submitted code', (
-    tester,
-  ) async {
-    final remote = await _pumpGuestParkingForm(tester);
-
-    await _pickScheduleDefaults(tester);
-    await tester.enterText(
-      find.byKey(const Key('guest-visitor-name')),
-      'Ko Aung',
-    );
-    await tester.enterText(find.byKey(const Key('guest-plate')), 'YGN-1');
-    await tester.enterText(
-      find.byKey(const Key('guest-vehicle-model')),
-      'Prius',
-    );
-    await _selectVehicleType(tester, 'Sedan (Saloon)');
-    await _selectVehicleType(tester, 'SUV');
-
-    await tester.tap(find.byKey(const Key('guest-parking-submit')));
-    await tester.pumpAndSettle();
-
-    expect(remote.registrations.single.vehicleTypeCode, 'suv');
-    expect(remote.registrations.single.toJson()['vehicle_type'], 'suv');
-  });
-
-  testWidgets('the vehicle type code is submitted verbatim', (tester) async {
-    final remote = FakeParkingRemoteDataSource()
-      ..vehicleTypesResponse = ParkingVehicleTypesResponse.parse({
-        'items': [
-          {'id': 'a23', 'name': 'Sedan', 'code': 'sedan'},
-        ],
-      });
-    await _pumpGuestParkingForm(tester, remote: remote);
-
-    await _pickScheduleDefaults(tester);
-    await tester.enterText(
-      find.byKey(const Key('guest-visitor-name')),
-      'Ko Aung',
-    );
-    await tester.enterText(find.byKey(const Key('guest-plate')), 'YGN-1');
-    await tester.enterText(
-      find.byKey(const Key('guest-vehicle-model')),
-      'Prius',
-    );
-    await _selectVehicleType(tester, 'Sedan');
-
-    await tester.tap(find.byKey(const Key('guest-parking-submit')));
-    await tester.pumpAndSettle();
-
-    // §8.3 documents `vehicle_type` as the type code.
-    expect(remote.registrations.single.vehicleTypeCode, 'sedan');
-    expect(remote.registrations.single.toJson()['vehicle_type'], 'sedan');
-  });
-
-  testWidgets('vehicle type field is hidden without a vehicle', (tester) async {
-    await _pumpGuestParkingForm(tester);
-
-    expect(find.text('Vehicle Type'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('guest-has-vehicle-false')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Vehicle Type'), findsNothing);
-  });
-
   testWidgets('time picker handles AM/PM and formats the field', (
     tester,
   ) async {
     await _pumpGuestParkingForm(tester);
+    await _pickDateCard(
+      tester,
+      'guest-arrival',
+      DateTime.now().add(const Duration(days: 1)),
+    );
 
     await _pickTime(
       tester,
@@ -356,8 +365,9 @@ void main() {
 
   testWidgets('invalid departure shows an inline error', (tester) async {
     await _pumpGuestParkingForm(tester);
+    final visitDay = DateTime.now().add(const Duration(days: 1));
 
-    await _pickDateCard(tester, 'guest-arrival', DateTime.now());
+    await _pickDateCard(tester, 'guest-arrival', visitDay);
     await _pickTime(
       tester,
       const Key('guest-arrival-time'),
@@ -365,7 +375,7 @@ void main() {
       minute: 0,
       period: 'PM',
     );
-    await _pickDateCard(tester, 'guest-departure', DateTime.now());
+    await _pickDateCard(tester, 'guest-departure', visitDay);
     await _pickTime(
       tester,
       const Key('guest-departure-time'),
@@ -374,14 +384,17 @@ void main() {
       period: 'AM',
     );
 
-    expect(find.byKey(const Key('guest-schedule-error')), findsOneWidget);
+    // The invalid departure time is rejected and the dependent selection is
+    // cleared, so the message is shown by the form rather than the preview.
+    expect(find.text('Expected departure must be after arrival.'), findsOneWidget);
     expect(_submitAction(tester).onPressed, isNull);
   });
 
   testWidgets('cross-midnight schedule shows the duration', (tester) async {
     await _pumpGuestParkingForm(tester);
+    final visitDay = DateTime.now().add(const Duration(days: 1));
 
-    await _pickDateCard(tester, 'guest-arrival', DateTime.now());
+    await _pickDateCard(tester, 'guest-arrival', visitDay);
     await _pickTime(
       tester,
       const Key('guest-arrival-time'),
@@ -392,7 +405,7 @@ void main() {
     await _pickDateCard(
       tester,
       'guest-departure',
-      DateTime.now().add(const Duration(days: 1)),
+      visitDay.add(const Duration(days: 1)),
     );
     await _pickTime(
       tester,
@@ -460,9 +473,9 @@ void main() {
     expect(body.plateNumber, 'YGN-5678');
     expect(body.visitTo.isAfter(body.visitFrom), isTrue);
     expect(body.visitFrom.isUtc, isTrue);
-    // The API id is submitted as a String and the model is trimmed.
-    expect(body.vehicleTypeCode, 'sedan');
-    expect(body.toJson()['vehicle_type'], 'sedan');
+    // The vehicle-type catalogue is gone, so no type code is produced by the UI.
+    expect(body.vehicleTypeCode, isNull);
+    expect(body.toJson().containsKey('vehicle_type'), isFalse);
     expect(body.vehicleModel, 'Toyota Prius');
     expect(body.toJson()['vehicle_model'], 'Toyota Prius');
 
@@ -607,6 +620,98 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Phone Number (选填)'), findsOneWidget);
+  });
+
+  group('past date and time', () {
+    // 10:00 in Asia/Yangon.
+    final now = DateTime.utc(2026, 12, 22, 3, 30);
+    final today = DateTime(2026, 12, 22);
+    final yesterday = DateTime(2026, 12, 21);
+    final tomorrow = DateTime(2026, 12, 23);
+
+    testWidgets('past arrival dates are disabled', (tester) async {
+      await _pumpGuestParkingForm(tester, now: now);
+
+      expect(await _dateCardOpacity(tester, 'guest-arrival', yesterday), 0.5);
+      expect(await _dateCardOpacity(tester, 'guest-departure', today), 1.0);
+    });
+
+    testWidgets('a past arrival time is rejected', (tester) async {
+      await _pumpGuestParkingForm(tester, now: now);
+      await _pickDateCard(tester, 'guest-arrival', today, from: now);
+      await _pickTime(
+        tester,
+        const Key('guest-arrival-time'),
+        hour: 9,
+        minute: 0,
+        period: 'AM',
+      );
+
+      expect(find.text('Arrival time cannot be in the past.'), findsWidgets);
+      expect(_submitAction(tester).onPressed, isNull);
+    });
+
+    testWidgets('departure must be later than arrival', (tester) async {
+      await _pumpGuestParkingForm(tester, now: now);
+      await _pickDateCard(tester, 'guest-arrival', today, from: now);
+      await _pickTime(
+        tester,
+        const Key('guest-arrival-time'),
+        hour: 11,
+        minute: 0,
+        period: 'AM',
+      );
+      await _pickDateCard(tester, 'guest-departure', today, from: now);
+      await _pickTime(
+        tester,
+        const Key('guest-departure-time'),
+        hour: 10,
+        minute: 0,
+        period: 'AM',
+      );
+
+      expect(
+        find.text('Expected departure must be after arrival.'),
+        findsWidgets,
+      );
+      expect(_submitAction(tester).onPressed, isNull);
+    });
+
+    testWidgets('changing arrival clears an invalid departure', (
+      tester,
+    ) async {
+      await _pumpGuestParkingForm(tester, now: now);
+      await _pickDateCard(tester, 'guest-arrival', today, from: now);
+      await _pickTime(
+        tester,
+        const Key('guest-arrival-time'),
+        hour: 11,
+        minute: 0,
+        period: 'AM',
+      );
+      await _pickDateCard(tester, 'guest-departure', today, from: now);
+      await _pickTime(
+        tester,
+        const Key('guest-departure-time'),
+        hour: 12,
+        minute: 0,
+        period: 'PM',
+      );
+
+      await _pickDateCard(tester, 'guest-arrival', tomorrow, from: now);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('guest-departure-time')),
+          matching: find.text('Select time'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Expected departure must be after arrival.'),
+        findsWidgets,
+      );
+    });
   });
 
   testWidgets('renders under the Burmese locale', (tester) async {

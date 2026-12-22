@@ -96,7 +96,7 @@ class VisitorSlotPicker extends StatelessWidget {
                       ? () => controller.selectSlot(
                           selected == slot.id ? null : slot.id,
                         )
-                      : null,
+                      : null, 
                 ),
               ),
             if (controller.hasMoreAvailableSlots)
@@ -130,14 +130,6 @@ class VisitorSlotPicker extends StatelessWidget {
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
                   ),
-                ),
-              ),
-              Text(
-                'Required',
-                style: TextStyle(
-                  color: tokens.brand,
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

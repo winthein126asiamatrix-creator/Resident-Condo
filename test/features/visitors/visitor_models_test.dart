@@ -1,14 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:test/features/visitors/domain/entities/parking_visitor.dart';
+import 'package:test/features/visitors/domain/entities/visitor_parking_request.dart';
 import 'package:test/features/visitors/domain/entities/visitor_registration.dart';
 
 Map<String, dynamic> visitorJson({
   int id = 7,
   String state = 'submitted',
   String? slot,
+  bool includeCheckFields = false,
+  String? checkIn,
+  String? checkOut,
 }) {
   return <String, dynamic>{
+    if (includeCheckFields) 'check_in': checkIn,
+    if (includeCheckFields) 'check_out': checkOut,
     'id': id,
     'reference': 'VIS/2026/0007',
     'name': 'Aung Aung',
@@ -91,6 +97,38 @@ void main() {
       expect(past.isUpcomingAt(DateTime.utc(2026, 12, 21)), isFalse);
     });
 
+    test('missing check-in/out fields mean no evidence', () {
+      final visitor = VisitorSummary.fromJson(visitorJson());
+
+      expect(visitor.checkIn, isNull);
+      expect(visitor.checkOut, isNull);
+      expect(visitor.hasCheckInOutEvidence, isFalse);
+    });
+
+    test('explicit null check-in/out fields are evidence', () {
+      final visitor = VisitorSummary.fromJson(
+        visitorJson(includeCheckFields: true),
+      );
+
+      expect(visitor.checkIn, isNull);
+      expect(visitor.checkOut, isNull);
+      expect(visitor.hasCheckInOutEvidence, isTrue);
+    });
+
+    test('check-in/out timestamps parse as UTC', () {
+      final visitor = VisitorSummary.fromJson(
+        visitorJson(
+          includeCheckFields: true,
+          checkIn: '2026-12-20T09:10:00+06:30',
+          checkOut: '2026-12-20T12:05:00+06:30',
+        ),
+      );
+
+      expect(visitor.checkIn, DateTime.utc(2026, 12, 20, 2, 40));
+      expect(visitor.checkOut, DateTime.utc(2026, 12, 20, 5, 35));
+      expect(visitor.hasCheckInOutEvidence, isTrue);
+    });
+
     test('tolerates missing optional values', () {
       final visitor = VisitorSummary.fromJson(<String, dynamic>{
         'name': 'Su Su',
@@ -126,6 +164,49 @@ void main() {
 
       expect(detail.parkingRequest, isNull);
       expect(detail.parkingRequestId, 21);
+    });
+
+    test('local cancel gating only blocks on present nested evidence', () {
+      const withoutRequest = VisitorDetail(
+        id: 7,
+        name: 'Aung Aung',
+        stateValue: 'submitted',
+        canCancel: true,
+      );
+      expect(withoutRequest.isLocallyCancellable, isTrue);
+
+      final checkedIn = VisitorDetail(
+        id: 7,
+        name: 'Aung Aung',
+        stateValue: 'submitted',
+        canCancel: true,
+        parkingRequest: VisitorParkingRequest(
+          id: 21,
+          checkIn: DateTime.utc(2026, 12, 22, 3),
+        ),
+      );
+      expect(checkedIn.isLocallyCancellable, isFalse);
+
+      final checkedOut = VisitorDetail(
+        id: 7,
+        name: 'Aung Aung',
+        stateValue: 'submitted',
+        canCancel: true,
+        parkingRequest: VisitorParkingRequest(
+          id: 21,
+          checkIn: DateTime.utc(2026, 12, 22, 3),
+          checkOut: DateTime.utc(2026, 12, 22, 5),
+        ),
+      );
+      expect(checkedOut.isLocallyCancellable, isFalse);
+
+      const cancelled = VisitorDetail(
+        id: 7,
+        name: 'Aung Aung',
+        stateValue: 'cancelled',
+        canCancel: true,
+      );
+      expect(cancelled.isLocallyCancellable, isFalse);
     });
   });
 

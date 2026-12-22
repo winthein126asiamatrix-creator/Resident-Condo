@@ -10,7 +10,7 @@ import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_status_pill.dart';
-import '../../domain/entities/guest_parking_request.dart';
+import '../../domain/entities/guest_parking_display_status.dart';
 import '../../domain/entities/guest_parking_reservation.dart';
 import '../../domain/entities/parking_visitor.dart';
 import 'guest_parking_reservation_widgets.dart';
@@ -191,6 +191,7 @@ class GuestSpotCard extends StatelessWidget {
                     AppStatusPill(
                       label: status.label,
                       color: status.color,
+                      textColor: Colors.white,
                       dense: true,
                     ),
                   ],
@@ -519,7 +520,7 @@ showVisitorRegistrationConfirmedSheet(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           GuestParkingRequestStatusPill(
-                            state: GuestParkingRequestStateX.parse(
+                            status: GuestParkingDisplayStatus.fromRawState(
                               request.stateValue,
                             ),
                           ),

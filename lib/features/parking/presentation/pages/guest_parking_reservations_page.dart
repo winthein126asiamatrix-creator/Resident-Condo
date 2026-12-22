@@ -14,8 +14,32 @@ import '../widgets/guest_parking_reservation_widgets.dart';
 ///
 /// This is deliberately a different route from the guest registration form:
 /// it only lists and opens existing requests.
-class GuestParkingReservationsPage extends GetView<ParkingController> {
+class GuestParkingReservationsPage extends StatefulWidget {
   const GuestParkingReservationsPage({super.key});
+
+  @override
+  State<GuestParkingReservationsPage> createState() =>
+      _GuestParkingReservationsPageState();
+}
+
+class _GuestParkingReservationsPageState
+    extends State<GuestParkingReservationsPage> {
+  final ParkingController controller = Get.find<ParkingController>();
+
+  /// Keeps the first frame on the loading state until the post-frame load
+  /// starts. Setting Rx state during mounting would mark a listening Obx dirty
+  /// mid-build.
+  bool _initialLoadPending = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _initialLoadPending = false);
+      controller.loadGuestParkingRequests();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,8 +57,8 @@ class GuestParkingReservationsPage extends GetView<ParkingController> {
       ),
       body: Obx(() {
         final requests = controller.guestParkingRequests;
-        if (controller.isGuestParkingRequestsLoading.value &&
-            requests.isEmpty) {
+        final loading = controller.isGuestParkingRequestsLoading.value;
+        if (_initialLoadPending || (loading && requests.isEmpty)) {
           return const Center(child: CircularProgressIndicator());
         }
         final error = controller.guestParkingRequestsError.value;
@@ -75,8 +99,9 @@ class GuestParkingReservationsPage extends GetView<ParkingController> {
                       AppRoutes.parkingGuestReservationDetail,
                       arguments: request.id,
                     ),
-                    onCancel: request.canCancel
-                        ? () => confirmCancelRequest(context,request)
+                    onCancel:
+                        request.canCancel && request.isLocallyCancellable
+                        ? () => confirmCancelRequest(context, request)
                         : null,
                   ),
                 ),
