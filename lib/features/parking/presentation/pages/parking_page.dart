@@ -18,6 +18,7 @@ import '../../domain/entities/parking_summary.dart';
 import '../controllers/parking_controller.dart';
 import '../widgets/guest_parking_reservation_widgets.dart';
 import '../widgets/parking_summary_card.dart';
+import '../widgets/rental_request_widgets.dart';
 import '../widgets/slot_request_widgets.dart';
 
 /// Parking overview for the signed-in resident.
@@ -76,6 +77,7 @@ class _ParkingPageState extends State<ParkingPage> {
             _MyParkingSpacesSection(controller: controller),
             16.h.heightBox(),
             _QuickActions(controller: controller),
+            _RentalRequestsSection(controller: controller),
             _SlotRequestsPreview(controller: controller),
             _GuestReservationsPreview(controller: controller),
           ],
@@ -314,6 +316,66 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
+/// The resident's monthly rental requests from `GET /parking/rentals`.
+///
+/// Loading, empty and error states stay inside the section so the rest of the
+/// page keeps working, and the previous list is kept on a failed refresh.
+class _RentalRequestsSection extends StatelessWidget {
+  const _RentalRequestsSection({required this.controller});
+  final ParkingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final requests = controller.rentalRequests;
+      final error = controller.rentalRequestsError.value;
+      final loading =
+          controller.isRentalRequestsLoading.value && requests.isEmpty;
+
+      final Widget content;
+      if (loading) {
+        content = const _SectionLoading(message: 'Loading rental requests…');
+      } else if (error != null && requests.isEmpty) {
+        content = AppStateMessage(
+          title: 'Unable to load rental requests',
+          message: error,
+          icon: Icons.key_outlined,
+          actionLabel: 'Try again',
+          onAction: controller.loadRentalRequests,
+        );
+      } else if (requests.isEmpty) {
+        content = const AppStateMessage(
+          title: 'No rental requests yet',
+          message: 'Your monthly parking rental requests will appear here.',
+          icon: Icons.key_outlined,
+        );
+      } else {
+        content = Column(
+          children: <Widget>[
+            for (var index = 0; index < requests.length; index++) ...<Widget>[
+              if (index > 0) 10.h.heightBox(),
+              RentalRequestCard(request: requests[index]),
+            ],
+          ],
+        );
+      }
+
+      return Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: Column(
+          key: const Key('rental-requests-section'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            AppSectionHeader(title: 'Monthly rental', count: requests.length),
+            10.h.heightBox(),
+            content,
+          ],
+        ),
+      );
+    });
+  }
+}
+
 /// Up to three latest Additional Parking Requests, hidden when there are none.
 class _SlotRequestsPreview extends StatelessWidget {
   const _SlotRequestsPreview({required this.controller});
@@ -397,8 +459,7 @@ class _GuestReservationsPreview extends StatelessWidget {
                       AppRoutes.parkingGuestReservationDetail,
                       arguments: request.id,
                     ),
-                    onCancel:
-                        request.canCancel && request.isLocallyCancellable
+                    onCancel: request.canCancel && request.isLocallyCancellable
                         ? () => confirmCancelRequest(context, request)
                         : null,
                   ),

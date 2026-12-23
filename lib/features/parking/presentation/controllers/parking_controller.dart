@@ -41,6 +41,15 @@ class ParkingController extends GetxController {
   /// Additional Parking Requests (management approval workflow).
   final slotRequests = <ParkingSlotRequest>[].obs;
 
+  /// The resident's monthly rental requests from `GET /parking/rentals`.
+  ///
+  /// Kept separate from [slotRequests], which is the local additional-slot
+  /// workflow. A submitted rental has no slot yet, so the list is also the
+  /// only place its nullable `slotId`/`slotName` are shown.
+  final rentalRequests = <ParkingSlotRequest>[].obs;
+  final isRentalRequestsLoading = false.obs;
+  final rentalRequestsError = RxnString();
+
   /// The resident's parking allocations from `GET /parking/my`.
   final myParking = Rxn<MyParkingResponse>();
   final isMyParkingLoading = false.obs;
@@ -106,6 +115,9 @@ class ParkingController extends GetxController {
   Future<void>? _slotsInFlight;
   SlotQuery? _slotsQuery;
   int _slotsSeq = 0;
+
+  Future<void>? _rentalRequestsInFlight;
+  int _rentalRequestsSeq = 0;
 
   AppDataInvalidation? _invalidation;
   Worker? _invalidationWorker;
@@ -255,6 +267,7 @@ class ParkingController extends GetxController {
       loadParking(),
       loadMyParking(force: true),
       loadGuestParkingRequests(),
+      loadRentalRequests(),
     ]);
   }
 
@@ -267,6 +280,7 @@ class ParkingController extends GetxController {
       loadParking(),
       loadMyParking(),
       loadGuestParkingRequests(),
+      loadRentalRequests(),
     ]);
   }
 
@@ -320,6 +334,11 @@ class ParkingController extends GetxController {
     lastVisitorRegistration.value = null;
     visitorRegistrationSlotConflict.value = false;
 
+    _rentalRequestsSeq++;
+    _rentalRequestsInFlight = null;
+    rentalRequests.clear();
+    isRentalRequestsLoading.value = false;
+    rentalRequestsError.value = null;
 
     _slotsInFlight = null;
     _slotsQuery = null;
@@ -658,6 +677,7 @@ class ParkingController extends GetxController {
       if (seq == _slotsSeq) isAvailableSlotsLoading.value = false;
     }
   }
+
   /// Cancels a parking request by **Request ID**.
   Future<GuestParkingRequestSummary?> cancelParkingRequest(
     int requestId, {
@@ -755,9 +775,6 @@ class ParkingController extends GetxController {
   int get availableCount =>
       spaces.where((space) => space.status == ParkingStatus.available).length;
 
-  
-
-  
   List<ParkingSlotRequest> get recentSlotRequests {
     final indexed = slotRequests.indexed.toList()
       ..sort((a, b) {
@@ -775,6 +792,54 @@ class ParkingController extends GetxController {
       if (request.id == id) return request;
     }
     return null;
+  }
+
+  // ------------------------------------------------------- monthly rentals
+
+  /// Loads the resident's monthly rental requests from `GET /parking/rentals`.
+  ///
+  /// Reuses an in-flight request, keeps the previous list when a refresh
+  /// fails, and treats an empty response as a valid empty state rather than an
+  /// error. No other parking data is reloaded.
+  Future<void> loadRentalRequests() async {
+    final existing = _rentalRequestsInFlight;
+    if (existing != null) return existing;
+    final future = _runRentalRequests();
+    _rentalRequestsInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_rentalRequestsInFlight, future)) {
+        _rentalRequestsInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _runRentalRequests() async {
+    final seq = ++_rentalRequestsSeq;
+    final userId = _currentUserId;
+    isRentalRequestsLoading.value = true;
+    rentalRequestsError.value = null;
+    try {
+      final response = await useCases.getRentalParking();
+      // A response for a previous account (or a superseded refresh) must not
+      // overwrite the current list.
+      if (seq != _rentalRequestsSeq || userId != _currentUserId) return;
+      rentalRequests.assignAll(response.requests);
+    } on AppException catch (error) {
+      if (seq == _rentalRequestsSeq && userId == _currentUserId) {
+        // Keep the previously loaded list on screen; only report the error.
+        rentalRequestsError.value = error.message;
+      }
+    } catch (_) {
+      if (seq == _rentalRequestsSeq && userId == _currentUserId) {
+        rentalRequestsError.value = 'Unable to load your rental requests.';
+      }
+    } finally {
+      if (seq == _rentalRequestsSeq) {
+        isRentalRequestsLoading.value = false;
+      }
+    }
   }
 
   Future<void> loadParking() async {
@@ -903,10 +968,20 @@ class ParkingController extends GetxController {
         ParkingSlotRequest(
           id: 0,
           durationMonths: durationInMonths,
-          status: ParkingSlotRequestStatus.pending, name: '', slotId: 0, slotName: '', startDate: preferredStartDate, endDate: .now(), monthlyFee: 0, requestedDate: .now(),
+          status: ParkingSlotRequestStatus.pending,
+          name: '',
+          slotId: 0,
+          slotName: '',
+          startDate: preferredStartDate,
+          endDate: .now(),
+          monthlyFee: 0,
+          requestedDate: .now(),
         ),
       );
       slotRequests.insert(0, created);
+      // The POST creates a rental request: refresh only that list so the
+      // server's state (submitted, possibly no slot yet) is what is shown.
+      await loadRentalRequests();
       return created;
     } on AppException catch (error) {
       errorMessage.value = error.message;

@@ -142,16 +142,17 @@ extension ParkingTypeLabel on ParkingType {
   };
 }
 
-
 enum ParkingSlotRequestStatus {
   pending,
+  submitted,
   approved,
   rejected,
   active;
 
   factory ParkingSlotRequestStatus.fromJson(String value) {
+    final normalized = value.trim().toLowerCase();
     return ParkingSlotRequestStatus.values.firstWhere(
-      (status) => status.name == value,
+      (status) => status.name == normalized,
       orElse: () => ParkingSlotRequestStatus.pending,
     );
   }
@@ -162,6 +163,7 @@ enum ParkingSlotRequestStatus {
 extension ParkingSlotRequestStatusLabel on ParkingSlotRequestStatus {
   String get label => switch (this) {
     ParkingSlotRequestStatus.pending => 'Pending',
+    ParkingSlotRequestStatus.submitted => 'Submitted',
     ParkingSlotRequestStatus.approved => 'Approved',
     ParkingSlotRequestStatus.rejected => 'Rejected',
     ParkingSlotRequestStatus.active => 'Active',
@@ -171,16 +173,13 @@ extension ParkingSlotRequestStatusLabel on ParkingSlotRequestStatus {
   bool get addsToEntitlement => this == ParkingSlotRequestStatus.approved;
 }
 
-
 /// A resident's request for parking beyond their current entitlement.
 ///
 /// Pending and rejected requests never change the assigned slots: management
 /// approves first, and only then does the entitlement grow.
 
 class ParkingSlotRequestsResponse {
-  const ParkingSlotRequestsResponse({
-    required this.requests,
-  });
+  const ParkingSlotRequestsResponse({required this.requests});
 
   final List<ParkingSlotRequest> requests;
 
@@ -193,24 +192,22 @@ class ParkingSlotRequestsResponse {
     );
   }
 
-  factory ParkingSlotRequestsResponse.fromJson(
-    Map<String, dynamic> json,
-  ) {
+  factory ParkingSlotRequestsResponse.fromJson(Map<String, dynamic> json) {
+    final data = json['data'];
     return ParkingSlotRequestsResponse(
-      requests: (json['data'] as List<dynamic>)
-          .map(
-            (item) => ParkingSlotRequest.fromJson(
-              Map<String, dynamic>.from(item as Map),
-            ),
-          )
-          .toList(),
+      requests: data is List
+          ? data
+                .whereType<Map>()
+                .map(
+                  (item) => ParkingSlotRequest.fromJson(
+                    Map<String, dynamic>.from(item),
+                  ),
+                )
+                .toList(growable: false)
+          : const <ParkingSlotRequest>[],
     );
   }
 }
-
-
-
-
 
 class ParkingSlotRequest {
   const ParkingSlotRequest({
@@ -230,8 +227,8 @@ class ParkingSlotRequest {
   final int id;
   final String name;
   final ParkingSlotRequestStatus status;
-  final int slotId;
-  final String slotName;
+  final int? slotId;
+  final String? slotName;
   final DateTime startDate;
   final DateTime endDate;
   final int durationMonths;
@@ -240,22 +237,23 @@ class ParkingSlotRequest {
   final String note;
 
   factory ParkingSlotRequest.fromJson(Map<String, dynamic> json) {
+    final startDate = _requiredDate(json['start_date']);
+    // `requested_date` is not part of the rental list response; the rental's
+    // start date is the closest real value when it is absent.
+    final requestedDate = _optionalDate(json['requested_date']);
     return ParkingSlotRequest(
-      id: (json['id'] as num).toInt(),
-      name: json['name'] as String,
-      status: ParkingSlotRequestStatus.fromJson(
-        json['state'] as String,
-      ),
-      slotId: (json['slot_id'] as num).toInt(),
-      slotName: json['slot_name'] as String,
-      startDate: DateTime.parse(json['start_date'] as String),
-      endDate: DateTime.parse(json['end_date'] as String),
-      durationMonths: (json['duration_months'] as num).toInt(),
-      monthlyFee: (json['monthly_fee'] as num).toDouble(),
-      requestedDate: DateTime.parse(
-        json['requested_date'] as String,
-      ),
-      note: json['note'] as String? ?? '',
+      id: _asInt(json['id']),
+      name: _asText(json['name']),
+      status: ParkingSlotRequestStatus.fromJson(_asText(json['state'])),
+      // A submitted rental has no slot assigned yet, so both stay null.
+      slotId: _asNullableInt(json['slot_id']),
+      slotName: _asNullableText(json['slot_name']),
+      startDate: startDate,
+      endDate: _requiredDate(json['end_date']),
+      durationMonths: _asInt(json['duration_months']),
+      monthlyFee: _asDouble(json['monthly_fee']),
+      requestedDate: requestedDate ?? startDate,
+      note: _asText(json['note']),
     );
   }
 
@@ -283,6 +281,44 @@ class ParkingSlotRequest {
   }
 }
 
+DateTime _requiredDate(Object? value) {
+  final date = _optionalDate(value);
+  if (date == null) {
+    throw const FormatException('Invalid parking rental date.');
+  }
+  return date;
+}
+
+DateTime? _optionalDate(Object? value) {
+  if (value is! String || value.trim().isEmpty) return null;
+  return DateTime.tryParse(value);
+}
+
+int _asInt(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse('$value') ?? 0;
+}
+
+int? _asNullableInt(Object? value) {
+  if (value == null || value == false) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse('$value');
+}
+
+double _asDouble(Object? value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse('$value') ?? 0;
+}
+
+String _asText(Object? value) =>
+    value is String ? value : (value == null ? '' : '$value');
+
+String? _asNullableText(Object? value) {
+  final text = _asText(value).trim();
+  return text.isEmpty ? null : text;
+}
 
 /// Validation shared by the slot request sheet and the local data source.
 abstract final class SlotRequestRules {

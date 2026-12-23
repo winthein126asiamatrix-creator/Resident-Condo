@@ -47,6 +47,38 @@ MyParkingResponse emptyMyParking() {
   );
 }
 
+/// One `GET /parking/rentals` item, with overridable fields.
+///
+/// `slot_id`/`slot_name` default to null, which is what a submitted request
+/// returns before management assigns a slot.
+Map<String, dynamic> rentalJson({
+  int id = 31,
+  String name = 'Monthly parking',
+  String state = 'submitted',
+  int? slotId,
+  String? slotName,
+  String startDate = '2026-12-01',
+  String endDate = '2027-03-01',
+  int durationMonths = 3,
+  double monthlyFee = 150,
+}) {
+  return <String, dynamic>{
+    'id': id,
+    'name': name,
+    'state': state,
+    'slot_id': slotId,
+    'slot_name': slotName,
+    'start_date': startDate,
+    'end_date': endDate,
+    'duration_months': durationMonths,
+    'monthly_fee': monthlyFee,
+  };
+}
+
+Map<String, dynamic> rentalsJson(List<Map<String, dynamic>> items) {
+  return <String, dynamic>{'success': true, 'data': items};
+}
+
 /// One `GET /parking/requests` item, with overridable fields.
 Map<String, dynamic> guestRequestJson({
   int id = 21,
@@ -138,6 +170,12 @@ class FakeParkingRemoteDataSource
   Object? listError;
   Object? detailsError;
 
+  ParkingSlotRequestsResponse rentalResponse =
+      const ParkingSlotRequestsResponse(requests: []);
+  Object? rentalError;
+  Completer<ParkingSlotRequestsResponse>? rentalPending;
+  int rentalCalls = 0;
+
   /// Optional gates so a test can observe concurrent calls.
   Completer<GuestParkingRequestsResponse>? listPending;
   Completer<GuestParkingRequestDetails>? detailsPending;
@@ -163,8 +201,12 @@ class FakeParkingRemoteDataSource
     name: 'Ko Aung',
     stateValue: 'cancelled',
   );
-  AvailableSlotsResponse availableSlotsResponse =
-      const AvailableSlotsResponse(items: [], page: 1, limit: 20, total: 0);
+  AvailableSlotsResponse availableSlotsResponse = const AvailableSlotsResponse(
+    items: [],
+    page: 1,
+    limit: 20,
+    total: 0,
+  );
   GuestParkingRequestSummary requestCancelResponse =
       GuestParkingRequestSummary.fromJson(
         guestRequestJson(id: 21, state: 'cancelled'),
@@ -180,8 +222,10 @@ class FakeParkingRemoteDataSource
   Object? visitorCancelError;
   Object? visitorPassError;
   Object? slotsError;
+
   /// Records every query sent to the slots endpoint, for mode/pagination tests.
   final List<SlotQuery> slotQueries = [];
+
   /// When true, each call waits on its own completer in [pendingSlotCalls].
   bool holdSlots = false;
   final List<Completer<AvailableSlotsResponse>> pendingSlotCalls = [];
@@ -358,6 +402,14 @@ class FakeParkingRemoteDataSource
   ) async => request;
 
   @override
-  Future<ParkingSlotRequestsResponse> getRentalParking() async =>
-      const ParkingSlotRequestsResponse(requests: []);
+  Future<ParkingSlotRequestsResponse> getRentalParking() {
+    rentalCalls++;
+    final failure = rentalError;
+    if (failure != null) {
+      return Future<ParkingSlotRequestsResponse>.error(failure);
+    }
+    final waiting = rentalPending;
+    if (waiting != null) return waiting.future;
+    return Future<ParkingSlotRequestsResponse>.value(rentalResponse);
+  }
 }

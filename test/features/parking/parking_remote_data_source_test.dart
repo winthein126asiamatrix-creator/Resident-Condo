@@ -10,6 +10,7 @@ import 'package:test/features/parking/data/datasources/parking_local_data_source
 import 'package:test/features/parking/data/repositories/parking_repository_impl.dart';
 import 'package:test/features/parking/domain/entities/parking_visitor.dart';
 import 'package:test/features/parking/domain/entities/parking_slot.dart';
+import 'package:test/features/parking/domain/entities/parking.dart';
 
 import 'support/parking_test_support.dart';
 
@@ -86,6 +87,25 @@ void main() {
     expect(service.requestedPaths, ['/parking/my']);
     expect(response.unitId, 12);
     expect(response.allocations.length, 2);
+  });
+
+  test('calls GET /parking/rentals with no query parameters', () async {
+    final service = _FakeDioApiService()
+      ..payload = rentalsJson([
+        rentalJson(id: 1, state: 'submitted'),
+        rentalJson(id: 2, state: 'active', slotId: 4, slotName: 'B1-01'),
+      ]);
+
+    final response = await ApiParkingRemoteDataSource(service)
+        .getRentalParking();
+
+    expect(ApiEndPoints.parkingSlotRentals, '/parking/rentals');
+    expect(service.requestedPaths, ['/parking/rentals']);
+    expect(service.lastQuery, isNull);
+    expect(response.requests.length, 2);
+    expect(response.requests.first.status, ParkingSlotRequestStatus.submitted);
+    expect(response.requests.last.status, ParkingSlotRequestStatus.active);
+    expect(response.requests.last.slotName, 'B1-01');
   });
 
   test('repository delegates to the remote source', () async {
@@ -167,11 +187,8 @@ void main() {
     final service = _FakeDioApiService()
       ..payload = {'items': [], 'page': 1, 'limit': 20, 'total': 0};
 
-    await ApiParkingRemoteDataSource(service).getAvailableSlots(
-      page: 1,
-      limit: 20,
-      query: SlotQuery.forRequest(21),
-    );
+    await ApiParkingRemoteDataSource(service)
+        .getAvailableSlots(page: 1, limit: 20, query: SlotQuery.forRequest(21));
 
     expect(service.requestedPaths, ['/parking/available-slots']);
     expect(service.lastQuery, {'page': 1, 'limit': 20, 'request_id': 21});

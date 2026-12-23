@@ -24,9 +24,10 @@ import '../controllers/parking_controller.dart';
 Color slotRequestStatusColor(ParkingSlotRequestStatus status) {
   return switch (status) {
     ParkingSlotRequestStatus.pending => AppPalette.warning,
+    ParkingSlotRequestStatus.submitted => AppPalette.warning,
     ParkingSlotRequestStatus.approved => AppPalette.success,
     ParkingSlotRequestStatus.rejected => AppPalette.danger,
-    ParkingSlotRequestStatus.active => AppPalette.success
+    ParkingSlotRequestStatus.active => AppPalette.success,
   };
 }
 
@@ -61,7 +62,7 @@ Future<bool> showAdditionalSlotRequestSheet(
     isScrollControlled: true,
     backgroundColor: tokens.surface,
     clipBehavior: Clip.antiAlias,
-    
+
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
     ),
@@ -480,7 +481,7 @@ class SlotRequestCard extends StatelessWidget {
             children: <Widget>[
               _SlotRequestMeta(
                 icon: Icons.confirmation_number_outlined,
-                text:  '${request.durationMonths} months',
+                text: '${request.durationMonths} months',
               ),
               _SlotRequestMeta(
                 icon: Icons.event_available_outlined,
