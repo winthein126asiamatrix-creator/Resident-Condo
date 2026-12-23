@@ -146,7 +146,7 @@ class _AnnouncementSummary extends StatelessWidget {
                   'Stay in the loop',
                   style: TextStyle(
                     color: tokens.brandOnDark,
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -166,7 +166,7 @@ class _AnnouncementSummary extends StatelessWidget {
           ),
           Text(
             '$totalCount total',
-            style: TextStyle(color: tokens.brandOnDark, fontSize: 11.sp),
+            style: TextStyle(color: tokens.brandOnDark, fontSize: 13.sp),
           ),
         ],
       ),

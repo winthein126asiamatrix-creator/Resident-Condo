@@ -324,7 +324,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
               ),
               subtitle: Text(
                 'Your name will not be shown to the reported party.',
-                style: TextStyle(fontSize: 11.sp),
+                style: TextStyle(fontSize: 13.sp),
               ),
               contentPadding: EdgeInsets.zero,
             ),

@@ -350,7 +350,7 @@ class _InvoiceHero extends StatelessWidget {
                   'AMOUNT DUE',
                   style: TextStyle(
                     color: tokens.brandOnDark,
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.3,
                   ),
@@ -371,7 +371,7 @@ class _InvoiceHero extends StatelessWidget {
           5.h.heightBox(),
           Text(
             '${view.invoiceNumber} · ${view.billingPeriod}',
-            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 12.sp),
+            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 13.sp),
           ),
         ],
       ),
@@ -402,35 +402,42 @@ class _ItemLine extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-            width: 10.w,
-            height: 10.h,
-            decoration: BoxDecoration(
-         shape:BoxShape.rectangle,
-        color: tokens.brand
-      ),
-          ),
-                          10.w.widthBox(),
-
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: item.isPaid ? tokens.muted : tokens.ink,
-                        decoration: item.isPaid ? TextDecoration.lineThrough : null,
-                      ),
-                    ),
-                    if (showDescription) ...[
-                      2.h.heightBox(),
+                  width: 10.w,
+                  height: 10.h,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.rectangle,
+                    color: tokens.brand,
+                  ),
+                ),
+                10.w.widthBox(),
+                // Flexible so long titles and descriptions wrap at large
+                // font sizes instead of overflowing the row.
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                       description,
-                        style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                        item.title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: item.isPaid ? tokens.muted : tokens.ink,
+                          decoration: item.isPaid
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
                       ),
+                      if (showDescription) ...[
+                        2.h.heightBox(),
+                        Text(
+                          description,
+                          style: TextStyle(
+                            color: tokens.muted,
+                            fontSize: 13.sp,
+                          ),
+                        ),
+                      ],
                     ],
-                    
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -492,7 +499,7 @@ class _PaidCard extends StatelessWidget {
                   view.paidDateLabel == null || view.paidDateLabel!.isEmpty
                       ? 'Payment complete'
                       : 'Paid on ${view.paidDateLabel}',
-                  style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
+                  style: TextStyle(color: tokens.mutedStrong, fontSize: 13.sp),
                 ),
               ],
             ),

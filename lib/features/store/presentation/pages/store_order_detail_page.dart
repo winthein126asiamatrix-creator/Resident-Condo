@@ -196,7 +196,7 @@ class _OrderHeader extends StatelessWidget {
                   'Order ID',
                   style: TextStyle(
                     color: tokens.muted,
-                    fontSize: 12.5.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -220,7 +220,7 @@ class _OrderHeader extends StatelessWidget {
                   'Placed on',
                   style: TextStyle(
                     color: tokens.muted,
-                    fontSize: 12.5.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -276,7 +276,7 @@ class _InfoLine extends StatelessWidget {
             width: 96,
             child: Text(
               label,
-              style: TextStyle(color: tokens.muted, fontSize: 12.5.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
             ),
           ),
           10.w.widthBox(),

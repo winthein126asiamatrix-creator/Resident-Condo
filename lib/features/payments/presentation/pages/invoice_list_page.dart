@@ -105,10 +105,6 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
                       controller.selectInvoiceListStatus(_filters[index].name),
                   keyPrefix: 'invoice-filter',
                 ),
-                if (controller.isShowingCachedInvoices.value) ...[
-                  10.h.heightBox(),
-                  _CacheNotice(updatedAt: controller.invoiceListUpdatedLabel),
-                ],
                 14.h.heightBox(),
                 if (loading && items.isEmpty)
                   SizedBox(
@@ -169,35 +165,3 @@ class _InvoiceListPageState extends State<InvoiceListPage> {
   }
 }
 
-class _CacheNotice extends StatelessWidget {
-  const _CacheNotice({required this.updatedAt});
-
-  final String updatedAt;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: tokens.border),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.cloud_off_rounded, size: 15, color: tokens.muted),
-          8.w.widthBox(),
-          Expanded(
-            child: Text(
-              updatedAt.isEmpty
-                  ? 'Showing saved invoices'
-                  : 'Showing saved invoices · Updated $updatedAt',
-              style: TextStyle(color: tokens.muted, fontSize: 11.sp),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

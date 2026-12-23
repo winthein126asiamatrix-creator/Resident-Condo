@@ -105,7 +105,7 @@ class ComplaintDetailPage extends GetView<ComplaintController> {
             if (current.comments.isEmpty)
               Text(
                 'No messages yet. The community team will reply here.',
-                style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
               )
             else
               for (final comment in current.comments)
@@ -204,27 +204,27 @@ class _CommentTile extends StatelessWidget {
                   comment.author,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                   ),
                 ),
               ),
               Text(
                 comment.postedOn,
-                style: TextStyle(color: tokens.faint, fontSize: 10.sp),
+                style: TextStyle(color: tokens.faint, fontSize: 13.sp),
               ),
             ],
           ),
           3.h.heightBox(),
           Text(
             comment.authorRole,
-            style: TextStyle(color: tokens.muted, fontSize: 10.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
           ),
           8.h.heightBox(),
           Text(
             comment.message,
             style: TextStyle(
               color: tokens.mutedStrong,
-              fontSize: 12.sp,
+              fontSize: 13.sp,
               height: 1.4,
             ),
           ),

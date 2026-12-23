@@ -49,12 +49,23 @@ class AppDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// back to.
   final bool showBackButton;
 
-  /// Height of the bar itself, excluding the status bar and the top spacing.
-  static const _barHeight = 70.0;
-
-  /// Height of the row inside the bar. Fixed so trailing actions cannot make
-  /// one screen's bar taller than another's.
+  /// Minimum height of the row inside the bar.
+  ///
+  /// The row grows past it when a wrapped subtitle needs more vertical room,
+  /// so a large font size cannot overflow it while short subtitles keep the
+  /// original 42px design.
   static const _contentHeight = 42.0;
+
+  /// Padding below the row, inside the bar.
+  static const _bottomPadding = 14.0;
+
+  /// Vertical room reserved for the title plus a wrapped subtitle at the
+  /// largest practical text scale.
+  ///
+  /// [preferredSize] is only a cap: [Scaffold] positions the body from the
+  /// bar's *measured* height, so reserving generously never shifts the layout,
+  /// while a subtitle that wraps at large font sizes still fits.
+  static const _maxContentHeight = 200.0;
 
   /// How much extra the bar takes while the offline banner is showing.
   ///
@@ -75,7 +86,11 @@ class AppDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// cap always has room, so the body ends up exactly where it belongs.
   @override
   Size get preferredSize => Size.fromHeight(
-    _barHeight + _topInset + AppSpacing.pageTop + OfflineBanner.height,
+    _maxContentHeight +
+        _topInset +
+        AppSpacing.pageTop +
+        _bottomPadding +
+        OfflineBanner.height,
   );
 
   /// The status bar inset, read from the implicit view because a
@@ -103,64 +118,75 @@ class AppDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
               20,
               14,
             ),
-            // Fixed height so a screen with trailing actions ends up with exactly
-            // the same bar as a screen without them.
-            child: SizedBox(
-              height: _contentHeight,
-              // The bar has a fixed height, so text scaling is clamped here:
-              // at very large accessibility scales the title and subtitle
-              // would otherwise overflow the bar on every screen.
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.2,
-                child: Row(
-                  children: [
-                    if (showBackButton)
-                      leading ?? _AppBarBackButton(onBack: onBack)
-                    else
-                      ?leading,
-                    12.w.widthBox(),
-                    // Single lines with ellipsis so a narrow phone or a large text
-                    // scale can never push the toolbar out of its bounds.
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+            // Minimum height instead of a fixed one: the row grows with a
+            // wrapped subtitle at large font sizes.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _contentHeight),
+              child: Row(
+                children: [
+                  if (showBackButton)
+                    leading ?? _AppBarBackButton(onBack: onBack)
+                  else
+                    ?leading,
+                  12.w.widthBox(),
+                  // The title stays one ellipsized line; the subtitle wraps.
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: tokens.ink,
+                            fontSize: 18.sp,
+                            // Tight single-line boxes: .sp scales with the
+                            // device while the row height below stays fixed,
+                            // so a generous line height overflows the bar.
+                            height: 1.1,
+                            letterSpacing: -0.2,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (subtitle != null) ...[
+                          2.h.heightBox(),
+                          // Wraps up to two lines instead of overflowing; the
+                          // row above grows with them at large font sizes.
                           Text(
-                            title,
-                            maxLines: 1,
+                            subtitle!,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: tokens.ink,
-                              fontSize: 18.sp,
-                              // Tight single-line boxes: .sp scales with the
-                              // device while the row height below stays fixed,
-                              // so a generous line height overflows the bar.
+                              color: tokens.muted,
+                              fontSize: 13.sp,
                               height: 1.1,
                               letterSpacing: -0.2,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          if (subtitle != null) ...[
-                            Text(
-                              subtitle!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: tokens.muted,
-                                fontSize: 12.5.sp,
-                                height: 1.1,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
                         ],
+                        
+                ],
                       ),
                     ),
-                    for (final action in actions)
-                      Padding(padding: EdgeInsets.only(left: 4), child: action),
-                  ],
-                ),
+                     for (final action in actions)
+                    SizedBox(
+                      width: 48,
+                      height: _contentHeight,
+                      child: OverflowBox(
+                        // Keeps the row at the original height while the
+                        // action's tap target keeps its own size.
+                        minWidth: 0,
+                        maxWidth: 48,
+                        minHeight: 0,
+                        maxHeight: 48,
+                        alignment: Alignment.center,
+                        child: action,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

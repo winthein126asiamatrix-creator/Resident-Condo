@@ -72,7 +72,7 @@ class PaymentReceiptPage extends StatelessWidget {
                 8.h.heightBox(),
                 Text(
                   'Matrix Condo',
-                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
                 Divider(height: 30),
                 _ReceiptLine(label: 'Resident', value: payment.residentName),
@@ -121,7 +121,7 @@ class PaymentReceiptPage extends StatelessWidget {
                     payment.failureReason ?? 'Payment was declined.',
                     style: TextStyle(
                       color: AppPalette.danger,
-                      fontSize: 12.sp,
+                      fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -177,7 +177,7 @@ class _ReceiptLine extends StatelessWidget {
                   2.h.heightBox(),
                   Text(
                     detail!,
-                    style: TextStyle(color: tokens.faint, fontSize: 11.sp),
+                    style: TextStyle(color: tokens.faint, fontSize: 13.sp),
                   ),
                 ],
               ],

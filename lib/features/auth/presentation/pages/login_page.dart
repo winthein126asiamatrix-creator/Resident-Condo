@@ -496,7 +496,7 @@ class _ErrorBanner extends StatelessWidget {
                 message,
                 style: TextStyle(
                   color: AppPalette.danger,
-                  fontSize: 12.5.sp,
+                  fontSize: 13.sp,
                   height: 1.35,
                   fontWeight: FontWeight.w600,
                 ),
@@ -526,7 +526,7 @@ class _LoginFooter extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             color: tokens.faint,
-            fontSize: 12.sp,
+            fontSize: 13.sp,
             height: 1.3,
             fontWeight: FontWeight.w600,
           ),
@@ -536,7 +536,7 @@ class _LoginFooter extends StatelessWidget {
           AppConstants.appName,
           style: TextStyle(
             color: tokens.faint,
-            fontSize: 11.5.sp,
+            fontSize: 13.sp,
             fontWeight: FontWeight.w600,
           ),
         ),

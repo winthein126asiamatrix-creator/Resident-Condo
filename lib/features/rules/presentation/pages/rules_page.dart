@@ -189,7 +189,7 @@ class _Rules extends StatelessWidget {
                               rule.code,
                               style: TextStyle(
                                 color: AppPalette.faint,
-                                fontSize: 11.sp,
+                                fontSize: 13.sp,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -200,7 +200,7 @@ class _Rules extends StatelessWidget {
                           rule.summary,
                           style: TextStyle(
                             color: AppPalette.muted,
-                            fontSize: 12.sp,
+                            fontSize: 13.sp,
                             height: 1.35,
                           ),
                         ),
@@ -209,7 +209,7 @@ class _Rules extends StatelessWidget {
                           'Fine up to ${AppFormatters.currency(rule.fineAmount)}',
                           style: TextStyle(
                             color: AppPalette.warning,
-                            fontSize: 11.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -276,7 +276,7 @@ class _Violations extends StatelessWidget {
                           '${violation.reference}  · issued ${violation.issuedOn}',
                           style: TextStyle(
                             color: AppPalette.muted,
-                            fontSize: 11.sp,
+                            fontSize: 13.sp,
                           ),
                         ),
                         8.h.heightBox(),

@@ -889,7 +889,7 @@ class _UnitBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: tokens.brandOnDark,
-                fontSize: 12.sp,
+                fontSize: 13.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1104,7 +1104,7 @@ class _PreferenceRow extends StatelessWidget {
                 3.h.heightBox(),
                 Text(
                   value,
-                  style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
               ],
             ),
@@ -1164,7 +1164,7 @@ class _ActionRow extends StatelessWidget {
               if (value != null)
                 Text(
                   value!,
-                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
               4.w.widthBox(),
               Icon(Icons.chevron_right_rounded, color: tokens.faint, size: 20),

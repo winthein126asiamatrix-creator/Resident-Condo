@@ -24,44 +24,55 @@ class AppSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    return Row(
+    // Wrap instead of Row: at large font sizes the trailing action moves to
+    // its own line instead of overflowing the header.
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
       children: [
-        Flexible(
-          child: Text(
-            title,
-            style: TextStyle(
-              color: tokens.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 16.sp,
-            ),
-          ),
-        ),
-        if (count != null) ...[
-          7.w.widthBox(),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-            decoration: BoxDecoration(
-              color: tokens.brandTint,
-              borderRadius: BorderRadius.circular(10.r),
-            ),
-            child: Text(
-              '$count',
-              style: TextStyle(
-                color: tokens.brand,
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w800,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: tokens.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16.sp,
+                ),
               ),
             ),
-          ),
-        ],
-        Spacer(),
+            if (count != null) ...[
+              7.w.widthBox(),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: tokens.brandTint,
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+                child: Text(
+                  '$count',
+                  style: TextStyle(
+                    color: tokens.brand,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
         if (actionLabel != null && onAction != null)
           TextButton(onPressed: onAction, child: Text(actionLabel!)),
       ],
     );
   }
 }
-
 /// Two column label / value row reused by the detail pages.
 class AppLabelValueRow extends StatelessWidget {
   const AppLabelValueRow({
@@ -142,7 +153,7 @@ class AppSectionCard extends StatelessWidget {
             4.h.heightBox(),
             Text(
               subtitle!,
-              style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
             ),
           ],
           10.h.heightBox(),

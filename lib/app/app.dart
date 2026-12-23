@@ -15,6 +15,7 @@ import '../core/network/connectivity_service.dart';
 import '../core/network/refresh_registry.dart';
 import '../core/services/firebase_service.dart';
 import '../core/utils/super_print.dart';
+import '../core/widgets/app_font_size_scope.dart';
 import '../features/appearance/presentation/bindings/appearance_binding.dart';
 import '../features/appearance/presentation/controllers/appearance_controller.dart';
 import '../features/auth/presentation/controllers/auth_controller.dart';
@@ -43,9 +44,16 @@ import 'routes/app_routes.dart';
 /// *applied* preference, so only "Apply Theme" — never a preview — rebuilds
 /// `GetMaterialApp` and repaints every mounted screen at once.
 class CondoResidentApp extends StatefulWidget {
-  const CondoResidentApp({this.initialLocale = const Locale('en'), super.key});
+  const CondoResidentApp({
+    this.initialLocale = const Locale('en'),
+    this.initialFontSize,
+    super.key,
+  });
 
   final Locale initialLocale;
+
+  /// Font size read from storage before the first frame, if any.
+  final double? initialFontSize;
 
   @override
   State<CondoResidentApp> createState() => _CondoResidentAppState();
@@ -78,6 +86,11 @@ class _CondoResidentAppState extends State<CondoResidentApp>
     ConfigBinding().dependencies();
     unawaited(Get.find<AppConfigController>().load());
     _appearance = Get.find<AppearanceController>();
+    final initialFontSize = widget.initialFontSize;
+    if (initialFontSize != null) {
+      // Applies the size read before runApp; the async load only confirms it.
+      _appearance.seedInitialFontSize(initialFontSize);
+    }
 
     Get.put<AppLocaleController>(
       AppLocaleController(initialLocale: widget.initialLocale),
@@ -323,7 +336,13 @@ class _CondoResidentAppState extends State<CondoResidentApp>
           darkTheme: _appearance.darkTheme,
           themeMode: _appearance.themeMode,
           builder: (context, child) {
-            final app = AppConfigGate(child: child ?? const SizedBox.shrink());
+            // The scope sits above the navigator, so every route, dialog and
+            // bottom sheet inherits the resident's font size on top of the
+            // device's accessibility scaling.
+            final app = AppFontSizeScope(
+              fontSize: _appearance.appliedFontSize,
+              child: AppConfigGate(child: child ?? const SizedBox.shrink()),
+            );
             // The builder wraps the app's navigator, so one stack here is
             // above every route, dialog and bottom sheet. Production never
             // registers the store, so neither branch below adds anything.

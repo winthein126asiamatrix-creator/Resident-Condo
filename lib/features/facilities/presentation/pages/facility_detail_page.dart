@@ -160,7 +160,7 @@ class _FacilityHero extends StatelessWidget {
                   '${facility.capacity} capacity',
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 11.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

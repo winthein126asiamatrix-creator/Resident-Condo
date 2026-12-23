@@ -371,7 +371,7 @@ class _GreetingHeader extends StatelessWidget {
                           : '$resident!.user.unreadNotificationCount',
                       style: TextStyle(
                         color: tokens.onBrand,
-                        fontSize: 9.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -442,7 +442,7 @@ class _HomeCard extends StatelessWidget {
                           'YOUR HOME',
                           style: TextStyle(
                             color: tokens.brandOnDark,
-                            fontSize: 12.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.4,
                           ),
@@ -489,14 +489,14 @@ class _HomeCard extends StatelessWidget {
                             //   overflow: TextOverflow.ellipsis,
                             //   style: TextStyle(
                             //     color: tokens.brandOnDarkMuted,
-                            //     fontSize: 12.sp,
+                            //     fontSize: 13.sp,
                             //   ),
                             // ),
                             Text(
                               '${(unitInfo?.myRole ?? '').capitalizeFirst} · Parking ${unitInfo?.parkingSlot ?? 'N/A'}',
                               style: TextStyle(
                                 color: tokens.brandOnDarkMuted,
-                                fontSize: 12.sp,
+                                fontSize: 13.sp,
                               ),
                             ),
                       ),
@@ -598,8 +598,8 @@ class _BalanceCard extends StatelessWidget {
           ),
           Text(
             balanceDetail,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: tokens.muted),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: tokens.muted,fontWeight: .w500),
           ),
           16.h.heightBox(),
           Row(
@@ -610,14 +610,14 @@ class _BalanceCard extends StatelessWidget {
                   children: [
                     Text(
                       'Last payment',
-                      style: TextStyle(fontSize: 12.sp, color: tokens.muted),
+                      style: TextStyle(fontSize: 14.sp, color: tokens.muted,fontWeight: .w500),
                     ),
                     3.h.heightBox(),
                     Text(
                       lastPaymentText,
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 12.sp,
+                        fontSize: 13.sp,
                       ),
                     ),
                   ],
@@ -909,7 +909,7 @@ class _QuickAction extends StatelessWidget {
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -1010,7 +1010,7 @@ class _AnnouncementCard extends StatelessWidget {
                     ),
                     Text(
                       announcement.date,
-                      style: TextStyle(fontSize: 10.sp, color: tokens.muted),
+                      style: TextStyle(fontSize: 13.sp, color: tokens.muted),
                     ),
                   ],
                 ),
@@ -1018,7 +1018,7 @@ class _AnnouncementCard extends StatelessWidget {
                 Text(
                   announcement.description,
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 13.sp,
                     height: 1.35,
                     color: tokens.muted,
                   ),

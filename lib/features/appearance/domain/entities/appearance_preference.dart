@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_font_sizes.dart';
 import '../../domain/entities/app_color_seed.dart';
 
-/// A resident's saved appearance: one brand seed plus a brightness mode.
+/// A resident's saved appearance: one brand seed, a brightness mode and the
+/// app-wide font size.
 ///
 /// The colour is held as a [Color] rather than a preset id, so a value chosen
 /// through the custom picker round trips exactly, with no lookup in
@@ -13,6 +15,7 @@ class AppearancePreference {
     required this.seedColor,
     required this.brightnessMode,
     this.presetId,
+    this.fontSize = AppFontSizes.defaultValue,
   });
 
   /// The brand colour in use.
@@ -23,12 +26,17 @@ class AppearancePreference {
 
   final AppBrightnessMode brightnessMode;
 
+  /// The app-wide base font size in sp, between [AppFontSizes.min] and
+  /// [AppFontSizes.max].
+  final double fontSize;
+
   /// What the app looks like before Appearance is saved over: brand blue,
-  /// following the system brightness.
+  /// following the system brightness, at the default font size.
   factory AppearancePreference.defaults() => AppearancePreference(
     seedColor: AppColorSeeds.defaultSeed.color,
     presetId: AppColorSeeds.defaultSeed.id,
     brightnessMode: AppBrightnessMode.system,
+    fontSize: AppFontSizes.defaultValue,
   );
 
   /// The preset matching this preference, or null for a custom colour.
@@ -56,11 +64,13 @@ class AppearancePreference {
     String? presetId,
     bool clearPreset = false,
     AppBrightnessMode? brightnessMode,
+    double? fontSize,
   }) {
     return AppearancePreference(
       seedColor: seedColor ?? this.seedColor,
       presetId: clearPreset ? null : (presetId ?? this.presetId),
       brightnessMode: brightnessMode ?? this.brightnessMode,
+      fontSize: fontSize ?? this.fontSize,
     );
   }
 
@@ -69,8 +79,10 @@ class AppearancePreference {
       other is AppearancePreference &&
       other.seedColor == seedColor &&
       other.presetId == presetId &&
-      other.brightnessMode == brightnessMode;
+      other.brightnessMode == brightnessMode &&
+      other.fontSize == fontSize;
 
   @override
-  int get hashCode => Object.hash(seedColor, presetId, brightnessMode);
+  int get hashCode =>
+      Object.hash(seedColor, presetId, brightnessMode, fontSize);
 }

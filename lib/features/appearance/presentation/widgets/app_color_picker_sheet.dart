@@ -156,7 +156,7 @@ class _AppColorPickerSheetState extends State<_AppColorPickerSheet> {
                             'the palette around it.',
                             style: TextStyle(
                               color: tokens.muted,
-                              fontSize: 12.5.sp,
+                              fontSize: 13.sp,
                               height: 1.35,
                             ),
                           ),

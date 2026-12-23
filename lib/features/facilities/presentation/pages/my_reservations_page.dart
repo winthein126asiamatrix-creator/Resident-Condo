@@ -207,7 +207,7 @@ class _ReservationCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: tokens.faint,
-                      fontSize: 11.5.sp,
+                      fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -239,7 +239,7 @@ class _MetaLine extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: tokens.muted, fontSize: 12.5.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
           ),
         ),
       ],

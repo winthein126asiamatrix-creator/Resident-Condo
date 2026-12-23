@@ -140,7 +140,7 @@ class _ModeOption extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 10.5.sp,
+                      fontSize: 13.sp,
                       height: 1.25,
                       color: selected ? tokens.brand : tokens.muted,
                     ),

@@ -167,7 +167,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                               _error!,
                               style: TextStyle(
                                 color: AppPalette.danger,
-                                fontSize: 12.5.sp,
+                                fontSize: 13.sp,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

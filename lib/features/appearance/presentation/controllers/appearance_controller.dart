@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/theme/app_font_sizes.dart';
+import '../../../../core/theme/app_text_scaler.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../domain/entities/app_color_seed.dart';
 import '../../domain/entities/appearance_preference.dart';
@@ -72,9 +74,18 @@ class AppearanceController extends GetxController {
     loadPreference();
   }
 
-  /// True while the preview differs from the applied theme, which is what
-  /// enables "Apply Theme" and shows the unsaved chip.
+  /// True while the preview differs from the applied preference, which is what
+  /// enables the apply action and shows the unsaved chip.
   bool get hasUnsavedChanges => draft.value != saved.value;
+
+  /// True when the font size differs from the applied one.
+  bool get hasFontSizeChanges => draft.value.fontSize != saved.value.fontSize;
+
+  /// True when the colour, preset or brightness is waiting to be applied.
+  bool get hasThemeChanges =>
+      draft.value.seedColor != saved.value.seedColor ||
+      draft.value.presetId != saved.value.presetId ||
+      draft.value.brightnessMode != saved.value.brightnessMode;
 
   /// The colour currently shown in the preview.
   Color get previewThemeColor => draft.value.seedColor;
@@ -233,13 +244,49 @@ class AppearanceController extends GetxController {
     draft.value = draft.value.copyWith(brightnessMode: mode);
   }
 
+  /// The font size the whole app is rendering with.
+  double get appliedFontSize => saved.value.fontSize;
+
+  /// The font size shown in the Appearance preview.
+  double get previewFontSize => draft.value.fontSize;
+
+  void selectFontSize(double value) {
+    draft.value = draft.value.copyWith(fontSize: AppFontSizes.clamp(value));
+  }
+
+  /// Puts the font-size preview back to the default without touching colour.
+  void resetFontSize() {
+    selectFontSize(AppFontSizes.defaultValue);
+  }
+
+  /// Seeds the size read before the first frame, so it applies immediately and
+  /// the asynchronous preference load only confirms it.
+  void seedInitialFontSize(double value) {
+    final size = AppFontSizes.clamp(value);
+    saved.value = saved.value.copyWith(fontSize: size);
+    draft.value = draft.value.copyWith(fontSize: size);
+  }
+
+  /// The scaler used by the in-page font preview.
+  TextScaler previewTextScaler(TextScaler device) =>
+      AppTextScaler(device: device, fontSize: previewFontSize);
+
   /// The one path from preview to applied.
   ///
   /// Writes the previewed preference to storage, which also makes it the
-  /// applied theme: [saved] changes, the root `GetMaterialApp` rebuilds, and
-  /// every mounted screen picks the new colour up at once. Returns whether the
-  /// write stuck.
+  /// applied preference: [saved] changes, the root `GetMaterialApp` rebuilds,
+  /// and every mounted screen picks the new colour and/or font size up at
+  /// once. Only a colour change reaches the backend; font-size and brightness
+  /// changes stay entirely local. Returns whether the write stuck.
   Future<bool> applyTheme() async {
+    final fontChanged = hasFontSizeChanges;
+    final themeChanged = hasThemeChanges;
+    if (!fontChanged && !themeChanged) {
+      // Nothing is pending: an unchanged preference must not be rewritten or
+      // trigger another rebuild.
+      return true;
+    }
+
     final accountId = await _currentAccountId();
     if (accountId == null) {
       errorMessage.value = 'No signed-in resident for this appearance change.';
@@ -264,7 +311,8 @@ class AppearanceController extends GetxController {
       );
       saved.value = stored;
       if (!colorChanged) {
-        // Brightness-only changes stay entirely local, as they always have.
+        // Font-size and brightness-only changes stay entirely local, as they
+        // always have.
         return true;
       }
       return await _syncThemeColor(
@@ -277,7 +325,7 @@ class AppearanceController extends GetxController {
       errorMessage.value = error.message;
       return false;
     } catch (_) {
-      errorMessage.value = 'Unable to apply the theme.';
+      errorMessage.value = 'Unable to apply your appearance settings.';
       return false;
     } finally {
       _endSaving();

@@ -158,12 +158,12 @@ class _RequestCard extends StatelessWidget {
                 4.h.heightBox(),
                 Text(
                   '${request.categoryDisplay}  ${request.priority.label}',
-                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
                 ),
                 4.h.heightBox(),
                 Text(
                   request.createdAtDisplay,
-                  style: TextStyle(color: tokens.faint, fontSize: 11.sp),
+                  style: TextStyle(color: tokens.faint, fontSize: 13.sp),
                 ),
                 if (request.resolvedPhotoCount > 0) ...[
                   4.h.heightBox(),
@@ -171,7 +171,7 @@ class _RequestCard extends StatelessWidget {
                     request.resolvedPhotoCount == 1
                         ? '1 photo'
                         : '${request.resolvedPhotoCount} photos',
-                    style: TextStyle(color: tokens.faint, fontSize: 11.sp),
+                    style: TextStyle(color: tokens.faint, fontSize: 13.sp),
                   ),
                 ],
               ],

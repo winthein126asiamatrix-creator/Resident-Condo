@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import '../../../../core/localization/app_translations.dart';
+
 import '../../../../core/theme/app_radius.dart';
 
 import '../../../../core/theme/app_spacing.dart';
@@ -17,8 +19,6 @@ import '../../../../core/widgets/app_primary_action.dart';
 
 import '../../../../core/widgets/app_section.dart';
 
-import '../../../../core/widgets/app_state_message.dart';
-
 import '../../domain/entities/appearance_preference.dart';
 
 import '../controllers/appearance_controller.dart';
@@ -30,6 +30,8 @@ import '../widgets/app_brightness_mode_selector.dart';
 import '../widgets/app_color_picker_sheet.dart';
 
 import '../widgets/app_color_seed_grid.dart';
+
+import '../widgets/app_font_size_section.dart';
 
 /// The Appearance screen.
 ///
@@ -80,7 +82,7 @@ class _AppearancePageState extends State<AppearancePage> {
         // An error only takes over the screen when there is nothing to show.
         // A failure to re-read storage while the resident is editing should not
         // wipe the palette they are looking at.
-       
+
         return _Body(controller: controller);
       }),
       bottomNavigationBar: _AppearanceActionBar(),
@@ -97,12 +99,13 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     String greeting() {
-  final hour = DateTime.now().hour;
+      final hour = DateTime.now().hour;
 
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
+      if (hour < 12) return 'Good morning';
+      if (hour < 17) return 'Good afternoon';
+      return 'Good evening';
+    }
+
     return ListView(
       key: Key('appearance-scroll'),
       physics: AlwaysScrollableScrollPhysics(),
@@ -157,7 +160,7 @@ class _Body extends StatelessWidget {
         4.h.heightBox(),
         Text(
           'Light, dark, or follow your phone setting.',
-          style: TextStyle(color: tokens.muted, fontSize: 12.5.sp, height: 1.4),
+          style: TextStyle(color: tokens.muted, fontSize: 13.sp, height: 1.4),
         ),
         (AppSpacing.fieldGap + 2).heightBox(),
         Obx(
@@ -166,6 +169,8 @@ class _Body extends StatelessWidget {
             onChanged: controller.selectBrightnessMode,
           ),
         ),
+        (AppSpacing.sectionGap + 4).heightBox(),
+        AppFontSizeSection(controller: controller),
         (AppSpacing.sectionGap + 4).heightBox(),
         Text(
           AppAppearanceCopy.previewTitle,
@@ -280,6 +285,10 @@ class _PreviewSurface extends StatelessWidget {
 class _AppearanceActionBar extends StatelessWidget {
   const _AppearanceActionBar();
 
+  /// English copy, used only when no translation table is mounted.
+  static final Map<String, String> _englishCopy =
+      AppTranslations().keys['en'] ?? const <String, String>{};
+
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
@@ -302,6 +311,8 @@ class _AppearanceActionBar extends StatelessWidget {
           final controller = Get.find<AppearanceController>();
           final draft = controller.draft.value;
           final changed = controller.hasUnsavedChanges;
+          final fontChanged = controller.hasFontSizeChanges;
+          final themeChanged = controller.hasThemeChanges;
 
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -320,7 +331,7 @@ class _AppearanceActionBar extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w800,
                             color: changed ? tokens.brand : tokens.muted,
                           ),
@@ -331,7 +342,7 @@ class _AppearanceActionBar extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11.5.sp,
+                            fontSize: 13.sp,
                             color: tokens.muted,
                             fontWeight: FontWeight.w600,
                           ),
@@ -348,7 +359,10 @@ class _AppearanceActionBar extends StatelessWidget {
                     ? () => _apply(context, controller, draft.seedColor)
                     : null,
                 isLoading: controller.isSaving.value,
-                label: 'Apply Theme',
+                label: _applyLabel(
+                  fontChanged: fontChanged,
+                  themeChanged: themeChanged,
+                ),
                 icon: Icons.check_rounded,
                 backgroundColor: draft.seedColor,
               ),
@@ -359,21 +373,65 @@ class _AppearanceActionBar extends StatelessWidget {
     );
   }
 
+  /// Names exactly what is pending, so a font-size edit is not labelled as a
+  /// theme change. With nothing pending the button stays disabled and keeps
+  /// its original theme label.
+  String _applyLabel({required bool fontChanged, required bool themeChanged}) {
+    if (fontChanged && themeChanged) {
+      return _copy('applyChanges');
+    }
+    if (fontChanged) {
+      return _copy('applyFontSize');
+    }
+    return _copy('applyTheme');
+  }
+
+  /// Translates [key], falling back to the shipped English copy when no
+  /// translation table is mounted (for example when the page is shown on its
+  /// own in a widget test). Never surfaces a raw key.
+  String _copy(String key) {
+    final translated = key.tr;
+    if (translated != key) {
+      return translated;
+    }
+    return _englishCopy[key] ?? key;
+  }
+
   Future<void> _apply(
     BuildContext context,
     AppearanceController controller,
     Color backgroundColor,
   ) async {
+    // Read what was pending before applying: a successful apply clears it.
+    final fontChanged = controller.hasFontSizeChanges;
+    final themeChanged = controller.hasThemeChanges;
     final applied = await controller.applyTheme();
     if (!context.mounted) {
       return;
     }
+    final String title;
+    final String message;
+    if (!applied) {
+      title = themeChanged
+          ? 'Could not apply theme'
+          : 'Could not apply font size';
+      message = controller.errorMessage.value ?? 'themeColorUpdateFailed'.tr;
+    } else if (fontChanged && themeChanged) {
+      title = 'Appearance applied';
+      message = 'Your theme and text size are updated.';
+    } else if (fontChanged) {
+      title = 'Font size applied';
+      message =
+          'Text size is now '
+          '${controller.saved.value.fontSize.toStringAsFixed(0)}sp.';
+    } else {
+      title = 'Theme applied';
+      message = 'The app now uses ${controller.saved.value.label}.';
+    }
     showAppFeedback(
       context,
-      title: applied ? 'Theme applied' : 'Could not apply theme',
-      message: applied
-          ? 'The app now uses ${controller.saved.value.label}.'
-          : controller.errorMessage.value ?? 'themeColorUpdateFailed'.tr,
+      title: title,
+      message: message,
       isError: !applied,
       backgroundColor: backgroundColor,
     );

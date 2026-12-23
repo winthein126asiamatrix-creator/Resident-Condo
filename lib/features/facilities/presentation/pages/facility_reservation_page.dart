@@ -121,7 +121,7 @@ class FacilityReservationPage extends GetView<FacilityController> {
                   color: controller.durationError == null
                       ? tokens.muted
                       : AppPalette.danger,
-                  fontSize: 12.5.sp,
+                  fontSize: 13.sp,
                   fontWeight: controller.durationError == null
                       ? FontWeight.w400
                       : FontWeight.w600,
@@ -293,7 +293,7 @@ class _SelectedFacilityCard extends StatelessWidget {
                     facility.location,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
+                    style: TextStyle(color: tokens.mutedStrong, fontSize: 13.sp),
                   ),
                   8.h.heightBox(),
                   Row(
@@ -311,7 +311,7 @@ class _SelectedFacilityCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: tokens.muted,
-                            fontSize: 11.sp,
+                            fontSize: 13.sp,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -335,7 +335,7 @@ class _SelectedFacilityCard extends StatelessWidget {
                         color: available
                             ? Color(0xFF087F5B)
                             : Color(0xFFC2410C),
-                        fontSize: 10.5.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -452,7 +452,7 @@ class _DateChip extends StatelessWidget {
                 weekday.toUpperCase(),
                 style: TextStyle(
                   color: selected ? tokens.onBrand : tokens.muted,
-                  fontSize: 10.sp,
+                  fontSize: 13.sp,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,
                 ),
@@ -474,7 +474,7 @@ class _DateChip extends StatelessWidget {
                   color: selected
                       ? tokens.onBrand.withValues(alpha: 0.85)
                       : tokens.muted,
-                  fontSize: 10.sp,
+                  fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -667,7 +667,7 @@ class _ReservationInterval extends StatelessWidget {
                     error!,
                     style: TextStyle(
                       color: AppPalette.danger,
-                      fontSize: 12.5.sp,
+                      fontSize: 13.sp,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
                     ),
