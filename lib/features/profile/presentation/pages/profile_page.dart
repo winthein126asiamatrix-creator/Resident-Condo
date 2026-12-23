@@ -67,7 +67,7 @@ class _PageHeader extends StatelessWidget {
               4.h.heightBox(),
               Text(
                 'Manage your resident details and preferences',
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
             ],
           ),
@@ -191,7 +191,7 @@ class ProfilePage extends GetView<ProfileController> {
                             Text(
                               'Please try again in a moment.',
                               style: TextStyle(
-                                fontSize: 13.sp,
+                                fontSize: 14.sp,
                                 color: tokens.muted,
                               ),
                               textAlign: TextAlign.center,
@@ -889,7 +889,7 @@ class _UnitBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: tokens.brandOnDark,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1042,7 +1042,7 @@ class _InfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
           ),
           10.w.widthBox(),
@@ -1054,7 +1054,7 @@ class _InfoRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 color: tokens.ink,
               ),
             ),
@@ -1097,14 +1097,14 @@ class _PreferenceRow extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     color: tokens.ink,
                   ),
                 ),
                 3.h.heightBox(),
                 Text(
                   value,
-                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                 ),
               ],
             ),
@@ -1156,7 +1156,7 @@ class _ActionRow extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     color: tokens.ink,
                   ),
                 ),
@@ -1164,7 +1164,7 @@ class _ActionRow extends StatelessWidget {
               if (value != null)
                 Text(
                   value!,
-                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                 ),
               4.w.widthBox(),
               Icon(Icons.chevron_right_rounded, color: tokens.faint, size: 20),

@@ -164,7 +164,7 @@ class InvoiceCard extends StatelessWidget {
           AppDates.format(invoice.invoiceDate ?? .now()),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+          style: TextStyle(color: tokens.muted, fontSize: 14.sp),
         ),
       ],
     );
@@ -193,7 +193,7 @@ class InvoiceCard extends StatelessWidget {
             textAlign: stacked ? TextAlign.start : TextAlign.end,
             style: TextStyle(
               color: invoice.isOverdue ? AppPalette.danger : tokens.muted,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
             ),
           ),
         ],
@@ -219,7 +219,7 @@ class InvoiceCard extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.bold,
                 color: tokens.mutedStrong,
               ),
@@ -239,7 +239,7 @@ class InvoiceCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
-              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -271,7 +271,7 @@ class _InvoiceBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 13.sp,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w800,
           color: color,
         ),

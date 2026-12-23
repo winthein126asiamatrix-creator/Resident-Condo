@@ -134,10 +134,13 @@ class ParkingSummaryCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 13,
-                  color: tokens.brandOnDarkMuted,
+                Padding(
+                  padding: const EdgeInsets.only(top:2.0),
+                  child: Icon(
+                    Icons.info_outline_rounded,
+                    size: 15,
+                    color: tokens.brandOnDarkMuted,
+                  ),
                 ),
                 6.w.widthBox(),
                 Expanded(
@@ -146,8 +149,7 @@ class ParkingSummaryCard extends StatelessWidget {
                     'is connected.',
                     style: TextStyle(
                       color: tokens.brandOnDarkMuted,
-                      fontSize: 10.5.sp,
-                      height: 1.35,
+                      fontSize: 14.sp,
                     ),
                   ),
                 ),
@@ -245,7 +247,7 @@ class _MetricColumn extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: tokens.brandOnDark,
-            fontSize: 11.sp,
+            fontSize: 13.sp,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -259,13 +261,7 @@ class _MetricColumn extends StatelessWidget {
             height: 1.1,
           ),
         ),
-        2.h.heightBox(),
-        Text(
-          metric.detail,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 10.5.sp),
-        ),
+        
       ],
     );
   }
@@ -291,7 +287,7 @@ class _MetricRow extends StatelessWidget {
                 metric.label,
                 style: TextStyle(
                   color: tokens.brandOnDark,
-                  fontSize: 12.sp,
+                  fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -300,7 +296,7 @@ class _MetricRow extends StatelessWidget {
                   metric.detail,
                   style: TextStyle(
                     color: tokens.brandOnDarkMuted,
-                    fontSize: 10.5.sp,
+                    fontSize: 14.sp,
                   ),
                 ),
             ],

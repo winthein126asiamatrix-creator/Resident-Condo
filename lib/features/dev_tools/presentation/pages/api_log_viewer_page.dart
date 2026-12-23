@@ -285,7 +285,7 @@ class _Stat extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: tokens.muted,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -323,7 +323,7 @@ class _FilterChip extends StatelessWidget {
           label,
           style: TextStyle(
             color: selected ? tokens.onBrand : tokens.mutedStrong,
-            fontSize: 13.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -363,7 +363,7 @@ class _LogTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -373,7 +373,7 @@ class _LogTile extends StatelessWidget {
                 log.statusCode?.toString() ?? '—',
                 style: TextStyle(
                   color: statusColor,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -399,7 +399,7 @@ class _LogTile extends StatelessWidget {
                     : 'Pending',
                 style: TextStyle(
                   color: statusColor,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -416,7 +416,7 @@ class _LogTile extends StatelessWidget {
                 log.durationMs == null ? '—' : '${log.durationMs} ms',
                 style: TextStyle(
                   color: tokens.muted,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -425,7 +425,7 @@ class _LogTile extends StatelessWidget {
                 _time(log.requestTimestamp),
                 style: TextStyle(
                   color: tokens.faint,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
                 ),
               ),

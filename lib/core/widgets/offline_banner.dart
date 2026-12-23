@@ -33,7 +33,7 @@ class OfflineBanner extends StatelessWidget {
             'No internet connection',
             style: TextStyle(
               color: Colors.red,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.2,
             ),

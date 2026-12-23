@@ -186,7 +186,7 @@ class _FacilitySummary extends StatelessWidget {
                   'Your amenities',
                   style: TextStyle(
                     color: tokens.brandOnDark,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -236,7 +236,7 @@ class _SectionHeader extends StatelessWidget {
             '$count',
             style: TextStyle(
               color: tokens.brand,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -354,7 +354,7 @@ class _FacilityCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 13.sp,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -397,7 +397,7 @@ class _FacilityCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: tokens.muted,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       height: 1.35,
                     ),
                   ),
@@ -415,7 +415,7 @@ class _FacilityCard extends StatelessWidget {
                           facility.openingHours,
                           style: TextStyle(
                             color: tokens.mutedStrong,
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -435,7 +435,7 @@ class _FacilityCard extends StatelessWidget {
                         '${facility.capacity} capacity',
                         style: TextStyle(
                           color: tokens.mutedStrong,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                         ),
                       ),
                       Spacer(),
@@ -445,7 +445,7 @@ class _FacilityCard extends StatelessWidget {
                           color: available
                               ? Color(0xFF087F5B)
                               : Color(0xFFC2410C),
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -500,7 +500,7 @@ class _AvailabilityBadge extends StatelessWidget {
         available ? 'Available' : 'Fully booked',
         style: TextStyle(
           color: available ? Color(0xFF087F5B) : Color(0xFFC2410C),
-          fontSize: 13.sp,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w800,
         ),
       ),

@@ -132,7 +132,7 @@ class AppHeroPanel extends StatelessWidget {
                       title,
                       style: TextStyle(
                         color: tokens.brandOnDark,
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -168,7 +168,7 @@ class AppHeroPanel extends StatelessWidget {
                     footnote!,
                     style: TextStyle(
                       color: tokens.brandOnDarkMuted,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                     ),
                   ),
                 ),

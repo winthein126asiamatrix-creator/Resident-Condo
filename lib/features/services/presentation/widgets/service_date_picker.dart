@@ -82,7 +82,7 @@ class ServiceDatePicker extends StatelessWidget {
           4.h.heightBox(),
           Text(
             'Choose a preferred date and time',
-            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp),
           ),
           10.h.heightBox(),
           Row(
@@ -102,7 +102,7 @@ class ServiceDatePicker extends StatelessWidget {
                 ServiceScheduling.formatMonthYear(month),
                 style: TextStyle(
                   color: tokens.mutedStrong,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -132,7 +132,7 @@ class ServiceDatePicker extends StatelessWidget {
                       label,
                       style: TextStyle(
                         color: tokens.muted,
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -279,7 +279,7 @@ class _DayCell extends StatelessWidget {
                     '${day.date.day}',
                     style: TextStyle(
                       color: textColor,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                       height: 1.1,
                     ),
@@ -327,7 +327,7 @@ class _LegendItem extends StatelessWidget {
         6.w.widthBox(),
         Text(
           label,
-          style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+          style: TextStyle(color: tokens.muted, fontSize: 14.sp),
         ),
       ],
     );
@@ -517,7 +517,7 @@ class _HorizontalDateCardPickerState extends State<HorizontalDateCardPicker> {
           4.h.heightBox(),
           Text(
             'Choose a preferred date and time',
-            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp),
           ),
           10.h.heightBox(),
           // Previous / Next month navigation + current month/year.
@@ -664,7 +664,7 @@ class _DateCard extends StatelessWidget {
                       weekdayLabel.toUpperCase(),
                       style: TextStyle(
                         color: weekdayColor,
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.6,
                       ),
@@ -684,7 +684,7 @@ class _DateCard extends StatelessWidget {
                       monthLabel,
                       style: TextStyle(
                         color: monthColor,
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

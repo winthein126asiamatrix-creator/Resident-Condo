@@ -98,7 +98,7 @@ abstract final class AppTextStyles {
     fontFamily: 'DM Sans',
 
     fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 13.sp,
+    fontSize: 14.sp,
   );
 
   /// The same type scale, bound to the colours of the active theme.
@@ -187,7 +187,7 @@ class Bound {
     fontFamily: 'DM Sans',
 
     fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 13.sp,
+    fontSize: 14.sp,
   );
 
   /// A link or other interactive label, in the brand colour.

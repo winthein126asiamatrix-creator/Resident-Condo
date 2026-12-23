@@ -186,7 +186,7 @@ class _ComplaintCategoryCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: selected ? tokens.brand : tokens.mutedStrong,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           height: 1.2,
                           fontWeight: selected
                               ? FontWeight.w800

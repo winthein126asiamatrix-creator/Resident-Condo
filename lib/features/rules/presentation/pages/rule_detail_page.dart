@@ -62,7 +62,7 @@ class RuleDetailPage extends GetView<RulesController> {
               style: TextStyle(
                 color: tokens.mutedStrong,
                 height: 1.45,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
               ),
             ),
           ),
@@ -94,7 +94,7 @@ class RuleDetailPage extends GetView<RulesController> {
                           violation.description,
                           style: TextStyle(
                             color: tokens.muted,
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                             height: 1.4,
                           ),
                         ),

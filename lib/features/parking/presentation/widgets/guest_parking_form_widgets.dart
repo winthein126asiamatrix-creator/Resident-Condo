@@ -530,7 +530,7 @@ showVisitorRegistrationConfirmedSheet(
                               '(${request.stateLabel})',
                               style: TextStyle(
                                 color: tokens.muted,
-                                fontSize: 10.5.sp,
+                                fontSize: 14.sp,
                               ),
                             ),
                           ],

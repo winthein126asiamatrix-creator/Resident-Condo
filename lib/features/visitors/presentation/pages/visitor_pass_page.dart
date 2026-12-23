@@ -264,7 +264,7 @@
 //             'VISITOR ACCESS CODE',
 //             style: TextStyle(
 //               color: tokens.brandOnDark,
-//               fontSize: 13.sp,
+//               fontSize: 14.sp,
 //               fontWeight: FontWeight.w800,
 //               letterSpacing: 1.5,
 //             ),
@@ -294,7 +294,7 @@
 //           4.h.heightBox(),
 //           Text(
 //             '${visitor.date}  · ${visitor.arrivalWindow}',
-//             style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 13.sp),
+//             style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 14.sp),
 //           ),
 //           14.h.heightBox(),
 //           VisitorStatusPill(status: visitor.status),

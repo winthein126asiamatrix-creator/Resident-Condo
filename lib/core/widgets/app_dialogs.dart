@@ -254,7 +254,7 @@ class _AppConfirmSummaryDialogState extends State<_AppConfirmSummaryDialog> {
                                 row.label,
                                 style: TextStyle(
                                   color: tokens.muted,
-                                  fontSize: 13.sp,
+                                  fontSize: 14.sp,
                                 ),
                               ),
                             ),
@@ -305,7 +305,7 @@ class _AppConfirmSummaryDialogState extends State<_AppConfirmSummaryDialog> {
                           _error!,
                           style: TextStyle(
                             color: AppPalette.danger,
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -534,7 +534,7 @@ class _AppFormDialogState extends State<_AppFormDialog> {
                             _error!,
                             style: TextStyle(
                               color: AppPalette.danger,
-                              fontSize: 13.sp,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

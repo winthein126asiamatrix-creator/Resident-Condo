@@ -99,7 +99,7 @@ class AppBottomNavBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           fontWeight: selected
                               ? FontWeight.w700
                               : FontWeight.w600,

@@ -77,9 +77,11 @@ class _ParkingPageState extends State<ParkingPage> {
             _MyParkingSpacesSection(controller: controller),
             16.h.heightBox(),
             _QuickActions(controller: controller),
+             _GuestReservationsPreview(controller: controller),
             _RentalRequestsSection(controller: controller),
-            _SlotRequestsPreview(controller: controller),
-            _GuestReservationsPreview(controller: controller),
+           
+            
+            
           ],
         ),
       ),
@@ -221,7 +223,7 @@ class _AllocationCard extends StatelessWidget {
                     zoneName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 13.sp,fontWeight: .w500),
                   ),
                 ],
               ],
@@ -282,15 +284,15 @@ class _QuickActions extends StatelessWidget {
           child: AppOutlinedButton(
             onPressed: () => Get.toNamed(AppRoutes.guestParkingForm),
             label: 'Guest parking',
-            icon: Icons.local_taxi_outlined,
+            // icon: Icons.local_taxi_outlined,
           ),
         ),
         10.w.widthBox(),
         Expanded(
           child: AppOutlinedButton(
             onPressed: () => _requestParking(context),
-            label: 'Request parking',
-            icon: Icons.add_road_outlined,
+            label: 'New parking',
+            // icon: Icons.add_road_outlined,
           ),
         ),
       ],
@@ -366,7 +368,7 @@ class _RentalRequestsSection extends StatelessWidget {
           key: const Key('rental-requests-section'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            AppSectionHeader(title: 'Monthly rental', count: requests.length),
+            AppSectionHeader(title: 'Monthly rental', count: requests.length,),
             10.h.heightBox(),
             content,
           ],

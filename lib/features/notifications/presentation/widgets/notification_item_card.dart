@@ -73,7 +73,7 @@ class NotificationItemCard extends StatelessWidget {
                     item.message,
                     style: TextStyle(
                       color: tokens.muted,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       height: 1.35,
                     ),
                   ),
@@ -82,7 +82,7 @@ class NotificationItemCard extends StatelessWidget {
                     item.type.label,
                     style: TextStyle(
                       color: color,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

@@ -198,7 +198,7 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
                           '${AppDates.format(lease.endDate)}',
                           style: TextStyle(
                             color: tokens.mutedStrong,
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                           ),
                         ),
                         3.h.heightBox(),
@@ -207,7 +207,7 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
                           '${lease.daysRemaining} days left',
                           style: TextStyle(
                             color: tokens.muted,
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                           ),
                         ),
                       ],
@@ -614,7 +614,7 @@ class _TermPicker extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     rangeHint!,
-                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                   ),
                 ),
               ],
@@ -637,7 +637,7 @@ class _TermPicker extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Loading lease term limits…',
-                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                 ),
               ),
             ],
@@ -662,7 +662,7 @@ class _TermPicker extends StatelessWidget {
                       : 'Lease term limits are unavailable.',
                   style: TextStyle(
                     color: AppPalette.danger,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     height: 1.3,
                   ),
                 ),
@@ -677,7 +677,7 @@ class _TermPicker extends StatelessWidget {
             'Quick lengths',
             style: TextStyle(
               color: tokens.mutedStrong,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -728,7 +728,7 @@ class _DateTile extends StatelessWidget {
                 caption.toUpperCase(),
                 style: TextStyle(
                   color: tokens.muted,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.1,
                 ),
@@ -753,7 +753,7 @@ class _DateTile extends StatelessWidget {
                 AppDates.weekday(value),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
               8.h.heightBox(),
               Row(
@@ -767,7 +767,7 @@ class _DateTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: tokens.brand,
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -848,7 +848,7 @@ class _DurationStrip extends StatelessWidget {
                   maxLines: 2,
                   style: TextStyle(
                     color: tokens.mutedStrong,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     height: 1.25,
                   ),
                 ),
@@ -936,7 +936,7 @@ class _QuickDateChip extends StatelessWidget {
                   preset.label,
                   style: TextStyle(
                     color: selected ? tokens.brand : tokens.mutedStrong,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -945,7 +945,7 @@ class _QuickDateChip extends StatelessWidget {
                   AppDates.formatShort(preset.value),
                   style: TextStyle(
                     color: selected ? tokens.brandDark : tokens.muted,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

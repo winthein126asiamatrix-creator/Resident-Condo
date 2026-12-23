@@ -160,7 +160,7 @@ class _Body extends StatelessWidget {
         4.h.heightBox(),
         Text(
           'Light, dark, or follow your phone setting.',
-          style: TextStyle(color: tokens.muted, fontSize: 13.sp, height: 1.4),
+          style: TextStyle(color: tokens.muted, fontSize: 14.sp, height: 1.4),
         ),
         (AppSpacing.fieldGap + 2).heightBox(),
         Obx(
@@ -184,7 +184,7 @@ class _Body extends StatelessWidget {
         AppSpacing.fieldLabelGap.heightBox(),
         Text(
           AppAppearanceCopy.previewDescription,
-          style: TextStyle(color: tokens.muted, fontSize: 13.sp, height: 1.4),
+          style: TextStyle(color: tokens.muted, fontSize: 14.sp, height: 1.4),
         ),
         (AppSpacing.cardGap + 4).heightBox(),
         // The preview is wrapped in its own Theme so it paints with the draft
@@ -331,7 +331,7 @@ class _AppearanceActionBar extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w800,
                             color: changed ? tokens.brand : tokens.muted,
                           ),
@@ -342,7 +342,7 @@ class _AppearanceActionBar extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                             color: tokens.muted,
                             fontWeight: FontWeight.w600,
                           ),

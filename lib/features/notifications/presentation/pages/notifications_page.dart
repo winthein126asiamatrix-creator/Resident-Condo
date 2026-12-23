@@ -142,7 +142,7 @@ class _OfflineNotice extends StatelessWidget {
             Expanded(
               child: Text(
                 'Showing your saved notifications. Pull down to try again.',
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
             ),
           ],
@@ -195,7 +195,7 @@ class _NotificationSummary extends StatelessWidget {
                   'Your updates',
                   style: TextStyle(
                     color: tokens.brandOnDark,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -215,7 +215,7 @@ class _NotificationSummary extends StatelessWidget {
           ),
           Text(
             '$totalCount total',
-            style: TextStyle(color: tokens.brandOnDark, fontSize: 13.sp),
+            style: TextStyle(color: tokens.brandOnDark, fontSize: 14.sp),
           ),
         ],
       ),

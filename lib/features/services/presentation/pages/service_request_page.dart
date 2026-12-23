@@ -443,7 +443,7 @@ class _SelectedServiceCard extends StatelessWidget {
                     '${service.categoryDisplay} · ${bookingDurationLabel(service.bookingTimeSettings!.durationMinutes!)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                      style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                     ),
                   ],
                 ),
@@ -460,7 +460,7 @@ class _SelectedServiceCard extends StatelessWidget {
             linkColor: tokens.seed,
             style: TextStyle(
               color: tokens.mutedStrong,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               height: 1.4,
                fontWeight: .w500
             ),
@@ -495,7 +495,7 @@ class _InlineError extends StatelessWidget {
               message,
               style: TextStyle(
                 color: AppPalette.danger,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 height: 1.35,
                 fontWeight: FontWeight.w600,
               ),

@@ -253,7 +253,7 @@ class _SegmentButtonState extends State<_SegmentButton> {
                   duration: AppSegmentedTabs.slideDuration,
                   curve: AppSegmentedTabs.slideCurve,
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                     color: color,
                   ),

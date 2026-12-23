@@ -160,7 +160,7 @@ class AppDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: tokens.muted,
-                              fontSize: 13.sp,
+                              fontSize: 14.sp,
                               height: 1.1,
                               letterSpacing: -0.2,
                               fontWeight: FontWeight.w800,

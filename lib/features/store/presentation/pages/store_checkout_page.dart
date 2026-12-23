@@ -101,7 +101,7 @@ class StoreCheckoutPage extends GetView<StoreController> {
                 children: [
                   Text(
                     controller.deliveryLocation,
-                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                   ),
                   12.h.heightBox(),
                   Wrap(
@@ -218,7 +218,7 @@ class StoreCheckoutPage extends GetView<StoreController> {
                       'Choose a payment method to continue.',
                       key: Key('store-method-required'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                      style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                     ),
                   ],
                 ],
@@ -391,7 +391,7 @@ class _PaymentMethodPicker extends StatelessWidget {
               'Saved',
               style: TextStyle(
                 color: tokens.faint,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.4,
               ),
@@ -417,7 +417,7 @@ class _PaymentMethodPicker extends StatelessWidget {
             'All methods',
             style: TextStyle(
               color: tokens.faint,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.4,
             ),
@@ -504,7 +504,7 @@ class _MethodRow extends StatelessWidget {
                         title,
                         style: TextStyle(
                           color: selected ? tokens.brand : tokens.ink,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -513,7 +513,7 @@ class _MethodRow extends StatelessWidget {
                         description,
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           height: 1.3,
                         ),
                       ),
@@ -633,7 +633,7 @@ class _DeliveryOption extends StatelessWidget {
                         detail,
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           height: 1.35,
                         ),
                       ),

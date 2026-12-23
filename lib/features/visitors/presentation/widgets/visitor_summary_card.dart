@@ -92,7 +92,7 @@ class _Metric extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: tokens.brandOnDarkMuted,
-                  fontSize: 10.5.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
                 ),
               ),

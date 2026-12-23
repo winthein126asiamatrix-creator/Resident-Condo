@@ -195,14 +195,14 @@ class LeasePage extends GetView<LeaseController> {
                   Text(
                     controller.renewalUnavailableMessage(lease),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                   ),
                 ] else ...[
                   8.h.heightBox(),
                   Text(
                     'Rent is billed separately from your monthly condo fee.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                   ),
                 ],
               ],
@@ -264,7 +264,7 @@ class _LeaseProgressCard extends StatelessWidget {
                 'Term progress',
                 style: TextStyle(
                   color: tokens.brandOnDark,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -295,7 +295,7 @@ class _LeaseProgressCard extends StatelessWidget {
                 AppDates.formatShort(lease.startDate),
                 style: TextStyle(
                   color: tokens.brandOnDarkMuted,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                 ),
               ),
               Spacer(),
@@ -303,7 +303,7 @@ class _LeaseProgressCard extends StatelessWidget {
                 AppDates.formatShort(lease.endDate),
                 style: TextStyle(
                   color: tokens.brandOnDarkMuted,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                 ),
               ),
             ],
@@ -339,7 +339,7 @@ class _LeaseProgressCard extends StatelessWidget {
                 'Renewal Approved',
                 style: TextStyle(
                   color: tokens.brand,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -349,7 +349,7 @@ class _LeaseProgressCard extends StatelessWidget {
               'Upcoming Lease Term',
               style: TextStyle(
                 color: tokens.brandOnDarkMuted,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -358,14 +358,14 @@ class _LeaseProgressCard extends StatelessWidget {
               '${upcomingRenewal.proposedStart} – ${upcomingRenewal.proposedEnd}',
               style: TextStyle(
                 color: tokens.brandOnDark,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
             4.h.heightBox(),
             Text(
               'Your new lease term will begin on ${upcomingRenewal.proposedStart}.',
-              style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 14.sp),
             ),
           ],
         ],
@@ -413,12 +413,12 @@ class _PartyTile extends StatelessWidget {
               2.h.heightBox(),
               Text(
                 party.role.label,
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
               2.h.heightBox(),
               Text(
                 party.phone,
-                style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+                style: TextStyle(color: tokens.faint, fontSize: 14.sp),
               ),
             ],
           ),
@@ -495,7 +495,7 @@ class _RenewalList extends StatelessWidget {
         child: Text(
           'No renewal request yet. Start one at least 60 days before the end '
           'of the term.',
-          style: TextStyle(color: tokens.muted, fontSize: 13.sp, height: 1.4),
+          style: TextStyle(color: tokens.muted, fontSize: 14.sp, height: 1.4),
         ),
       );
     }
@@ -547,7 +547,7 @@ class _RenewalCard extends StatelessWidget {
               Spacer(),
               Text(
                 renewal.requestedOn,
-                style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+                style: TextStyle(color: tokens.faint, fontSize: 14.sp),
               ),
             ],
           ),
@@ -559,7 +559,7 @@ class _RenewalCard extends StatelessWidget {
           4.h.heightBox(),
           Text(
             '${renewal.proposedStart} | ${renewal.proposedEnd}',
-            style: TextStyle(color: tokens.mutedStrong, fontSize: 13.sp),
+            style: TextStyle(color: tokens.mutedStrong, fontSize: 14.sp),
           ),
           if (renewal.note.isNotEmpty) ...[
             8.h.heightBox(),
@@ -572,7 +572,7 @@ class _RenewalCard extends StatelessWidget {
               linkColor: tokens.seed,
               style: TextStyle(
                 color: tokens.muted,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 height: 1.4,
               ),
             ),
@@ -581,7 +581,7 @@ class _RenewalCard extends StatelessWidget {
           Text(
             'Requested by ${renewal.requestedBy}'
             '${renewal.decideOn && renewal.decidedOn != null ? ' · updated ${renewal.decidedOn}' : ''}',
-            style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+            style: TextStyle(color: tokens.faint, fontSize: 14.sp),
           ),
           if (renewal.status == RenewalStatus.pending) ...[
             12.h.heightBox(),

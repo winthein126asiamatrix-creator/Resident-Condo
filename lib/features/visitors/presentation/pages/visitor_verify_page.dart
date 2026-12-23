@@ -56,7 +56,7 @@
 //                     'ENTER ACCESS CODE',
 //                     style: TextStyle(
 //                       color: tokens.brandOnDark,
-//                       fontSize: 13.sp,
+//                       fontSize: 14.sp,
 //                       fontWeight: FontWeight.w800,
 //                       letterSpacing: 1.4,
 //                     ),
@@ -130,7 +130,7 @@
 //                         'VIS K7M-4QX.',
 //                         style: TextStyle(
 //                           color: tokens.muted,
-//                           fontSize: 13.sp,
+//                           fontSize: 14.sp,
 //                           height: 1.4,
 //                         ),
 //                       ),
@@ -233,7 +233,7 @@
 //                 result.message,
 //                 style: TextStyle(
 //                   color: tokens.mutedStrong,
-//                   fontSize: 13.sp,
+//                   fontSize: 14.sp,
 //                   height: 1.4,
 //                 ),
 //               ),
@@ -258,12 +258,12 @@
 //                 6.h.heightBox(),
 //                 Text(
 //                   '${visitor.arrivalWindow}  · ${visitor.purpose}',
-//                   style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+//                   style: TextStyle(color: tokens.muted, fontSize: 14.sp),
 //                 ),
 //                 4.h.heightBox(),
 //                 Text(
 //                   'Code ${visitor.accessCode}  · unit ${visitor.registeredBy}\'s host',
-//                   style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+//                   style: TextStyle(color: tokens.faint, fontSize: 14.sp),
 //                 ),
 //               ],
 //             ],
@@ -387,7 +387,7 @@
 //                 3.h.heightBox(),
 //                 Text(
 //                   visitor.arrivalWindow,
-//                   style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+//                   style: TextStyle(color: tokens.muted, fontSize: 14.sp),
 //                 ),
 //               ],
 //             ),
@@ -396,7 +396,7 @@
 //             visitor.accessCode,
 //             style: TextStyle(
 //               fontWeight: FontWeight.w800,
-//               fontSize: 13.sp,
+//               fontSize: 14.sp,
 //               letterSpacing: 1,
 //             ),
 //           ),

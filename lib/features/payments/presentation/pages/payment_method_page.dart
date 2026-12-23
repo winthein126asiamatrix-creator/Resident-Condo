@@ -273,7 +273,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
               ),
               subtitle: Text(
                 'Pick an existing proof photo',
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
               onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
             ),
@@ -290,7 +290,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
               ),
               subtitle: Text(
                 'Use your camera to capture proof',
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
               onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
             ),
@@ -335,7 +335,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
           children: [
             Text(
               'Payment amount',
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
             3.h.heightBox(),
             Text(
@@ -351,13 +351,13 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                     Expanded(
                       child: Text(
                         item.type.label,
-                        style: TextStyle(fontSize: 13.sp),
+                        style: TextStyle(fontSize: 14.sp),
                       ),
                     ),
                     Text(
                       AppFormatters.money(item.amount,controller.invoiceDetail.value?.currency??""),
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -367,7 +367,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             12.h.heightBox(),
             Text(
               'Payment method',
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
             3.h.heightBox(),
             Text(
@@ -378,7 +378,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
               12.h.heightBox(),
               Text(
                 'Proof attached',
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
               3.h.heightBox(),
               Text(_proof!.name, style: TextStyle(fontWeight: FontWeight.w700)),
@@ -386,7 +386,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             12.h.heightBox(),
             Text(
               'Unit',
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
             3.h.heightBox(),
             Text(
@@ -454,7 +454,7 @@ class _ReviewCard extends StatelessWidget {
             'AMOUNT TO PAY',
             style: TextStyle(
               color: tokens.brandOnDark,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.2,
             ),
@@ -500,7 +500,7 @@ class _ReviewCard extends StatelessWidget {
 //               'Showing saved payment methods.$suffix',
 //               style: TextStyle(
 //                 color: tokens.mutedStrong,
-//                 fontSize: 13.sp,
+//                 fontSize: 14.sp,
 //                 height: 1.35,
 //               ),
 //             ),
@@ -666,7 +666,7 @@ class _DemoGatewayHint extends StatelessWidget {
               'check the failed payment state.',
               style: TextStyle(
                 color: tokens.mutedStrong,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 height: 1.35,
               ),
             ),
@@ -856,7 +856,7 @@ class _QrFallback extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp),
           ),
         ],
       ),
@@ -957,7 +957,7 @@ class _DetailLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
           ),
           10.w.widthBox(),
@@ -965,7 +965,7 @@ class _DetailLine extends StatelessWidget {
             child: Text(
               value ,
               textAlign: TextAlign.right,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.sp),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp),
             ),
           ),
           ?trailing,

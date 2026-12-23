@@ -380,7 +380,7 @@ class _ComplaintCard extends StatelessWidget {
                   '${complaint.reference}  · ${complaint.category.label}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                 ),
                 8.h.heightBox(),
                 Row(
@@ -393,7 +393,7 @@ class _ComplaintCard extends StatelessWidget {
                         'Updated ${complaint.updatedOn}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+                        style: TextStyle(color: tokens.faint, fontSize: 14.sp),
                       ),
                     ),
                   ],

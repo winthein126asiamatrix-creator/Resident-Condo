@@ -156,7 +156,7 @@ class _AppColorPickerSheetState extends State<_AppColorPickerSheet> {
                             'the palette around it.',
                             style: TextStyle(
                               color: tokens.muted,
-                              fontSize: 13.sp,
+                              fontSize: 14.sp,
                               height: 1.35,
                             ),
                           ),
@@ -526,7 +526,7 @@ class _HexField extends StatelessWidget {
           'Hex value',
           style: TextStyle(
             color: tokens.ink,
-            fontSize: 13.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w700,
           ),
         ),

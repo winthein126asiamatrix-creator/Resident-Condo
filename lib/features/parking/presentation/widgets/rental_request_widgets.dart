@@ -36,16 +36,6 @@ class RentalRequestCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: tokens.brandTint,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(Icons.key_rounded, color: tokens.brand, size: 20),
-              ),
-              10.w.widthBox(),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,14 +123,14 @@ class _RentalMeta extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon, size: 13, color: tokens.muted),
+        Icon(icon, size: 16, color: tokens.muted),
         4.w.widthBox(),
         Flexible(
           child: Text(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: tokens.muted, fontSize: 10.5.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp,fontWeight: .w500),
           ),
         ),
       ],

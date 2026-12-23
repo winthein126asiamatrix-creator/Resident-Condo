@@ -97,7 +97,7 @@ class _LanguagePickerSheet extends StatelessWidget {
                       3.h.heightBox(),
                       Text(
                         'Choose the language the app is shown in',
-                        style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                        style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                       ),
                     ],
                   ),
@@ -187,7 +187,7 @@ class _LanguageOption extends StatelessWidget {
                     2.h.heightBox(),
                     Text(
                       englishName,
-                      style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                      style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                     ),
                   ],
                 ),

@@ -64,7 +64,7 @@ class AppUpdateScreen extends StatelessWidget {
                                     'improvements.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                             height: 1.5,
                             color: tokens.mutedStrong,
                           ),
@@ -92,7 +92,7 @@ class AppUpdateScreen extends StatelessWidget {
                             'or update from your store.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 13.sp,
+                              fontSize: 14.sp,
                               color: tokens.muted,
                             ),
                           ),
@@ -105,7 +105,7 @@ class AppUpdateScreen extends StatelessWidget {
                             child: Text(
                               'Later',
                               style: TextStyle(
-                                fontSize: 13.sp,
+                                fontSize: 14.sp,
                                 fontWeight: FontWeight.w700,
                                 color: tokens.mutedStrong,
                               ),
@@ -213,12 +213,12 @@ class _VersionRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 13.sp, color: tokens.muted),
+          style: TextStyle(fontSize: 14.sp, color: tokens.muted),
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: 13.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w800,
             color: tokens.ink,
           ),
@@ -247,7 +247,7 @@ class _RequiredNotice extends StatelessWidget {
             child: Text(
               'Updating is required to continue using Matrix Condo.',
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 color: tokens.ink,
               ),

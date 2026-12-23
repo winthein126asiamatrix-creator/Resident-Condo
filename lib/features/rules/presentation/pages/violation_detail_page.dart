@@ -59,7 +59,7 @@ class ViolationDetailPage extends GetView<RulesController> {
                       'FINE',
                       style: TextStyle(
                         color: tokens.brandOnDark,
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.2,
                       ),
@@ -153,7 +153,7 @@ class ViolationDetailPage extends GetView<RulesController> {
                         'Fine line on your statement.',
                         style: TextStyle(
                           color: AppPalette.success,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -233,7 +233,7 @@ class _AppealCard extends StatelessWidget {
                   'Requested: ${appeal.requestedOutcome}',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                   ),
                 ),
               ),
@@ -245,7 +245,7 @@ class _AppealCard extends StatelessWidget {
             appeal.reason,
             style: TextStyle(
               color: tokens.mutedStrong,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               height: 1.45,
             ),
           ),
@@ -261,7 +261,7 @@ class _AppealCard extends StatelessWidget {
                 appeal.decisionNote!,
                 style: TextStyle(
                   color: tokens.mutedStrong,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   height: 1.4,
                 ),
               ),

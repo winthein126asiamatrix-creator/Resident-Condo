@@ -245,7 +245,7 @@ class _PaymentDetailView extends StatelessWidget {
                         'AMOUNT PAID',
                         style: TextStyle(
                           color: tokens.brandOnDark,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.3,
                         ),
@@ -271,7 +271,7 @@ class _PaymentDetailView extends StatelessWidget {
                   _valueOrDash(detail.paymentNumber),
                   style: TextStyle(
                     color: tokens.brandOnDarkMuted,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                   ),
                 ),
               ],
@@ -408,7 +408,7 @@ class _ReceiptSection extends StatelessWidget {
           Expanded(
             child: Text(
               'No receipt is available for this payment.',
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
           ),
         ],
@@ -459,13 +459,13 @@ class _ReceiptSection extends StatelessWidget {
           8.h.heightBox(),
           Text(
             'Receipt download is available after payment is confirmed.',
-            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp),
           ),
         ] else ...[
           8.h.heightBox(),
           Text(
             'This receipt has no downloadable file.',
-            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp),
           ),
         ],
       ],
@@ -492,7 +492,7 @@ class _PaymentStatusPill extends StatelessWidget {
                   status.label,
                   style: TextStyle(
                     color: tokens.brand,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

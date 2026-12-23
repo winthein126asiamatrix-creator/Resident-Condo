@@ -286,7 +286,7 @@ class _CreateMaintenanceRequestPageState
                     key: Key('maintenance-photo-count'),
                     style: TextStyle(
                       color: AppThemeTokens.of(context).muted,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -376,7 +376,7 @@ class _CreateMaintenanceRequestPageState
               ),
               subtitle: Text(
                 'Pick an existing photo',
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
               onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
             ),
@@ -393,7 +393,7 @@ class _CreateMaintenanceRequestPageState
               ),
               subtitle: Text(
                 'Use the device camera',
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
               onTap: () {
                 Navigator.pop(sheetContext, ImageSource.camera);
@@ -589,7 +589,7 @@ class _FormSection extends StatelessWidget {
           padding: EdgeInsets.only(left: 40),
           child: Text(
             subtitle,
-            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp),
           ),
         ),
       ],
@@ -755,7 +755,7 @@ class _AttachPhotoButton extends StatelessWidget {
                 'Attach photo',
                 style: TextStyle(
                   color: tokens.brand,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -791,7 +791,7 @@ class _ErrorBanner extends StatelessWidget {
               message,
               style: TextStyle(
                 color: AppPalette.danger,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),

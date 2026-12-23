@@ -24,7 +24,7 @@ class PaymentStatusBadge extends StatelessWidget {
                   status.label,
                   style: TextStyle(
                     color: tokens.brand,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

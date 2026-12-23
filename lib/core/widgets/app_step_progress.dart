@@ -246,7 +246,7 @@ class _TimelineStepRow extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: foreground,
-                              fontSize: 13.sp,
+                              fontSize: 14.sp,
                               height: 1,
                               fontWeight: FontWeight.w800,
                             ),
@@ -295,7 +295,7 @@ class _TimelineStepRow extends StatelessWidget {
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           color: tokens.faint,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           height: 1.3,
                           fontWeight: FontWeight.w600,
                         ),
@@ -354,7 +354,7 @@ class _TimelineTerminal extends StatelessWidget {
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         color: danger.withValues(alpha: 0.8),
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -399,7 +399,7 @@ class _StepColumn extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             color: state == ProgressState.upcoming ? tokens.muted : tokens.ink,
-            fontSize: 13.sp,
+            fontSize: 14.sp,
             height: 1.25,
             fontWeight: FontWeight.w700,
           ),
@@ -413,7 +413,7 @@ class _StepColumn extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: tokens.faint,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               height: 1.2,
               fontWeight: FontWeight.w600,
             ),

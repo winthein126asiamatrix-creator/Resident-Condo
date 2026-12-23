@@ -239,7 +239,7 @@ class _DetailHero extends StatelessWidget {
                   'MAINTENANCE REQUEST',
                   style: TextStyle(
                     color: tokens.brandOnDark,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
                   ),
@@ -263,7 +263,7 @@ class _DetailHero extends StatelessWidget {
           6.h.heightBox(),
           Text(
             '${request.categoryDisplay} : ${request.priority.label}',
-            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 13.sp),
+            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 14.sp),
           ),
         ],
       ),

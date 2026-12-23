@@ -465,7 +465,7 @@ class SlotRequestCard extends StatelessWidget {
                     2.h.heightBox(),
                     Text(
                       'Requested ${AppDates.format(request.startDate)}',
-                      style: TextStyle(color: tokens.muted, fontSize: 10.5.sp),
+                      style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                     ),
                   ],
                 ),
@@ -554,7 +554,7 @@ class _SlotRequestMeta extends StatelessWidget {
         4.w.widthBox(),
         Text(
           text,
-          style: TextStyle(color: tokens.muted, fontSize: 10.5.sp),
+          style: TextStyle(color: tokens.muted, fontSize: 14.sp),
         ),
       ],
     );

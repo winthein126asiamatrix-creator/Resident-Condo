@@ -136,7 +136,7 @@ class _AppealViolationPageState extends State<AppealViolationPage> {
             Text(
               'Minimum 20 characters. The management committee reviews every '
               'appeal within 14 days.',
-              style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+              style: TextStyle(color: tokens.faint, fontSize: 14.sp),
             ),
             20.h.heightBox(),
             FilledButton.icon(

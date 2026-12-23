@@ -1,5 +1,5 @@
-import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../theme/app_theme_tokens.dart';
@@ -26,29 +26,17 @@ class AppSectionHeader extends StatelessWidget {
     final tokens = AppThemeTokens.of(context);
     // Wrap instead of Row: at large font sizes the trailing action moves to
     // its own line instead of overflowing the header.
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      runSpacing: 4,
+    return Row(
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
+        Expanded(
+          child: Row(
+            children: [
+              Text(
                 title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: tokens.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16.sp,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800, color: tokens.ink),
               ),
-            ),
-            if (count != null) ...[
-              7.w.widthBox(),
+              8.widthBox(),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
@@ -59,18 +47,19 @@ class AppSectionHeader extends StatelessWidget {
                   '$count',
                   style: TextStyle(
                     color: tokens.brand,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
             ],
-          ],
+          ),
         ),
         if (actionLabel != null && onAction != null)
           TextButton(onPressed: onAction, child: Text(actionLabel!)),
       ],
     );
+    
   }
 }
 /// Two column label / value row reused by the detail pages.
@@ -153,7 +142,7 @@ class AppSectionCard extends StatelessWidget {
             4.h.heightBox(),
             Text(
               subtitle!,
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
           ],
           10.h.heightBox(),

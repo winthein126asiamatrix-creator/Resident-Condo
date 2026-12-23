@@ -115,7 +115,7 @@ class _ModeOption extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w800,
                             color: selected ? tokens.brand : tokens.ink,
                           ),
@@ -140,7 +140,7 @@ class _ModeOption extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       height: 1.25,
                       color: selected ? tokens.brand : tokens.muted,
                     ),

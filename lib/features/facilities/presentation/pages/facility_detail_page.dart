@@ -160,7 +160,7 @@ class _FacilityHero extends StatelessWidget {
                   '${facility.capacity} capacity',
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -184,7 +184,7 @@ class _FacilityHero extends StatelessWidget {
                   5.h.heightBox(),
                   Text(
                     '${facility.location}  · ${facility.openingHours}',
-                    style: TextStyle(color: Colors.white70, fontSize: 13.sp),
+                    style: TextStyle(color: Colors.white70, fontSize: 14.sp),
                   ),
                 ],
               ),

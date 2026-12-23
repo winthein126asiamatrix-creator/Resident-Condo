@@ -157,7 +157,7 @@ class _CategoryCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: isSelected ? tokens.brand : tokens.ink,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
                       height: 1.2,
                     ),
@@ -320,11 +320,11 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
               onChanged: (value) => setState(() => _isAnonymous = value),
               title: Text(
                 'Submit anonymously',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.sp),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp),
               ),
               subtitle: Text(
                 'Your name will not be shown to the reported party.',
-                style: TextStyle(fontSize: 13.sp),
+                style: TextStyle(fontSize: 14.sp),
               ),
               contentPadding: EdgeInsets.zero,
             ),

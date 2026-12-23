@@ -231,7 +231,7 @@ class _ServiceCard extends StatelessWidget {
                       '${service.categoryDisplay} \u00B7 ${bookingDurationLabel(service.bookingTimeSettings!.durationMinutes!)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                      style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                     ),
                   ],
                 ),
@@ -262,7 +262,7 @@ class _ServiceCard extends StatelessWidget {
             linkColor: tokens.seed,
             style: TextStyle(
               color: tokens.mutedStrong,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               height: 1.4,
               fontWeight: .w500
             ),
@@ -277,7 +277,7 @@ class _ServiceCard extends StatelessWidget {
                  service.noticeDays!=null? 'Needs ${service.noticeDays} day notice':"Now open",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+                  style: TextStyle(color: tokens.faint, fontSize: 14.sp),
                 ),
               ),
               8.w.widthBox(),
@@ -290,7 +290,7 @@ class _ServiceCard extends StatelessWidget {
                   minimumSize: const Size(0, 40),
                   padding: EdgeInsets.symmetric(horizontal: 14),
                   textStyle: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -424,7 +424,7 @@ class _ActiveRequestsEmpty extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: tokens.ink,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w600,
               height: 1.2,
             ),
@@ -433,7 +433,7 @@ class _ActiveRequestsEmpty extends StatelessWidget {
           Text(
             "You don't have any ongoing service requests at the moment.",
             textAlign: TextAlign.center,
-            style: TextStyle(color: tokens.muted, fontSize: 13.sp, height: 1.4),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp, height: 1.4),
           ),
         ],
       ),
@@ -486,7 +486,7 @@ class _HistoryMonthHeader extends StatelessWidget {
             label,
             style: TextStyle(
               color: tokens.mutedStrong,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.2,
             ),
@@ -544,7 +544,7 @@ class _RequestCard extends StatelessWidget {
                 4.h.heightBox(),
                 Text(
                   '${request.displayScheduledDate} · ${request.displayScheduledSlot}',
-                  style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                 ),
                 6.h.heightBox(),
                 Row(

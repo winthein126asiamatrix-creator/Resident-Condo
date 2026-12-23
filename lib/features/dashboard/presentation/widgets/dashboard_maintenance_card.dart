@@ -49,7 +49,7 @@ class DashboardMaintenanceCard extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: Text(
                 'Showing saved maintenance data. Pull to refresh.',
-                style: TextStyle(fontSize: 13.sp, color: tokens.muted),
+                style: TextStyle(fontSize: 14.sp, color: tokens.muted),
               ),
             ),
           if (isLoading && requests.isEmpty)
@@ -99,7 +99,7 @@ class DashboardMaintenanceCard extends StatelessWidget {
                             Text(
                               '${request.categoryDisplay}  ${request.priority.label}',
                               style: TextStyle(
-                                fontSize: 13.sp,
+                                fontSize: 14.sp,
                                 color: tokens.muted,
                               ),
                             ),
@@ -116,7 +116,7 @@ class DashboardMaintenanceCard extends StatelessWidget {
                                     '  ·  ',
                                   ),
                                   style: TextStyle(
-                                    fontSize: 13.sp,
+                                    fontSize: 14.sp,
                                     color: tokens.faint,
                                   ),
                                 ),
@@ -142,7 +142,7 @@ class DashboardMaintenanceCard extends StatelessWidget {
             child: Text(
               '$inProgress in progress  ·  $completed completed',
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 color: tokens.mutedStrong,
                 fontWeight: FontWeight.w700,
               ),
@@ -179,7 +179,7 @@ class _Message extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.sp, color: tokens.muted),
+            style: TextStyle(fontSize: 14.sp, color: tokens.muted),
           ),
           if (actionLabel != null && onAction != null) ...[
             8.h.heightBox(),

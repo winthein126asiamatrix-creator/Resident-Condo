@@ -92,7 +92,7 @@ class PaymentSummaryPage extends GetView<PaymentController> {
             Text(
               'Pick one or several fees. Mandatory fees are always '
               'included and settled items are locked.',
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
             10.h.heightBox(),
             for (final item in invoice.items)
@@ -174,11 +174,11 @@ class _SummaryIntro extends StatelessWidget {
           children: [
             Text(
               'Due ${invoice.dueDate}',
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
             Text(
               ' ${invoice.unpaidItems.length} unpaid items',
-              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
             ),
           ],
         ),
@@ -269,7 +269,7 @@ class _SelectableItem extends StatelessWidget {
                 ? item.type.label
                 : item.note,
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               // color: item.isPaid
               //     ? AppPalette.success
               //     : item.isMandatory
@@ -319,7 +319,7 @@ class _MandatoryWarning extends StatelessWidget {
               message,
               style: TextStyle(
                 color: AppPalette.danger,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -365,7 +365,7 @@ class _TotalCard extends StatelessWidget {
               ),
               Text(
                 '$count item${count == 1 ? '' : 's'}',
-                style: TextStyle(color: tokens.brandOnDark, fontSize: 13.sp),
+                style: TextStyle(color: tokens.brandOnDark, fontSize: 14.sp),
               ),
             ],
           ),

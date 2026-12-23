@@ -81,7 +81,7 @@ class StoreProductCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: tokens.faint,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -113,7 +113,7 @@ class StoreProductCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: tokens.mutedStrong,
-                            fontSize: 13.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -392,7 +392,7 @@ class _OutOfStockLabel extends StatelessWidget {
         'Out of stock',
         style: TextStyle(
           color: tokens.faint,
-          fontSize: 13.sp,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w700,
         ),
       ),

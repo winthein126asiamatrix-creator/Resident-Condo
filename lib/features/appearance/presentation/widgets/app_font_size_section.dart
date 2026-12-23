@@ -43,7 +43,7 @@ class AppFontSizeSection extends StatelessWidget {
             'setting still applies.',
             style: TextStyle(
               color: tokens.muted,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               height: 1.4,
             ),
           ),
@@ -65,7 +65,7 @@ class AppFontSizeSection extends StatelessWidget {
                         'Preview',
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 13.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -113,11 +113,11 @@ class AppFontSizeSection extends StatelessWidget {
                   children: [
                     Text(
                       '${AppFontSizes.min.toInt()}sp',
-                      style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+                      style: TextStyle(color: tokens.faint, fontSize: 14.sp),
                     ),
                     Text(
                       '${AppFontSizes.max.toInt()}sp',
-                      style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+                      style: TextStyle(color: tokens.faint, fontSize: 14.sp),
                     ),
                   ],
                 ),

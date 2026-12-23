@@ -81,7 +81,7 @@ class AnnouncementCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: tokens.muted,
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       height: 1.35,
                     ),
                   ),
@@ -101,7 +101,7 @@ class AnnouncementCard extends StatelessWidget {
                   8.h.heightBox(),
                   Text(
                     announcement.date,
-                    style: TextStyle(color: tokens.faint, fontSize: 13.sp),
+                    style: TextStyle(color: tokens.faint, fontSize: 14.sp),
                   ),
                 ],
               ),
@@ -167,7 +167,7 @@ class _Badge extends StatelessWidget {
         label,
         style: TextStyle(
           color: color,
-          fontSize: 13.sp,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w800,
         ),
       ),

@@ -213,7 +213,7 @@ class _SeedButton extends StatelessWidget {
                     duration: Duration(milliseconds: 180),
                     curve: Curves.easeOut,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 14.sp,
                       height: 1.2,
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                       color: selected ? selectionColor : AppPalette.muted,

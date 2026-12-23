@@ -351,7 +351,7 @@ void main() {
         'pass_url': '/parking/visitors/5/pass',
         'available_slots_count': 3,
         'next_action': 'select_slot',
-        'estimated_amount': 10.5,
+        'estimated_amount': 13,
         'is_estimate': true,
       });
 
@@ -363,7 +363,7 @@ void main() {
       expect(response.availableSlotsCount, 3);
       // Raw backend hint only; the UI never treats it as an instruction.
       expect(response.nextAction, 'select_slot');
-      expect(response.estimatedAmount, 10.5);
+      expect(response.estimatedAmount, 13);
       expect(response.isEstimate, isTrue);
     });
 

@@ -697,7 +697,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
           key: const Key('guest-duration-value'),
           style: TextStyle(
             color: exceedsMax ? AppPalette.danger : tokens.brand,
-            fontSize: 13.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w800,
           ),
         ),

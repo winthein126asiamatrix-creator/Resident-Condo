@@ -123,7 +123,7 @@ class _MaintenanceScreen extends StatelessWidget {
                                   'Expected back',
                                   style: TextStyle(
                                     color: tokens.muted,
-                                    fontSize: 13.sp,
+                                    fontSize: 14.sp,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -132,7 +132,7 @@ class _MaintenanceScreen extends StatelessWidget {
                                   AppDates.formatDateTime(endsAt.toLocal()),
                                   style: TextStyle(
                                     color: tokens.ink,
-                                    fontSize: 13.sp,
+                                    fontSize: 14.sp,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

@@ -298,7 +298,7 @@ class _InfoRow extends StatelessWidget {
               label,
               style: TextStyle(
                 color: tokens.muted,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -308,7 +308,7 @@ class _InfoRow extends StatelessWidget {
               value,
               style: TextStyle(
                 color: valueColor ?? tokens.ink,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 height: 1.35,
                 fontWeight: FontWeight.w600,
               ),
@@ -345,7 +345,7 @@ class _LabelValueBlock extends StatelessWidget {
           label,
           style: TextStyle(
             color: tokens.mutedStrong,
-            fontSize: 13.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -362,7 +362,7 @@ class _LabelValueBlock extends StatelessWidget {
             value,
             style: TextStyle(
               color: tokens.ink,
-              fontSize: 13.sp,
+              fontSize: 14.sp,
               height: 1.45,
               fontFamily: 'monospace',
             ),

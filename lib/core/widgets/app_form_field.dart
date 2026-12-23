@@ -250,7 +250,7 @@ InputDecoration appFormFieldDecoration({
     ),
     helperText: helperText,
     helperMaxLines: 2,
-    helperStyle: TextStyle(color: tokens.muted, fontSize: 13.sp),
+    helperStyle: TextStyle(color: tokens.muted, fontSize: 14.sp),
     filled: true,
     fillColor: enabled ? tokens.surface : tokens.surfaceMuted,
     isDense: true,
@@ -273,7 +273,7 @@ InputDecoration appFormFieldDecoration({
     errorMaxLines: 2,
     errorStyle: TextStyle(
       color: AppPalette.danger,
-      fontSize: 13.sp,
+      fontSize: 14.sp,
       height: 1.35,
       fontWeight: FontWeight.w600,
     ),

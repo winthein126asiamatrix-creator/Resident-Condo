@@ -508,7 +508,7 @@ class _RegisterVisitorPageState extends State<RegisterVisitorPage> {
                       'arrive by car, choose a parking slot before submitting.',
                       style: TextStyle(
                         color: tokens.mutedStrong,
-                        fontSize: 13.sp,
+                        fontSize: 14.sp,
                         height: 1.4,
                       ),
                     ),

@@ -100,13 +100,13 @@ class GuestParkingRequestCard extends StatelessWidget {
           8.h.heightBox(),
           Text(
             vehicle,
-            style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
+            style: TextStyle(color: tokens.mutedStrong, fontSize: 14.sp,fontWeight: .w500),
           ),
           3.h.heightBox(),
           Text(
             '${formatDateTime(request.visitFrom)}  →  '
             '${formatDateTime(request.visitTo)}',
-            style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
+            style: TextStyle(color: tokens.mutedStrong, fontSize: 14.sp,fontWeight: .w500),
           ),
           8.h.heightBox(),
           Row(

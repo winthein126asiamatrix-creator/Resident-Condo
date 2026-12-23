@@ -72,7 +72,7 @@ class StoreCheckoutSummaryCard extends StatelessWidget {
               Spacer(),
               Text(
                 '$itemCount ${itemCount == 1 ? 'item' : 'items'}',
-                style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                style: TextStyle(color: tokens.muted, fontSize: 14.sp),
               ),
             ],
           ),
@@ -141,7 +141,7 @@ class _TotalRow extends StatelessWidget {
               label,
               style: TextStyle(
                 color: muted ? AppPalette.success : tokens.muted,
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -193,7 +193,7 @@ class StoreOrderTrackerCard extends StatelessWidget {
           4.h.heightBox(),
           Text(
             order.id,
-            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 14.sp),
           ),
           14.h.heightBox(),
           if (cancelled)
@@ -210,7 +210,7 @@ class StoreOrderTrackerCard extends StatelessWidget {
                 'released back to your statement.',
                 style: TextStyle(
                   color: AppPalette.danger,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   height: 1.35,
                   fontWeight: FontWeight.w600,
                 ),
@@ -307,7 +307,7 @@ class StoreOrderTrackerListCard extends StatelessWidget {
                       '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'}  · ${order.deliveryMethod.label}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: tokens.muted, fontSize: 13.sp),
+                      style: TextStyle(color: tokens.muted, fontSize: 14.sp),
                     ),
                   ],
                 ),
@@ -334,7 +334,7 @@ class StoreOrderTrackerListCard extends StatelessWidget {
             order.deliveryTime,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: tokens.mutedStrong, fontSize: 13.sp),
+            style: TextStyle(color: tokens.mutedStrong, fontSize: 14.sp),
           ),
         ],
       ),
@@ -364,7 +364,7 @@ class StoreFeeNotice extends StatelessWidget {
               'added to your monthly condo fee, rent, utilities or any fine.',
               style: TextStyle(
                 color: Color(0xFF7A4A0B),
-                fontSize: 13.sp,
+                fontSize: 14.sp,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
               ),
@@ -426,7 +426,7 @@ void showStoreAddedToBasket(
                   2.h.heightBox(),
                   Text(
                     'Added to your basket  · $quantity in basket',
-                    style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 13.sp),
+                    style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 14.sp),
                   ),
                 ],
               ),
@@ -530,7 +530,7 @@ class StoreCartBadge extends StatelessWidget {
                 empty ? 'Basket' : '$count',
                 style: TextStyle(
                   color: empty ? tokens.muted : tokens.onBrand,
-                  fontSize: 13.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                 ),
               ),
