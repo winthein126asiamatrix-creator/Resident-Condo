@@ -3,10 +3,11 @@
 /// [defaultValue] is the typography the app was designed around: the factor is
 /// always `size / defaultValue`, so at the default the scaling is exactly 1.0
 /// and nothing changes. [min] is both the slider's lower bound and the hard
-/// floor applied to every rendered text size.
+/// floor applied to every rendered text size. [max] is the slider's upper
+/// bound, and the largest size [clamp] accepts.
 abstract final class AppFontSizes {
   static const double min = 12;
-  static const double max = 20;
+  static const double max = 24;
   static const double defaultValue = 16;
   static const double step = 1;
 

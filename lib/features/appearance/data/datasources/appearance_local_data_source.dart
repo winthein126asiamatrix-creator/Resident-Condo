@@ -87,13 +87,21 @@ class AppearanceLocalDataSource {
     return _readFontSize(preferences, accountId);
   }
 
-  /// Tolerant read: older records may hold the value as an int.
+  /// Tolerant read: older records may hold the value as an int, so the raw
+  /// cached value is inspected instead of casting it to a double.
+  static double? _rawFontSize(SharedPreferences preferences, String accountId) {
+    final value = preferences.get(_fontSizeKey(accountId));
+    return value is num ? value.toDouble() : null;
+  }
+
+  /// Validated read: a value outside the supported scale is clamped rather
+  /// than handed to the slider, which would assert.
   static double? _readFontSize(
     SharedPreferences preferences,
     String accountId,
   ) {
-    final key = _fontSizeKey(accountId);
-    return preferences.getDouble(key) ?? preferences.getInt(key)?.toDouble();
+    final value = _rawFontSize(preferences, accountId);
+    return value == null ? null : AppFontSizes.clamp(value);
   }
 
   /// Whether this user has a local change the backend has not accepted yet.
@@ -106,25 +114,37 @@ class AppearanceLocalDataSource {
     bool markPendingSync = false,
   }) async {
     final preferences = await _store;
-    await preferences.setInt(
-      _seedKey(accountId),
-      preference.seedColor.toARGB32(),
-    );
+
+    // Each field is written only when it actually differs. Applying a font
+    // size therefore never rewrites the theme keys, and applying a theme never
+    // rewrites the font size, while the stored result is exactly the same.
+    final seed = preference.seedColor.toARGB32();
+    if (preferences.getInt(_seedKey(accountId)) != seed) {
+      await preferences.setInt(_seedKey(accountId), seed);
+    }
     final presetId = preference.presetId;
     if (presetId == null) {
       // A hand picked colour has no preset, so the stale name from a previous
       // choice must not survive and relabel it.
-      await preferences.remove(_presetKey(accountId));
-    } else {
+      if (preferences.containsKey(_presetKey(accountId))) {
+        await preferences.remove(_presetKey(accountId));
+      }
+    } else if (preferences.getString(_presetKey(accountId)) != presetId) {
       await preferences.setString(_presetKey(accountId), presetId);
     }
-    await preferences.setString(
-      _modeKey(accountId),
-      preference.brightnessMode.id,
-    );
-    await preferences.setDouble(_fontSizeKey(accountId), preference.fontSize);
-    await preferences.setBool(_pendingSyncKey(accountId), markPendingSync);
-    await setActiveAccount(accountId);
+    final mode = preference.brightnessMode.id;
+    if (preferences.getString(_modeKey(accountId)) != mode) {
+      await preferences.setString(_modeKey(accountId), mode);
+    }
+    if (_rawFontSize(preferences, accountId) != preference.fontSize) {
+      await preferences.setDouble(_fontSizeKey(accountId), preference.fontSize);
+    }
+    if (preferences.getBool(_pendingSyncKey(accountId)) != markPendingSync) {
+      await preferences.setBool(_pendingSyncKey(accountId), markPendingSync);
+    }
+    if (preferences.getString(_activeAccountKey) != accountId) {
+      await setActiveAccount(accountId);
+    }
     return preference;
   }
 

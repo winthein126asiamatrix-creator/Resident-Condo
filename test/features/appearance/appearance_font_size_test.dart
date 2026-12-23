@@ -11,10 +11,12 @@ import 'package:test/features/appearance/data/repositories/appearance_repository
 import 'package:test/features/appearance/domain/usecases/appearance_usecases.dart';
 import 'package:test/features/appearance/presentation/controllers/appearance_controller.dart';
 import 'package:test/features/appearance/presentation/pages/appearance_page.dart';
+import 'package:test/core/widgets/app_primary_action.dart';
 
 Future<AppearanceController> pumpAppearancePage(
   WidgetTester tester, {
   double fontSize = AppFontSizes.defaultValue,
+  Size viewSize = const Size(390, 2400),
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{
     'appearance.active_account_id': '1',
@@ -24,7 +26,7 @@ Future<AppearanceController> pumpAppearancePage(
   });
   final preferences = await SharedPreferences.getInstance();
 
-  tester.view.physicalSize = const Size(390, 2400);
+  tester.view.physicalSize = viewSize;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   addTearDown(Get.reset);
@@ -75,9 +77,7 @@ void main() {
     expect(controller.draft.value.fontSize, 18);
     expect(find.text('18sp'), findsOneWidget);
 
-    final previewElement = tester.element(
-      find.text('Aa · Good Morning'),
-    );
+    final previewElement = tester.element(find.text('Aa · Good Morning'));
     final scaler = MediaQuery.textScalerOf(previewElement);
     expect(scaler, isA<AppTextScaler>());
     expect((scaler as AppTextScaler).fontSize, 18);
@@ -115,6 +115,122 @@ void main() {
     expect(preferences.getDouble('appearance.1.font_size'), 17);
   });
 
+  testWidgets('the slider reaches 24 and applies it', (tester) async {
+    final controller = await pumpAppearancePage(tester);
+
+    final slider = tester.widget<Slider>(
+      find.byKey(const Key('font-size-slider')),
+    );
+    expect(slider.max, 24);
+    slider.onChanged!(24);
+    await tester.pumpAndSettle();
+
+    final valueText = tester.widget<Text>(
+      find.byKey(const Key('font-size-value')),
+    );
+    expect(valueText.data, '24sp');
+
+    await tester.tap(find.byKey(const Key('appearance-apply')));
+    await tester.pumpAndSettle();
+
+    expect(controller.appliedFontSize, 24);
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getDouble('appearance.1.font_size'), 24);
+  });
+
+  testWidgets('the apply label names the pending change', (tester) async {
+    await pumpAppearancePage(tester);
+
+    AppPrimaryAction button() => tester.widget<AppPrimaryAction>(
+      find.byKey(const Key('appearance-apply')),
+    );
+
+    expect(button().label, 'Apply Theme');
+    expect(button().onPressed, isNull);
+
+    tester.widget<Slider>(find.byKey(const Key('font-size-slider'))).onChanged!(
+      18,
+    );
+    await tester.pumpAndSettle();
+    expect(button().label, 'Apply Font Size');
+    expect(button().onPressed, isNotNull);
+
+    await tester.tap(find.byKey(const Key('appearance-seed-blue')));
+    await tester.pumpAndSettle();
+    expect(button().label, 'Apply Changes');
+
+    tester.widget<Slider>(find.byKey(const Key('font-size-slider'))).onChanged!(
+      AppFontSizes.defaultValue,
+    );
+    await tester.pumpAndSettle();
+    expect(button().label, 'Apply Theme');
+  });
+
+  testWidgets('applying a font change leaves the theme alone', (tester) async {
+    final controller = await pumpAppearancePage(tester);
+    final initialColor = controller.saved.value.seedColor;
+
+    tester.widget<Slider>(find.byKey(const Key('font-size-slider'))).onChanged!(
+      24,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('appearance-apply')));
+    await tester.pumpAndSettle();
+
+    expect(controller.saved.value.fontSize, 24);
+    expect(controller.saved.value.seedColor, initialColor);
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getDouble('appearance.1.font_size'), 24);
+    expect(
+      preferences.getInt('appearance.1.seed_color'),
+      initialColor.toARGB32(),
+    );
+  });
+
+  testWidgets('applying a theme change leaves the font size alone', (
+    tester,
+  ) async {
+    final controller = await pumpAppearancePage(tester, fontSize: 18);
+
+    await tester.tap(find.byKey(const Key('appearance-seed-blue')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('appearance-apply')));
+    await tester.pumpAndSettle();
+
+    expect(controller.saved.value.fontSize, 18);
+    expect(controller.saved.value.seedColor, const Color(0xFF2563EB));
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getDouble('appearance.1.font_size'), 18);
+    expect(preferences.getInt('appearance.1.seed_color'), 0xFF2563EB);
+  });
+
+  testWidgets('reopening starts from the applied value with nothing pending', (
+    tester,
+  ) async {
+    final controller = await pumpAppearancePage(tester);
+
+    tester.widget<Slider>(find.byKey(const Key('font-size-slider'))).onChanged!(
+      24,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('appearance-apply')));
+    await tester.pumpAndSettle();
+
+    // Leaving discards the preview; reopening seeds it from the applied value.
+    controller.discardPreview();
+    controller.startPreview();
+
+    expect(controller.draft.value, controller.saved.value);
+    expect(controller.hasUnsavedChanges, isFalse);
+    final valueText = tester.widget<Text>(
+      find.byKey(const Key('font-size-value')),
+    );
+    expect(valueText.data, '24sp');
+  });
+
   testWidgets('the saved size is restored on startup', (tester) async {
     final controller = await pumpAppearancePage(tester, fontSize: 20);
 
@@ -128,7 +244,18 @@ void main() {
   testWidgets('the appearance page lays out at the maximum size', (
     tester,
   ) async {
-    await pumpAppearancePage(tester, fontSize: 20);
+    await pumpAppearancePage(tester, fontSize: AppFontSizes.max);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the appearance page lays out at the maximum size on a small '
+      'screen', (tester) async {
+    await pumpAppearancePage(
+      tester,
+      fontSize: AppFontSizes.max,
+      viewSize: const Size(320, 2400),
+    );
 
     expect(tester.takeException(), isNull);
   });

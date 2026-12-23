@@ -54,7 +54,7 @@ double barHeight(WidgetTester tester) =>
     tester.getSize(find.byType(AppDetailAppBar)).height;
 
 void main() {
-  for (final fontSize in <double>[12, 15, 18, 20]) {
+  for (final fontSize in <double>[12, 15, 18, 20, 24]) {
     for (final deviceScale in <double>[1.0, 2.0]) {
       testWidgets(
         'long subtitle does not overflow at ${fontSize}sp with device scale '
