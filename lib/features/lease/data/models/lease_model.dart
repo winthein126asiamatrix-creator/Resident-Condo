@@ -39,7 +39,8 @@ class LeaseModel extends Lease {
       tenant: lease.tenant,
       lastRentPaymentDate: lease.lastRentPaymentDate,
       documentNames: lease.documentNames,
-      terms: lease.terms, isActive: lease.isActive,
+      terms: lease.terms,
+      isActive: lease.isActive
     );
   }
 
@@ -97,7 +98,8 @@ class LeaseModel extends Lease {
       documentNames: _documentNames(
         json['document_names'] ?? json['documents'],
       ),
-      terms: _terms(json['terms']), isActive: json['is_active'] ?? false,
+      terms: _terms(json['terms']),
+      isActive: json['is_active'] ?? false
     );
   }
 

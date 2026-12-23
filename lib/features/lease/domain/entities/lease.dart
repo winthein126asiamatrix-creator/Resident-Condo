@@ -168,8 +168,7 @@ class Lease {
     required this.tenant,
     required this.lastRentPaymentDate,
     required this.documentNames,
-    required this.terms,
-    required this.isActive,
+    required this.terms, required this.isActive,
   });
 
   final String id;
@@ -239,8 +238,8 @@ class Lease {
       tenant: tenant,
       lastRentPaymentDate: lastRentPaymentDate,
       documentNames: documentNames,
-      terms: terms,
-      isActive: isActive
+      terms: terms, isActive: isActive,
+      
     );
   }
 }

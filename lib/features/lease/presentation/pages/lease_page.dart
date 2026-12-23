@@ -67,7 +67,7 @@ class LeasePage extends GetView<LeaseController> {
         ],
       ),
       body: Obx(() {
-        final lease = controller.leases.firstWhereOrNull((e)=>e.isActive);
+        final lease = controller.leases.firstWhereOrNull((l)=>l.isActive);
         if (controller.isLoading.value && controller.leases.isEmpty) {
           return Center(child: CircularProgressIndicator());
         }
@@ -81,7 +81,7 @@ class LeasePage extends GetView<LeaseController> {
             onAction: controller.loadLeases,
           );
         }
-        if (lease== null) {
+        if (lease==null) {
           return AppStateMessage(
             title: 'No active lease',
             message:
@@ -104,7 +104,7 @@ class LeasePage extends GetView<LeaseController> {
               32,
             ),
             children: [
-            //  for (final lease in controller.leases.reversed.take(1)) ...[
+              //for (final lease in controller.leases.reversed.take(1)) ...[
                 _LeaseProgressCard(
                   lease: lease,
                   perspective: controller.rentPerspectiveLabel,
@@ -205,8 +205,8 @@ class LeasePage extends GetView<LeaseController> {
                     style: TextStyle(color: tokens.muted, fontSize: 11.sp),
                   ),
                 ],
-             // ],
-            ],
+              ],
+           // ],
           ),
         );
       }),
