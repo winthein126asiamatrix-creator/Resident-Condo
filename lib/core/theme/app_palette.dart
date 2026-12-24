@@ -55,7 +55,7 @@ abstract final class AppPalette {
     fontFamily: 'DM Sans',
     fontFamilyFallback: const ['Pyidaungsu'],
     fontSize: 25.sp,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w700,
   );
 
   static const subtitleStyle = TextStyle(color: muted);

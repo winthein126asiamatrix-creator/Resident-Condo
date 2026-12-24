@@ -392,7 +392,7 @@ class _PaymentMethodPicker extends StatelessWidget {
               style: TextStyle(
                 color: tokens.faint,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: 0.4,
               ),
             ),
@@ -418,7 +418,7 @@ class _PaymentMethodPicker extends StatelessWidget {
             style: TextStyle(
               color: tokens.faint,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: 0.4,
             ),
           ),
@@ -505,7 +505,7 @@ class _MethodRow extends StatelessWidget {
                         style: TextStyle(
                           color: selected ? tokens.brand : tokens.ink,
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       2.h.heightBox(),
@@ -553,7 +553,7 @@ class _Section extends StatelessWidget {
             style: TextStyle(
               color: tokens.ink,
               fontSize: 15.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
           12.h.heightBox(),
@@ -624,8 +624,8 @@ class _DeliveryOption extends StatelessWidget {
                         label,
                         style: TextStyle(
                           color: selected ? tokens.brand : tokens.ink,
-                          fontSize: 14.5.sp,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       3.h.heightBox(),

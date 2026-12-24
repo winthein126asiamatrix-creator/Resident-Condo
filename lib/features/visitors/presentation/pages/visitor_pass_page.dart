@@ -265,7 +265,7 @@
 //             style: TextStyle(
 //               color: tokens.brandOnDark,
 //               fontSize: 14.sp,
-//               fontWeight: FontWeight.w800,
+//               fontWeight: FontWeight.w600,
 //               letterSpacing: 1.5,
 //             ),
 //           ),
@@ -276,7 +276,7 @@
 //             style: TextStyle(
 //               color: tokens.brandOnDark,
 //               fontSize: 34.sp,
-//               fontWeight: FontWeight.w800,
+//               fontWeight: FontWeight.w700,
 //               letterSpacing: 3,
 //             ),
 //           ),
@@ -288,7 +288,7 @@
 //             style: TextStyle(
 //               color: tokens.brandOnDark,
 //               fontSize: 18.sp,
-//               fontWeight: FontWeight.w800,
+//               fontWeight: FontWeight.w600,
 //             ),
 //           ),
 //           4.h.heightBox(),

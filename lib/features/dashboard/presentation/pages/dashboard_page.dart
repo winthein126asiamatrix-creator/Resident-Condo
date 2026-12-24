@@ -305,7 +305,7 @@ class _GreetingHeader extends StatelessWidget {
     final imageUrl = resident?.image?.trim() ?? '';
     final avatarFallback = Text(
       resident?.initials ?? '?',
-      style: TextStyle(color: tokens.brand, fontWeight: FontWeight.w800),
+      style: TextStyle(color: tokens.brand, fontWeight: FontWeight.w700),
     );
     return Row(
       crossAxisAlignment: .center,
@@ -320,7 +320,7 @@ class _GreetingHeader extends StatelessWidget {
                 child: Text(
                   '${greeting()}, ${_firstName(resident?.name)}',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: tokens.ink,
                   ),
                 ),
@@ -372,7 +372,7 @@ class _GreetingHeader extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.onBrand,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -443,7 +443,7 @@ class _HomeCard extends StatelessWidget {
                           style: TextStyle(
                             color: tokens.brandOnDark,
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: 1.4,
                           ),
                         ),
@@ -459,7 +459,7 @@ class _HomeCard extends StatelessWidget {
                     style: TextStyle(
                       color: tokens.brandOnDark,
                       fontSize: 21.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   6.h.heightBox(),
@@ -594,7 +594,7 @@ class _BalanceCard extends StatelessWidget {
           Text(
             balanceText,
             style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(color: tokens.ink, fontWeight: FontWeight.w800),
+                ?.copyWith(color: tokens.ink, fontWeight: FontWeight.w700),
           ),
           Text(
             balanceDetail,
@@ -616,7 +616,7 @@ class _BalanceCard extends StatelessWidget {
                     Text(
                       lastPaymentText,
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontSize: 14.sp,
                       ),
                     ),
@@ -689,7 +689,7 @@ class _DueDateChip extends StatelessWidget {
       child: Text(
         'Overdue',
         style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: color, fontWeight: FontWeight.w800),
+            ?.copyWith(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -909,7 +909,7 @@ class _QuickAction extends StatelessWidget {
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -1005,7 +1005,7 @@ class _AnnouncementCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         announcement.title,
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                     Text(

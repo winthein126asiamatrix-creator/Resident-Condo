@@ -180,7 +180,7 @@ class _PaymentMonthHeader extends StatelessWidget {
           title,
           style: TextStyle(
             color: tokens.ink,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             fontSize: 16.sp,
           ),
         ),
@@ -196,7 +196,7 @@ class _PaymentMonthHeader extends StatelessWidget {
             style: TextStyle(
               color: tokens.brand,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -316,7 +316,7 @@ class _PaymentHistoryCard extends StatelessWidget {
                     payment.paymentNumber.trim().isEmpty
                         ? 'Payment'
                         : payment.paymentNumber,
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   if (payment.invoiceNumber.trim().isNotEmpty) ...[
                     3.h.heightBox(),
@@ -356,7 +356,7 @@ class _PaymentHistoryCard extends StatelessWidget {
                 Text(
                   amount,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 6.h.heightBox(),

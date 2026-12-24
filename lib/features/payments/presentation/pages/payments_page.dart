@@ -253,7 +253,7 @@ class _BalanceSummary extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brand,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -265,7 +265,7 @@ class _BalanceSummary extends StatelessWidget {
             style: TextStyle(
               color: tokens.onBrand,
               fontSize: 31.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           4.h.heightBox(),
@@ -432,7 +432,7 @@ class _FeeBreakdown extends StatelessWidget {
         children: [
           Text(
             'Balance by fee type',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.sp),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.sp),
           ),
           4.h.heightBox(),
           Text(
@@ -466,7 +466,7 @@ class _FeeBreakdown extends StatelessWidget {
                   Text(
                     money(row.amount),
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontSize: 14.sp,
                     ),
                   ),
@@ -498,7 +498,7 @@ class _InvoiceSummaryCard extends StatelessWidget {
         children: [
           Text(
             'Invoice summary',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.sp),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.sp),
           ),
           12.h.heightBox(),
           Row(
@@ -547,7 +547,7 @@ class _InvoiceCount extends StatelessWidget {
           '$value',
           style: TextStyle(
             color: color,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             fontSize: 18.sp,
           ),
         ),
@@ -586,7 +586,7 @@ class _SummaryMetric extends StatelessWidget {
           value,
           style: TextStyle(
             color: tokens.onBrand,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             fontSize: 14.sp,
           ),
         ),
@@ -622,7 +622,7 @@ class _SectionHeader extends StatelessWidget {
         Text(
           title,
           style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800, color: tokens.ink),
+              ?.copyWith(fontWeight: FontWeight.w700, color: tokens.ink),
         ),
         7.w.widthBox(),
         Container(
@@ -636,7 +636,7 @@ class _SectionHeader extends StatelessWidget {
             style: TextStyle(
               color: tokens.brand,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -684,7 +684,7 @@ class _InvoiceCard extends StatelessWidget {
                 children: [
                   Text(
                     invoice.title,
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   4.h.heightBox(),
                   Text(
@@ -712,7 +712,7 @@ class _InvoiceCard extends StatelessWidget {
               children: [
                 Text(
                   AppFormatters.currency(invoice.amountDue),
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 4.h.heightBox(),
                 Text(
@@ -762,7 +762,7 @@ class _PaymentPreview extends StatelessWidget {
               children: [
                 Text(
                   payment.invoiceNumber,
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 3.h.heightBox(),
                 Text(
@@ -775,7 +775,7 @@ class _PaymentPreview extends StatelessWidget {
           Text(
             AppFormatters.currency(payment.amount),
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: payment.isSuccessful
                   ? AppPalette.success
                   : AppPalette.danger,
@@ -825,7 +825,7 @@ class _RecentPaymentCard extends StatelessWidget {
                 children: [
                   Text(
                     payment.paymentNumber,
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   3.h.heightBox(),
                   Text(
@@ -842,7 +842,7 @@ class _RecentPaymentCard extends StatelessWidget {
                   children: [
                     Text(
                       amount,
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                      if (onTap != null)
               Icon(Icons.chevron_right_rounded, color: tokens.faint),
@@ -883,7 +883,7 @@ class StatusPill extends StatelessWidget {
         style: TextStyle(
           color: tokens.ink,
           fontSize: 14.sp,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

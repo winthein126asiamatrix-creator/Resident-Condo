@@ -152,7 +152,7 @@ class VisitorScheduleFields extends StatelessWidget {
                       'Visit duration',
                       style: TextStyle(
                         color: tokens.mutedStrong,
-                        fontSize: 11.5.sp,
+                        fontSize: 12.sp,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -162,7 +162,7 @@ class VisitorScheduleFields extends StatelessWidget {
                     style: TextStyle(
                       color: tokens.brand,
                       fontSize: 14.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -228,7 +228,7 @@ class VisitorVehicleFields extends StatelessWidget {
                     Text(
                       'Visitor vehicle',
                       style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         fontSize: 14.sp,
                       ),
                     ),
@@ -239,7 +239,7 @@ class VisitorVehicleFields extends StatelessWidget {
                           : 'Toggle on when the visitor arrives by car.',
                       style: TextStyle(
                         color: tokens.muted,
-                        fontSize: 11.sp,
+                        fontSize: 12.sp,
                       ),
                     ),
                   ],

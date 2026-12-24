@@ -105,7 +105,7 @@ class _Metric extends StatelessWidget {
           style: TextStyle(
             color: tokens.onBrand,
             fontSize: 22.sp,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             height: 1.1,
           ),
         ),

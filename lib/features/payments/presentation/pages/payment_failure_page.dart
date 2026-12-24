@@ -66,7 +66,7 @@ class PaymentFailurePage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 24.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: tokens.ink,
             ),
           ),
@@ -87,7 +87,7 @@ class PaymentFailurePage extends StatelessWidget {
                 Text(
                   'Your fees are still open',
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: AppPalette.danger,
                   ),
                 ),
@@ -118,7 +118,7 @@ class PaymentFailurePage extends StatelessWidget {
                             item.type.label,
                             style: TextStyle(
                               fontSize: 14.sp,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -126,7 +126,7 @@ class PaymentFailurePage extends StatelessWidget {
                           AppFormatters.money(item.amount,payment.currency),
                           style: TextStyle(
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
@@ -182,7 +182,7 @@ class _Line extends StatelessWidget {
           ),
           Text(
             value,
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.sp),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
           ),
         ],
       ),

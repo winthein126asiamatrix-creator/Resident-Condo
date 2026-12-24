@@ -91,7 +91,7 @@ class ParkingSummaryCard extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 12.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -121,7 +121,7 @@ class ParkingSummaryCard extends StatelessWidget {
                     error,
                     style: TextStyle(
                       color: tokens.brandOnDark,
-                      fontSize: 11.sp,
+                      fontSize: 12.sp,
                       height: 1.35,
                     ),
                   ),
@@ -257,7 +257,7 @@ class _MetricColumn extends StatelessWidget {
           style: TextStyle(
             color: tokens.onBrand,
             fontSize: 20.sp,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             height: 1.1,
           ),
         ),
@@ -308,7 +308,7 @@ class _MetricRow extends StatelessWidget {
           style: TextStyle(
             color: tokens.onBrand,
             fontSize: 15.sp,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],

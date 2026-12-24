@@ -106,8 +106,8 @@ class _ServiceTimeSlotSectionState extends State<ServiceTimeSlotSection> {
                 'Time slot',
                 style: TextStyle(
                   color: tokens.ink,
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const Spacer(),
@@ -277,7 +277,7 @@ class _PeriodTab extends StatelessWidget {
                         color: accent,
                         fontSize: 14.sp,
                         fontWeight: selected
-                            ? FontWeight.w800
+                            ? FontWeight.w600
                             : FontWeight.w600,
                       ),
                     ),
@@ -298,7 +298,7 @@ class _PeriodTab extends StatelessWidget {
                         style: TextStyle(
                           color: accent,
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -466,7 +466,7 @@ class _SlotButton extends StatelessWidget {
                     style: TextStyle(
                       color: textColor,
                       fontSize: 14.sp,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w600,
                       // Strikethrough where appropriate for booked/unavailable.
                       decoration: booked ? TextDecoration.lineThrough : null,
                       decorationColor: textColor,
@@ -516,7 +516,7 @@ class _SlotMessage extends StatelessWidget {
               style: TextStyle(
                 color: tokens.mutedStrong,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             4.h.heightBox(),

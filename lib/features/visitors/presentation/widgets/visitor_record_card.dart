@@ -46,7 +46,7 @@ class VisitorRecordCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     fontSize: 15.sp,
                   ),
                 ),
@@ -62,7 +62,7 @@ class VisitorRecordCard extends StatelessWidget {
               visitor.reference,
               style: TextStyle(
                 color: tokens.muted,
-                fontSize: 11.sp,
+                fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -108,7 +108,7 @@ class VisitorRecordCard extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.ink,
                         fontSize: 12.sp,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -121,7 +121,7 @@ class VisitorRecordCard extends StatelessWidget {
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 11.sp,
+                          fontSize: 12.sp,
                         ),
                       ),
                     ),
@@ -134,7 +134,7 @@ class VisitorRecordCard extends StatelessWidget {
             Text(
               'Parking request #${visitor.parkingRequestId}'
               '${(visitor.parkingState ?? '').isEmpty ? '' : ' · ${visitor.parkingState}'}',
-              style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 12.sp),
             ),
           ],
         ],

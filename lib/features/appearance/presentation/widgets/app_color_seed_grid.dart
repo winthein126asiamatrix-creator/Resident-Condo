@@ -215,7 +215,7 @@ class _SeedButton extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14.sp,
                       height: 1.2,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w600,
                       color: selected ? selectionColor : AppPalette.muted,
                     ),
                     child: Text(

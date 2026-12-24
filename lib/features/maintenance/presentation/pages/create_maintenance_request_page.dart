@@ -578,7 +578,7 @@ class _FormSection extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -756,7 +756,7 @@ class _AttachPhotoButton extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.brand,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

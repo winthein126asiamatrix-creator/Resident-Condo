@@ -4,199 +4,151 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'app_palette.dart';
 import 'app_theme_tokens.dart';
 
-/// The text styles the resident facing screens use.
+/// The app-wide semantic type scale.
 ///
-/// Sized for readability on a phone: nothing below 11sp, body copy at 13.5 to
-/// 15.5, and headings at 16 to 25.
+/// Every style is built from one base so font family, fallback and size unit
+/// cannot drift between screens:
 ///
-/// The static members below carry the shipped light palette, for the rare call
-/// site that has no `BuildContext`. Screens should prefer [of], which binds the
-/// same type scale to the colours of the active theme, so text follows the
-/// resident's Light / Dark choice.
+/// * display 30 / page title 24 / screen title 26 → w700
+/// * section heading 20 / card title 17 → w600
+/// * body 15 → w400, body emphasis → w600
+/// * secondary 14, caption 13, meta 12 → w400
+/// * field labels 14 → w500, input text 16 → w500
+/// * buttons 16 → w600
+///
+/// The static members carry the shipped light palette for the rare call site
+/// without a `BuildContext`. Screens should prefer [of], which binds the same
+/// scale to the active theme's colours.
 abstract final class AppTextStyles {
-  /// Screen level heading, e.g. "Facilities".
-  static TextStyle get screenTitle => TextStyle(
-    color: AppPalette.ink,
-    fontFamily: 'DM Sans',
+  static const String _fontFamily = 'DM Sans';
+  static const List<String> _fallback = <String>['Pyidaungsu'];
 
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 26.sp,
-    fontWeight: FontWeight.w800,
+  static TextStyle _style({
+    required double size,
+    FontWeight weight = FontWeight.w400,
+    Color color = AppPalette.ink,
+    double? height,
+    double? letterSpacing,
+  }) {
+    return TextStyle(
+      color: color,
+      fontFamily: _fontFamily,
+      fontFamilyFallback: _fallback,
+      fontSize: size.sp,
+      fontWeight: weight,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  /// Hero number or marketing-size heading.
+  static TextStyle get display => _style(
+    size: 30,
+    weight: FontWeight.w700,
+    height: 1.15,
+    letterSpacing: -0.4,
   );
+
+  /// Screen level heading, e.g. "Facilities".
+  static TextStyle get screenTitle =>
+      _style(size: 26, weight: FontWeight.w700, letterSpacing: -0.3);
+
+  /// Title of a pushed page.
+  static TextStyle get pageTitle =>
+      _style(size: 24, weight: FontWeight.w700, letterSpacing: -0.3);
 
   /// Group heading inside a screen, e.g. "Your requests".
-  static TextStyle get sectionTitle => TextStyle(
-    color: AppPalette.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 17.sp,
-    fontWeight: FontWeight.w800,
-  );
+  static TextStyle get sectionTitle =>
+      _style(size: 20, weight: FontWeight.w600, letterSpacing: -0.2);
 
   /// Card title, e.g. a facility or request name.
-  static TextStyle get cardTitle => TextStyle(
-    color: AppPalette.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 16.sp,
-    fontWeight: FontWeight.w800,
-  );
+  static TextStyle get cardTitle =>
+      _style(size: 17, weight: FontWeight.w600, letterSpacing: -0.1);
 
   /// Default reading size.
-  static TextStyle get body => TextStyle(
-    color: AppPalette.ink,
-    fontFamily: 'DM Sans',
+  static TextStyle get body =>
+      _style(size: 15, weight: FontWeight.w400, height: 1.4);
 
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 15.sp,
-  );
+  /// Reading size with emphasis, for a value that leads a card.
+  static TextStyle get bodyStrong =>
+      _style(size: 15, weight: FontWeight.w600, height: 1.4);
 
-  /// Reading size with emphasis, the most common weight in a card.
-  static TextStyle get bodyStrong => TextStyle(
-    color: AppPalette.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 15.sp,
-    fontWeight: FontWeight.w700,
-  );
-
-  /// Field label above an input.
-  static TextStyle get fieldLabel => TextStyle(
-    color: AppPalette.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 14.5.sp,
-    fontWeight: FontWeight.w700,
-  );
-
-  /// Text inside an input.
-  static TextStyle get fieldValue => TextStyle(
-    color: AppPalette.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 16.5.sp,
-    fontWeight: FontWeight.w600,
+  /// Supportive prose under a title.
+  static TextStyle get secondary => _style(
+    size: 14,
+    weight: FontWeight.w400,
+    color: AppPalette.muted,
+    height: 1.4,
   );
 
   /// Supporting line under a heading or field.
-  static TextStyle get caption => TextStyle(
+  static TextStyle get caption => _style(
+    size: 13,
+    weight: FontWeight.w400,
     color: AppPalette.muted,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 13.5.sp,
+    height: 1.35,
   );
 
-  /// Smallest text still used, for meta lines such as a reference id.
-  static TextStyle get meta => TextStyle(
+  /// Smallest text still used, for reference ids and timestamps.
+  static TextStyle get meta => _style(
+    size: 12,
+    weight: FontWeight.w400,
     color: AppPalette.faint,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 14.sp,
+    height: 1.3,
   );
+
+  /// Small label, e.g. a form field or navigation caption.
+  static TextStyle get label => _style(size: 14, weight: FontWeight.w500);
+
+  /// Field label above an input.
+  static TextStyle get fieldLabel => label;
+
+  /// Text inside an input.
+  static TextStyle get fieldValue => _style(size: 16, weight: FontWeight.w500);
+
+  /// Primary and secondary button labels.
+  static TextStyle get button => _style(size: 16, weight: FontWeight.w600);
+
+  /// Bottom navigation captions.
+  static TextStyle get navigation =>
+      _style(size: 13, weight: FontWeight.w500, height: 1.1);
+
+  /// A link or other interactive label, in the brand colour.
+  static TextStyle get link =>
+      _style(size: 15, weight: FontWeight.w600, color: AppPalette.brand);
 
   /// The same type scale, bound to the colours of the active theme.
   static Bound of(BuildContext context) => Bound(AppThemeTokens.of(context));
 }
 
-/// [AppTextStyles] resolved against a theme. Same sizes and weights, colours
+/// [AppTextStyles] resolved against a theme: same sizes and weights, colours
 /// from [AppThemeTokens].
 class Bound {
   Bound(this.tokens);
 
   final AppThemeTokens tokens;
 
-  TextStyle get screenTitle => TextStyle(
-    color: tokens.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 26.sp,
-    fontWeight: FontWeight.w800,
-  );
-
-  TextStyle get sectionTitle => TextStyle(
-    color: tokens.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 17.sp,
-    fontWeight: FontWeight.w800,
-  );
-
-  TextStyle get cardTitle => TextStyle(
-    color: tokens.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 16.sp,
-    fontWeight: FontWeight.w800,
-  );
-
-  TextStyle get body => TextStyle(
-    color: tokens.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 15.sp,
-  );
-
-  TextStyle get bodyStrong => TextStyle(
-    color: tokens.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 15.sp,
-    fontWeight: FontWeight.w700,
-  );
-
-  TextStyle get fieldLabel => TextStyle(
-    color: tokens.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 14.5.sp,
-    fontWeight: FontWeight.w700,
-  );
-
-  TextStyle get fieldValue => TextStyle(
-    color: tokens.ink,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 16.5.sp,
-    fontWeight: FontWeight.w600,
-  );
-
-  TextStyle get caption => TextStyle(
-    color: tokens.muted,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 13.5.sp,
-  );
-
-  TextStyle get meta => TextStyle(
-    color: tokens.faint,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 14.sp,
-  );
-
-  /// A link or other interactive label, in the brand colour.
-  TextStyle get link => TextStyle(
-    color: tokens.brand,
-    fontFamily: 'DM Sans',
-
-    fontFamilyFallback: const ['Pyidaungsu'],
-    fontSize: 15.sp,
-    fontWeight: FontWeight.w700,
-  );
+  TextStyle get display => AppTextStyles.display.copyWith(color: tokens.ink);
+  TextStyle get screenTitle =>
+      AppTextStyles.screenTitle.copyWith(color: tokens.ink);
+  TextStyle get pageTitle =>
+      AppTextStyles.pageTitle.copyWith(color: tokens.ink);
+  TextStyle get sectionTitle =>
+      AppTextStyles.sectionTitle.copyWith(color: tokens.ink);
+  TextStyle get cardTitle =>
+      AppTextStyles.cardTitle.copyWith(color: tokens.ink);
+  TextStyle get body => AppTextStyles.body.copyWith(color: tokens.ink);
+  TextStyle get bodyStrong =>
+      AppTextStyles.bodyStrong.copyWith(color: tokens.ink);
+  TextStyle get secondary =>
+      AppTextStyles.secondary.copyWith(color: tokens.muted);
+  TextStyle get caption => AppTextStyles.caption.copyWith(color: tokens.muted);
+  TextStyle get meta => AppTextStyles.meta.copyWith(color: tokens.faint);
+  TextStyle get label => AppTextStyles.label.copyWith(color: tokens.ink);
+  TextStyle get fieldLabel => label;
+  TextStyle get fieldValue =>
+      AppTextStyles.fieldValue.copyWith(color: tokens.ink);
+  TextStyle get button => AppTextStyles.button;
+  TextStyle get navigation => AppTextStyles.navigation;
+  TextStyle get link => AppTextStyles.link.copyWith(color: tokens.brand);
 }

@@ -67,8 +67,8 @@ class StoreProductCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
                     height: 1.25,
                     letterSpacing: -0.1,
                   ),
@@ -100,8 +100,8 @@ class StoreProductCard extends StatelessWidget {
                         AppFormatters.currency(product.price),
                         style: TextStyle(
                           color: tokens.brand,
-                          fontSize: 16.5.sp,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -212,8 +212,8 @@ class _AddButton extends StatelessWidget {
                 'Add to basket',
                 style: TextStyle(
                   color: tokens.onBrand,
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -276,7 +276,7 @@ class _QuantityStepper extends StatelessWidget {
               style: TextStyle(
                 color: tokens.brand,
                 fontSize: 15.sp,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -365,8 +365,8 @@ class _LineTotal extends StatelessWidget {
         text,
         style: TextStyle(
           color: tokens.mutedStrong,
-          fontSize: 13.5.sp,
-          fontWeight: FontWeight.w800,
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -393,7 +393,7 @@ class _OutOfStockLabel extends StatelessWidget {
         style: TextStyle(
           color: tokens.faint,
           fontSize: 14.sp,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

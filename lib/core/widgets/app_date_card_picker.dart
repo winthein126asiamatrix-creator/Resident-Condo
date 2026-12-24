@@ -192,8 +192,8 @@ class _AppDateCardPickerState extends State<AppDateCardPicker> {
               widget.title,
               style: TextStyle(
                 color: tokens.mutedStrong,
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w700,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -214,8 +214,8 @@ class _AppDateCardPickerState extends State<AppDateCardPicker> {
                   AppDates.formatMonthYear(month),
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 13.5.sp,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -364,8 +364,8 @@ class _DateCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: selected ? tokens.brand : tokens.muted,
-                      fontSize: 9.5.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   4.h.heightBox(),
@@ -374,7 +374,7 @@ class _DateCard extends StatelessWidget {
                     style: TextStyle(
                       color: selected ? tokens.brand : tokens.ink,
                       fontSize: 20.sp,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w600,
                       height: 1,
                     ),
                   ),

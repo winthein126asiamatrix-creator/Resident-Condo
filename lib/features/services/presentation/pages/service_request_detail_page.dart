@@ -152,9 +152,9 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
                       : 'Cancel request',
                   style: TextStyle(
                     color: tokens.infoTint,
-                    fontSize: 15.5.sp,
+                    fontSize: 16.sp,
                     letterSpacing: 0.1,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 style: FilledButton.styleFrom(

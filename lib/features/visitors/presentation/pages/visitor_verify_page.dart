@@ -57,7 +57,7 @@
 //                     style: TextStyle(
 //                       color: tokens.brandOnDark,
 //                       fontSize: 14.sp,
-//                       fontWeight: FontWeight.w800,
+//                       fontWeight: FontWeight.w600,
 //                       letterSpacing: 1.4,
 //                     ),
 //                   ),
@@ -77,7 +77,7 @@
 //                     style: TextStyle(
 //                       color: tokens.ink,
 //                       fontSize: 22.sp,
-//                       fontWeight: FontWeight.w800,
+//                       fontWeight: FontWeight.w700,
 //                       letterSpacing: 2,
 //                     ),
 //                   ),
@@ -145,7 +145,7 @@
 //                   child: Text(
 //                     'Expected today',
 //                     style: TextStyle(
-//                       fontWeight: FontWeight.w800,
+//                       fontWeight: FontWeight.w600,
 //                       fontSize: 16.sp,
 //                     ),
 //                   ),
@@ -220,7 +220,7 @@
 //                     child: Text(
 //                       result.isValid ? 'Access granted' : 'Access denied',
 //                       style: TextStyle(
-//                         fontWeight: FontWeight.w800,
+//                         fontWeight: FontWeight.w600,
 //                         fontSize: 17.sp,
 //                         color: color,
 //                       ),
@@ -247,7 +247,7 @@
 //                       child: Text(
 //                         visitor.name,
 //                         style: TextStyle(
-//                           fontWeight: FontWeight.w800,
+//                           fontWeight: FontWeight.w600,
 //                           fontSize: 15.sp,
 //                         ),
 //                       ),
@@ -382,7 +382,7 @@
 //               children: [
 //                 Text(
 //                   visitor.name,
-//                   style: TextStyle(fontWeight: FontWeight.w800),
+//                   style: TextStyle(fontWeight: FontWeight.w700),
 //                 ),
 //                 3.h.heightBox(),
 //                 Text(
@@ -395,7 +395,7 @@
 //           Text(
 //             visitor.accessCode,
 //             style: TextStyle(
-//               fontWeight: FontWeight.w800,
+//               fontWeight: FontWeight.w600,
 //               fontSize: 14.sp,
 //               letterSpacing: 1,
 //             ),

@@ -49,7 +49,7 @@ class AppUpdateScreen extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 26.sp,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: tokens.ink,
                           ),
                         ),
@@ -106,7 +106,7 @@ class AppUpdateScreen extends StatelessWidget {
                               'Later',
                               style: TextStyle(
                                 fontSize: 14.sp,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 color: tokens.mutedStrong,
                               ),
                             ),
@@ -219,7 +219,7 @@ class _VersionRow extends StatelessWidget {
           value,
           style: TextStyle(
             fontSize: 14.sp,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: tokens.ink,
           ),
         ),
@@ -248,7 +248,7 @@ class _RequiredNotice extends StatelessWidget {
               'Updating is required to continue using Matrix Condo.',
               style: TextStyle(
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: tokens.ink,
               ),
             ),

@@ -59,7 +59,7 @@ class _PageHeader extends StatelessWidget {
                 'Profile',
                 style: TextStyle(
                   fontSize: 26.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: tokens.ink,
                   letterSpacing: -0.4,
                 ),
@@ -182,7 +182,7 @@ class ProfilePage extends GetView<ProfileController> {
                               'Unable to load your profile',
                               style: TextStyle(
                                 fontSize: 15.sp,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: tokens.ink,
                               ),
                               textAlign: TextAlign.center,
@@ -750,7 +750,7 @@ class _ProfileHero extends StatelessWidget {
                           style: TextStyle(
                             color: tokens.brandDark,
                             fontSize: 21.sp,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -778,7 +778,7 @@ class _ProfileHero extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.brandOnDark,
                         fontSize: 20.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     if (unitLabel.trim().isNotEmpty) ...[
@@ -890,7 +890,7 @@ class _UnitBadge extends StatelessWidget {
               style: TextStyle(
                 color: tokens.brandOnDark,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -939,7 +939,7 @@ class _SectionCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     fontSize: 15.sp,
                     color: tokens.ink,
                   ),
@@ -1053,7 +1053,7 @@ class _InfoRow extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 fontSize: 14.sp,
                 color: tokens.ink,
               ),
@@ -1096,7 +1096,7 @@ class _PreferenceRow extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontSize: 14.sp,
                     color: tokens.ink,
                   ),
@@ -1155,7 +1155,7 @@ class _ActionRow extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontSize: 14.sp,
                     color: tokens.ink,
                   ),

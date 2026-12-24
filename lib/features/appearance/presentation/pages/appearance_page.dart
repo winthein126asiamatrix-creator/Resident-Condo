@@ -122,7 +122,7 @@ class _Body extends StatelessWidget {
             color: tokens.ink,
             fontSize: 18.sp,
             height: 1.25,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
           ),
         ),
@@ -131,7 +131,7 @@ class _Body extends StatelessWidget {
           AppAppearanceCopy.description,
           style: TextStyle(
             color: tokens.muted,
-            fontSize: 13.5.sp,
+            fontSize: 14.sp,
             height: 1.45,
           ),
         ),
@@ -177,7 +177,7 @@ class _Body extends StatelessWidget {
           style: TextStyle(
             color: tokens.ink,
             fontSize: 18.sp,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
           ),
         ),
@@ -332,7 +332,7 @@ class _AppearanceActionBar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: changed ? tokens.brand : tokens.muted,
                           ),
                         ),

@@ -121,7 +121,7 @@ class _FacilitiesHeader extends StatelessWidget {
                 'Facilities',
                 style: TextStyle(
                   fontSize: 25.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: tokens.ink,
                 ),
               ),
@@ -187,7 +187,7 @@ class _FacilitySummary extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 6.h.heightBox(),
@@ -196,7 +196,7 @@ class _FacilitySummary extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -223,7 +223,7 @@ class _SectionHeader extends StatelessWidget {
         Text(
           title,
           style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800, color: tokens.ink),
+              ?.copyWith(fontWeight: FontWeight.w700, color: tokens.ink),
         ),
         7.w.widthBox(),
         Container(
@@ -237,7 +237,7 @@ class _SectionHeader extends StatelessWidget {
             style: TextStyle(
               color: tokens.brand,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -355,7 +355,7 @@ class _FacilityCard extends StatelessWidget {
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 14.sp,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -377,7 +377,7 @@ class _FacilityCard extends StatelessWidget {
                         child: Text(
                           displayFacilityName(facility.name),
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             fontSize: 17.sp,
                             color: tokens.ink,
                           ),
@@ -416,7 +416,7 @@ class _FacilityCard extends StatelessWidget {
                           style: TextStyle(
                             color: tokens.mutedStrong,
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -446,7 +446,7 @@ class _FacilityCard extends StatelessWidget {
                               ? Color(0xFF087F5B)
                               : Color(0xFFC2410C),
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -501,7 +501,7 @@ class _AvailabilityBadge extends StatelessWidget {
         style: TextStyle(
           color: available ? Color(0xFF087F5B) : Color(0xFFC2410C),
           fontSize: 14.sp,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

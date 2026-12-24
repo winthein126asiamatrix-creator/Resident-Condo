@@ -74,7 +74,7 @@ class ServiceDatePicker extends StatelessWidget {
           Text(
             'Schedule',
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               fontSize: 15.sp,
               color: tokens.ink,
             ),
@@ -93,8 +93,8 @@ class ServiceDatePicker extends StatelessWidget {
                 'Date',
                 style: TextStyle(
                   color: tokens.ink,
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const Spacer(),
@@ -103,7 +103,7 @@ class ServiceDatePicker extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.mutedStrong,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               4.w.widthBox(),
@@ -133,7 +133,7 @@ class ServiceDatePicker extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.muted,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -280,7 +280,7 @@ class _DayCell extends StatelessWidget {
                     style: TextStyle(
                       color: textColor,
                       fontSize: 14.sp,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w600,
                       height: 1.1,
                     ),
                   ),
@@ -509,7 +509,7 @@ class _HorizontalDateCardPickerState extends State<HorizontalDateCardPicker> {
           Text(
             'Schedule',
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               fontSize: 15.sp,
               color: tokens.ink,
             ),
@@ -535,8 +535,8 @@ class _HorizontalDateCardPickerState extends State<HorizontalDateCardPicker> {
                     ServiceScheduling.formatMonthYear(month),
                     style: TextStyle(
                       color: tokens.ink,
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -665,7 +665,7 @@ class _DateCard extends StatelessWidget {
                       style: TextStyle(
                         color: weekdayColor,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 0.6,
                       ),
                     ),
@@ -675,7 +675,7 @@ class _DateCard extends StatelessWidget {
                       style: TextStyle(
                         color: dayColor,
                         fontSize: 20.sp,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w600,
                         height: 1,
                       ),
                     ),
@@ -685,7 +685,7 @@ class _DateCard extends StatelessWidget {
                       style: TextStyle(
                         color: monthColor,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     // Preserved availability indicator.

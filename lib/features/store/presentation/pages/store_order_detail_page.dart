@@ -67,7 +67,7 @@ class StoreOrderDetailPage extends GetView<StoreController> {
                     style: TextStyle(
                       color: tokens.ink,
                       fontSize: 15.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   8.h.heightBox(),
@@ -86,7 +86,7 @@ class StoreOrderDetailPage extends GetView<StoreController> {
                     style: TextStyle(
                       color: tokens.ink,
                       fontSize: 15.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   10.h.heightBox(),
@@ -207,7 +207,7 @@ class _OrderHeader extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -229,8 +229,8 @@ class _OrderHeader extends StatelessWidget {
                 order.placedOn,
                 style: TextStyle(
                   color: tokens.ink,
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -247,7 +247,7 @@ class _OrderHeader extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 17.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -287,7 +287,7 @@ class _InfoLine extends StatelessWidget {
               style: TextStyle(
                 color: tokens.ink,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

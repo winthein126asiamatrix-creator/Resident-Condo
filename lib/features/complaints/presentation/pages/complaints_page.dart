@@ -268,8 +268,8 @@ class _FileComplaintFabState extends State<_FileComplaintFab>
                   maxLines: 1,
                   style: TextStyle(
                     color: tokens.onBrand,
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 0.1,
                   ),
                 )
@@ -373,7 +373,7 @@ class _ComplaintCard extends StatelessWidget {
                   complaint.subject,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 4.h.heightBox(),
                 Text(

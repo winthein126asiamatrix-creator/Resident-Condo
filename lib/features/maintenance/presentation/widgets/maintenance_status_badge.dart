@@ -34,7 +34,7 @@ class MaintenanceStatusBadge extends StatelessWidget {
         style: TextStyle(
           color: backgroundColor!= null?color:Colors.white,
           fontSize: 14.sp,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

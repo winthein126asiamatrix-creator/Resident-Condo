@@ -254,7 +254,7 @@ class _SegmentButtonState extends State<_SegmentButton> {
                   curve: AppSegmentedTabs.slideCurve,
                   style: TextStyle(
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: color,
                   ),
                   child: Text(widget.tab.label),

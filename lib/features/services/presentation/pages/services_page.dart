@@ -244,7 +244,7 @@ class _ServiceCard extends StatelessWidget {
                     _pricingLabel(service),
                     style: TextStyle(
                       color: tokens.brand,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontSize: 16.sp,
                     ),
                   ),
@@ -291,7 +291,7 @@ class _ServiceCard extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 14),
                   textStyle: TextStyle(
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -487,7 +487,7 @@ class _HistoryMonthHeader extends StatelessWidget {
             style: TextStyle(
               color: tokens.mutedStrong,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: 0.2,
             ),
           ),
@@ -528,14 +528,14 @@ class _RequestCard extends StatelessWidget {
                   children: [
                     Text(
                       request.serviceName,
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     Column(
                       mainAxisAlignment: .end,
                       children: [
                         Text(
                           AppFormatters.money(request.price, request.currency),
-                          style: TextStyle(fontWeight: FontWeight.w800),
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),

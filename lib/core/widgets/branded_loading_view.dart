@@ -73,7 +73,7 @@ class _BrandedLoadingViewState extends State<BrandedLoadingView>
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 20.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               6.h.heightBox(),

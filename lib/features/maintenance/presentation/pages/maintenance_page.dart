@@ -152,7 +152,7 @@ class _RequestCard extends StatelessWidget {
                   request.title,
                   style: TextStyle(
                     color: tokens.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 4.h.heightBox(),

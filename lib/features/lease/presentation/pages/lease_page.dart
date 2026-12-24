@@ -265,7 +265,7 @@ class _LeaseProgressCard extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.brandOnDark,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               Spacer(),
@@ -273,7 +273,7 @@ class _LeaseProgressCard extends StatelessWidget {
                 AppFormatters.percent(lease.progress),
                 style: TextStyle(
                   color: tokens.brandOnDark,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -340,7 +340,7 @@ class _LeaseProgressCard extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.brand,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -350,7 +350,7 @@ class _LeaseProgressCard extends StatelessWidget {
               style: TextStyle(
                 color: tokens.brandOnDarkMuted,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             2.h.heightBox(),
@@ -359,7 +359,7 @@ class _LeaseProgressCard extends StatelessWidget {
               style: TextStyle(
                 color: tokens.brandOnDark,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             4.h.heightBox(),
@@ -401,7 +401,7 @@ class _PartyTile extends StatelessWidget {
           backgroundColor: tokens.brandSoft,
           child: Text(
             party.initials,
-            style: TextStyle(color: tokens.brand, fontWeight: FontWeight.w800),
+            style: TextStyle(color: tokens.brand, fontWeight: FontWeight.w700),
           ),
         ),
         12.w.widthBox(),
@@ -409,7 +409,7 @@ class _PartyTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(party.name, style: TextStyle(fontWeight: FontWeight.w800)),
+              Text(party.name, style: TextStyle(fontWeight: FontWeight.w700)),
               2.h.heightBox(),
               Text(
                 party.role.label,
@@ -554,7 +554,7 @@ class _RenewalCard extends StatelessWidget {
           12.h.heightBox(),
           Text(
             '${AppFormatters.money(renewal.proposedRent, currency)} / month',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17.sp),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 17.sp),
           ),
           4.h.heightBox(),
           Text(

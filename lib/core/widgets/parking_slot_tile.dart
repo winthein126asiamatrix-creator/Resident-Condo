@@ -50,7 +50,7 @@ class ParkingSlotTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: tokens.ink,
                   ),
                 ),
@@ -59,7 +59,7 @@ class ParkingSlotTile extends StatelessWidget {
                     meta,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                    style: TextStyle(color: tokens.muted, fontSize: 12.sp),
                   ),
               ],
             ),

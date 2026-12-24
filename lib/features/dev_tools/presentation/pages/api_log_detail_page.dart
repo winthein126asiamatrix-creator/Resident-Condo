@@ -243,7 +243,7 @@ class _SectionCard extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -346,7 +346,7 @@ class _LabelValueBlock extends StatelessWidget {
           style: TextStyle(
             color: tokens.mutedStrong,
             fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
         6.h.heightBox(),

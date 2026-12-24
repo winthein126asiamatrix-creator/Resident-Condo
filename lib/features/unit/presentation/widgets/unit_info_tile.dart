@@ -42,7 +42,7 @@ class UnitInfoTile extends StatelessWidget {
                   value,
                   style: TextStyle(
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

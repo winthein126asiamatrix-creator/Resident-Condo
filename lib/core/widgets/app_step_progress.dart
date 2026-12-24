@@ -146,7 +146,7 @@ class AppProgressTimeline extends StatelessWidget {
               title!,
               style: TextStyle(
                 color: tokens.ink,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 fontSize: 15.sp,
               ),
             ),
@@ -248,7 +248,7 @@ class _TimelineStepRow extends StatelessWidget {
                               color: foreground,
                               fontSize: 14.sp,
                               height: 1,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                   ),
@@ -279,7 +279,7 @@ class _TimelineStepRow extends StatelessWidget {
                       step.title,
                       style: TextStyle(
                         fontWeight: isDone || isCurrent
-                            ? FontWeight.w800
+                            ? FontWeight.w700
                             : FontWeight.w600,
                         color: state == ProgressState.upcoming
                             ? tokens.muted
@@ -342,7 +342,7 @@ class _TimelineTerminal extends StatelessWidget {
                     terminal.label,
                     style: const TextStyle(
                       color: danger,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -401,7 +401,7 @@ class _StepColumn extends StatelessWidget {
             color: state == ProgressState.upcoming ? tokens.muted : tokens.ink,
             fontSize: 14.sp,
             height: 1.25,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
         if (step.subtitle != null) ...[
@@ -518,7 +518,7 @@ class _StepCircle extends StatelessWidget {
                       ? AppFontSizes.min
                       : size * 0.38,
                   height: 1,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
       ),

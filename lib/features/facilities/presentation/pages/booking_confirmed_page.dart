@@ -74,7 +74,7 @@ class BookingConfirmedPage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 24.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: tokens.ink,
             ),
           ),

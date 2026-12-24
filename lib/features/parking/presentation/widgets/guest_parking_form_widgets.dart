@@ -109,7 +109,7 @@ class GuestFormSectionHeader extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                 ),
               ),
@@ -117,7 +117,7 @@ class GuestFormSectionHeader extends StatelessWidget {
                 1.h.heightBox(),
                 Text(
                   caption!,
-                  style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
                 ),
               ],
             ],
@@ -183,7 +183,7 @@ class GuestSpotCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: tokens.ink,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -201,7 +201,7 @@ class GuestSpotCard extends StatelessWidget {
                   entry.space.level,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                  style: TextStyle(color: tokens.muted, fontSize: 12.sp),
                 ),
               ],
             ),
@@ -312,7 +312,7 @@ Future<void> showGuestReservationConfirmedSheet(
                         style: TextStyle(
                           color: tokens.ink,
                           fontSize: 17.sp,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       2.h.heightBox(),
@@ -320,7 +320,7 @@ Future<void> showGuestReservationConfirmedSheet(
                         '${reservation.spotLabel} is reserved for your guest.',
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 11.5.sp,
+                          fontSize: 12.sp,
                         ),
                       ),
                     ],
@@ -457,7 +457,7 @@ showVisitorRegistrationConfirmedSheet(
                         style: TextStyle(
                           color: tokens.ink,
                           fontSize: 17.sp,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       2.h.heightBox(),
@@ -465,7 +465,7 @@ showVisitorRegistrationConfirmedSheet(
                         'The visit is saved for your unit.',
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 11.5.sp,
+                          fontSize: 12.sp,
                         ),
                       ),
                     ],
@@ -554,7 +554,7 @@ showVisitorRegistrationConfirmedSheet(
                           'parking request when you are ready.',
                 style: TextStyle(
                   color: tokens.muted,
-                  fontSize: 11.sp,
+                  fontSize: 12.sp,
                   height: 1.35,
                 ),
               ),
@@ -573,7 +573,7 @@ showVisitorRegistrationConfirmedSheet(
                     child: Text(
                       'Visitor slots free for these times: '
                       '${response.availableSlotsCount}',
-                      style: TextStyle(color: tokens.muted, fontSize: 11.sp),
+                      style: TextStyle(color: tokens.muted, fontSize: 12.sp),
                     ),
                   ),
                 ],

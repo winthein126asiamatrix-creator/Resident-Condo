@@ -273,7 +273,7 @@ class _ModuleTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text(title, style: TextStyle(fontWeight: FontWeight.w700)),
                   3.h.heightBox(),
                   Text(
                     subtitle,

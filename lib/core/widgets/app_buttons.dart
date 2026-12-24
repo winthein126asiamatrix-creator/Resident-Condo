@@ -85,9 +85,9 @@ class AppOutlinedButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: color,
-                      fontSize: 15.5.sp,
+                      fontSize: 16.sp,
                       letterSpacing: 0.1,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -135,7 +135,7 @@ class AppTextButton extends StatelessWidget {
             ? tokens.faint
             : (color ?? tokens.brand),
         minimumSize: Size(0, AppSpacing.minTouchTarget),
-        textStyle: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w700),
+        textStyle: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
       ),
     );
   }

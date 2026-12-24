@@ -194,13 +194,13 @@ class _LoginHeader extends StatelessWidget {
             fontSize: 27.sp,
             height: 1.2,
             letterSpacing: -0.4,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         6.h.heightBox(),
         Text(
           'Sign in to manage your residence',
-          style: TextStyle(color: tokens.muted, fontSize: 14.5.sp, height: 1.4),
+          style: TextStyle(color: tokens.muted, fontSize: 14.sp, height: 1.4),
         ),
       ],
     );
@@ -394,7 +394,7 @@ class _RememberMeAndForgot extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: tokens.mutedStrong,
-            fontSize: 13.5.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -411,7 +411,7 @@ class _RememberMeAndForgot extends StatelessWidget {
     //       foregroundColor: tokens.brand,
     //       minimumSize: Size(0, AppSpacing.minTouchTarget),
     //       padding: EdgeInsets.symmetric(horizontal: 8),
-    //       textStyle: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+    //       textStyle: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
     //     ),
     //     child: Text('Forgot password'),
     //   ),

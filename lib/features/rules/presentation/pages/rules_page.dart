@@ -182,7 +182,7 @@ class _Rules extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 rule.title,
-                                style: TextStyle(fontWeight: FontWeight.w800),
+                                style: TextStyle(fontWeight: FontWeight.w700),
                               ),
                             ),
                             Text(
@@ -190,7 +190,7 @@ class _Rules extends StatelessWidget {
                               style: TextStyle(
                                 color: AppPalette.faint,
                                 fontSize: 14.sp,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
@@ -210,7 +210,7 @@ class _Rules extends StatelessWidget {
                           style: TextStyle(
                             color: AppPalette.warning,
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
@@ -269,7 +269,7 @@ class _Violations extends StatelessWidget {
                       children: [
                         Text(
                           violation.ruleTitle,
-                          style: TextStyle(fontWeight: FontWeight.w800),
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         4.h.heightBox(),
                         Text(
@@ -301,7 +301,7 @@ class _Violations extends StatelessWidget {
                       Text(
                         AppFormatters.currency(violation.amount),
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: violation.amount > 0
                               ? AppPalette.danger
                               : AppPalette.success,

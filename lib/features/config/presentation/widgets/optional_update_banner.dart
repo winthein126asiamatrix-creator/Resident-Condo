@@ -47,8 +47,8 @@ class OptionalUpdateBanner extends StatelessWidget {
                       'Update available',
                       style: TextStyle(
                         color: tokens.ink,
-                        fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     2.h.heightBox(),
@@ -98,7 +98,7 @@ class OptionalUpdateBanner extends StatelessWidget {
                   foregroundColor: tokens.brand,
                   textStyle: TextStyle(
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 child: const Text('Update'),

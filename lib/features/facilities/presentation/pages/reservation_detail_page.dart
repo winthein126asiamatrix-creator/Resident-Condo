@@ -174,7 +174,7 @@ class _FacilityHero extends StatelessWidget {
                     style: TextStyle(
                       color: tokens.ink,
                       fontSize: 17.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

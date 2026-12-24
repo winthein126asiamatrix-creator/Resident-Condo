@@ -112,7 +112,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
           children: [
             Text(
               'Review and confirm',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             10.h.heightBox(),
             _ReviewCard(controller: controller),
@@ -120,7 +120,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             Text(
               'Choose how you want to pay',
               style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             12.h.heightBox(),
             if (methods.isEmpty)
@@ -340,7 +340,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             3.h.heightBox(),
             Text(
               AppFormatters.money(controller.invoiceDetail.value?.totalAmount??0,controller.invoiceDetail.value?.currency??""),
-              style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.w700),
             ),
             6.h.heightBox(),
             for (final item in controller.selectedItems)
@@ -358,7 +358,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                       AppFormatters.money(item.amount,controller.invoiceDetail.value?.currency??""),
                       style: TextStyle(
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -455,7 +455,7 @@ class _ReviewCard extends StatelessWidget {
             style: TextStyle(
               color: tokens.brandOnDark,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: 1.2,
             ),
           ),
@@ -466,7 +466,7 @@ class _ReviewCard extends StatelessWidget {
             style: TextStyle(
               color: tokens.onBrand,
               fontSize: 27.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -603,7 +603,7 @@ class _CardForm extends StatelessWidget {
   Widget build(BuildContext context) {
     return _FormCard(
       children: [
-        Text('Card details', style: TextStyle(fontWeight: FontWeight.w800)),
+        Text('Card details', style: TextStyle(fontWeight: FontWeight.w700)),
         12.h.heightBox(),
         AppTextField(
           fieldKey: Key('card-number-field'),
@@ -694,7 +694,7 @@ class _MethodDetails extends StatelessWidget {
         Text(
           method.displayName,
           textAlign: TextAlign.center,
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         if (method.bankName.trim().isNotEmpty) ...[
           10.h.heightBox(),
@@ -751,7 +751,7 @@ class _TransactionReferenceCard extends StatelessWidget {
         8.h.heightBox(),
         Text(
           'Transaction reference',
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         5.h.heightBox(),
         Text(
@@ -787,7 +787,7 @@ class _QrImageCard extends StatelessWidget {
     final url = _resolveQrUrl(method.qrImageUrl);
     return _FormCard(
       children: [
-        Text('Scan to pay', style: TextStyle(fontWeight: FontWeight.w800)),
+        Text('Scan to pay', style: TextStyle(fontWeight: FontWeight.w700)),
         10.h.heightBox(),
         Container(
           width: 190,
@@ -878,7 +878,7 @@ class _InstructionsCard extends StatelessWidget {
         8.h.heightBox(),
         Text(
           'Payment instructions',
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         6.h.heightBox(),
         Text(
@@ -909,7 +909,7 @@ class _ProofSection extends StatelessWidget {
       children: [
         Icon(Icons.receipt_long_outlined, color: tokens.brand, size: 30),
         8.h.heightBox(),
-        Text('Proof of payment', style: TextStyle(fontWeight: FontWeight.w800)),
+        Text('Proof of payment', style: TextStyle(fontWeight: FontWeight.w700)),
         5.h.heightBox(),
         Text(
           'This payment method requires a photo or screenshot of your transfer.',
@@ -965,7 +965,7 @@ class _DetailLine extends StatelessWidget {
             child: Text(
               value ,
               textAlign: TextAlign.right,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
             ),
           ),
           ?trailing,

@@ -148,7 +148,7 @@ class _SegmentOption extends StatelessWidget {
                     style: TextStyle(
                       color: selected ? active : tokens.muted,
                       fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

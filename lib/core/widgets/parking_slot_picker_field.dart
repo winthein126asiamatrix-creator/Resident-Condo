@@ -192,7 +192,7 @@ class _ParkingSlotPickerSheetState extends State<_ParkingSlotPickerSheet> {
                       style: TextStyle(
                         color: tokens.ink,
                         fontSize: 19.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

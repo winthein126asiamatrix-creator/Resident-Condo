@@ -351,7 +351,7 @@ class _InvoiceHero extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 1.3,
                   ),
                 ),
@@ -365,7 +365,7 @@ class _InvoiceHero extends StatelessWidget {
             style: TextStyle(
               color: tokens.onBrand,
               fontSize: 32.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           5.h.heightBox(),
@@ -446,7 +446,7 @@ class _ItemLine extends StatelessWidget {
           Text(
             item.isZero ? 'No charge' : _money(item.amount, currency),
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: item.isPaid ? tokens.muted : tokens.ink,
             ),
           ),
@@ -490,7 +490,7 @@ class _PaidCard extends StatelessWidget {
                    view.hasPendingPayment? "Payment In Progress":
                   'Paid in full',
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 4.h.heightBox(),

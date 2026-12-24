@@ -246,7 +246,7 @@ class _PaymentDetailView extends StatelessWidget {
                         style: TextStyle(
                           color: tokens.brandOnDark,
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 1.3,
                         ),
                       ),
@@ -263,7 +263,7 @@ class _PaymentDetailView extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.onBrand,
                     fontSize: 32.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 5.h.heightBox(),
@@ -493,7 +493,7 @@ class _PaymentStatusPill extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brand,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               );

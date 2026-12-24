@@ -62,7 +62,7 @@ class LeaseRenewalSentPage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 24.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: tokens.ink,
             ),
           ),
@@ -138,7 +138,7 @@ class _Line extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],

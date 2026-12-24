@@ -76,7 +76,7 @@ class AppFontSizeSection extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.brand,
                         fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

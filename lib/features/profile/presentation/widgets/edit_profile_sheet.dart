@@ -98,7 +98,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
                   Text(
                     'editProfile'.tr,
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontSize: 20.sp,
                       color: tokens.ink,
                     ),

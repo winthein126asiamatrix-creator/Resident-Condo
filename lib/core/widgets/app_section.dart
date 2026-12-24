@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../theme/app_text_styles.dart';
+
 import '../theme/app_theme_tokens.dart';
 
 import 'app_card.dart';
@@ -26,17 +28,25 @@ class AppSectionHeader extends StatelessWidget {
     final tokens = AppThemeTokens.of(context);
     // Wrap instead of Row: at large font sizes the trailing action moves to
     // its own line instead of overflowing the header.
-    return Row(
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
       children: [
-        Expanded(
-          child: Row(
-            children: [
-              Text(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800, color: tokens.ink),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.of(context).sectionTitle,
               ),
-              8.widthBox(),
+            ),
+            if (count != null) ...[
+              7.w.widthBox(),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
@@ -47,21 +57,30 @@ class AppSectionHeader extends StatelessWidget {
                   '$count',
                   style: TextStyle(
                     color: tokens.brand,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
-          ),
+          ],
         ),
         if (actionLabel != null && onAction != null)
-          TextButton(onPressed: onAction, child: Text(actionLabel!)),
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              textStyle: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            child: Text(actionLabel!),
+          ),
       ],
     );
-    
   }
 }
+
 /// Two column label / value row reused by the detail pages.
 class AppLabelValueRow extends StatelessWidget {
   const AppLabelValueRow({
@@ -90,7 +109,7 @@ class AppLabelValueRow extends StatelessWidget {
             label,
             style: TextStyle(
               color: emphasize ? tokens.ink : tokens.muted,
-              fontWeight: emphasize ? FontWeight.w800 : FontWeight.w400,
+              fontWeight: emphasize ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
           valueWidget ??
@@ -98,9 +117,8 @@ class AppLabelValueRow extends StatelessWidget {
                 child: Text(
                   value ?? '',
                   style: TextStyle(
-                    
-                    fontWeight: FontWeight.w800,
-                    color:  tokens.ink,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.ink,
                   ),
                 ),
               ),
@@ -133,8 +151,8 @@ class AppSectionCard extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 15.sp,
+              fontWeight: FontWeight.w600,
+              fontSize: 17.sp,
               color: tokens.ink,
             ),
           ),
@@ -142,7 +160,7 @@ class AppSectionCard extends StatelessWidget {
             4.h.heightBox(),
             Text(
               subtitle!,
-              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 13.sp),
             ),
           ],
           10.h.heightBox(),

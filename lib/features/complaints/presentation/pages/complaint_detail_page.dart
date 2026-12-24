@@ -203,7 +203,7 @@ class _CommentTile extends StatelessWidget {
                 child: Text(
                   comment.author,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     fontSize: 14.sp,
                   ),
                 ),

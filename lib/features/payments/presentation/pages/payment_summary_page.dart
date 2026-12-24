@@ -71,7 +71,7 @@ class PaymentSummaryPage extends GetView<PaymentController> {
                   child: Text(
                     'Select items',
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontSize: 16.sp,
                     ),
                   ),
@@ -156,13 +156,13 @@ class _SummaryIntro extends StatelessWidget {
             Expanded(
               child: Text(
                 invoice.number,
-                style: TextStyle(fontWeight: FontWeight.w800),
+                style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
             Text(
               AppFormatters.money(invoice.remainingAmount, invoice.currency),
               key: Key('payment-summary-remaining-amount'),
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18.sp),
             ),
           ],
         ),
@@ -249,7 +249,7 @@ class _SelectableItem extends StatelessWidget {
                     ? 'No charge'
                     : AppFormatters.money(item.amount, currency),
                 style: TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: item.isPaid ? tokens.muted : tokens.ink,
                   decoration: item.isPaid ? TextDecoration.lineThrough : null,
                 ),
@@ -276,7 +276,7 @@ class _SelectableItem extends StatelessWidget {
               //     ? tokens.brand
               //     : tokens.muted,
               fontWeight: item.isPaid || item.isMandatory
-                  ? FontWeight.w700
+                  ? FontWeight.w600
                   : FontWeight.w400,
               decoration: item.isPaid ? TextDecoration.lineThrough : null,
             ),
@@ -320,7 +320,7 @@ class _MandatoryWarning extends StatelessWidget {
               style: TextStyle(
                 color: AppPalette.danger,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -375,7 +375,7 @@ class _TotalCard extends StatelessWidget {
             style: TextStyle(
               color: tokens.surface,
               fontSize: 26.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

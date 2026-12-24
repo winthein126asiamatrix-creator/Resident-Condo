@@ -113,7 +113,7 @@ class _PreviewStatusBar extends StatelessWidget {
             style: TextStyle(
               color: tokens.ink,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
           Spacer(),
@@ -154,8 +154,8 @@ class _PreviewGreeting extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: tokens.ink,
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: -0.2,
                 ),
               ),
@@ -200,7 +200,7 @@ class _PreviewAvatar extends StatelessWidget {
           style: TextStyle(
             color: tokens.brand,
             fontSize: 14.sp,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -244,7 +244,7 @@ class _PreviewBalanceCard extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.onBrand.withValues(alpha: 0.82),
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -265,7 +265,7 @@ class _PreviewBalanceCard extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.onBrand,
                   fontSize: 20.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -278,7 +278,7 @@ class _PreviewBalanceCard extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.onBrand.withValues(alpha: 0.9),
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -317,7 +317,7 @@ class _PreviewBalanceCard extends StatelessWidget {
               style: TextStyle(
                 color: tokens.brand,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -377,7 +377,7 @@ class _PreviewShortcuts extends StatelessWidget {
                           style: TextStyle(
                             color: tokens.ink,
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         1.h.heightBox(),
@@ -444,7 +444,7 @@ class _PreviewAnnouncement extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 2.h.heightBox(),
@@ -464,7 +464,7 @@ class _PreviewAnnouncement extends StatelessWidget {
             style: TextStyle(
               color: tokens.brand,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -572,7 +572,7 @@ class _PreviewNavItem extends StatelessWidget {
           style: TextStyle(
             color: foreground,
             fontSize: 14.sp,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w600,
           ),
         ),
       ],

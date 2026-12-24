@@ -71,7 +71,7 @@ class AnnouncementsPage extends GetView<AnnouncementController> {
               18.h.heightBox(),
               Text(
                 'Filter by category',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
               ),
               9.h.heightBox(),
               _CategoryFilters(controller: controller),
@@ -147,7 +147,7 @@ class _AnnouncementSummary extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 6.h.heightBox(),
@@ -158,7 +158,7 @@ class _AnnouncementSummary extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -205,7 +205,7 @@ class _CategoryFilters extends StatelessWidget {
           labelStyle: TextStyle(
             color: selected ? tokens.brand : tokens.mutedStrong,
             fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       );

@@ -316,7 +316,7 @@ class _RequestHeader extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 18.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               4.h.heightBox(),

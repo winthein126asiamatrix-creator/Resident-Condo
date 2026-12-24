@@ -72,7 +72,7 @@ class PaymentSuccessPage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 24.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: tokens.ink,
             ),
           ),
@@ -128,7 +128,7 @@ class _SuccessCard extends StatelessWidget {
             style: TextStyle(
               color: tokens.ink,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: 1.1,
             ),
           ),
@@ -149,7 +149,7 @@ class _SuccessCard extends StatelessWidget {
                       item.type.label,
                       style: TextStyle(
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -157,7 +157,7 @@ class _SuccessCard extends StatelessWidget {
                     AppFormatters.money(item.amount,payment.currency),
                     style: TextStyle(
                       fontSize: 14.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -201,7 +201,7 @@ class _SuccessLine extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
             ),
           ),
         ],

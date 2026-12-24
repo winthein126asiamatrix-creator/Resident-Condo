@@ -372,7 +372,7 @@ class _StoreSearch extends StatelessWidget {
       textInputAction: TextInputAction.search,
       style: TextStyle(
         color: tokens.ink,
-        fontSize: 14.5.sp,
+        fontSize: 14.sp,
         fontWeight: FontWeight.w600,
       ),
       decoration: InputDecoration(
@@ -486,7 +486,7 @@ class _StoreHero extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 4.h.heightBox(),
@@ -600,8 +600,8 @@ class _CategoryPill extends StatelessWidget {
                   duration: Duration(milliseconds: 200),
                   style: TextStyle(
                     color: selected ? tokens.onBrand : tokens.mutedStrong,
-                    fontSize: 13.5.sp,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 14.sp,
+                    fontWeight: selected ? FontWeight.w500 : FontWeight.w600,
                     letterSpacing: selected ? 0.1 : 0,
                   ),
                   child: Text(label, maxLines: 1),
@@ -634,7 +634,7 @@ class _BasketLines extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               Spacer(),
@@ -679,7 +679,7 @@ class _BasketLine extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 6.h.heightBox(),
@@ -701,7 +701,7 @@ class _BasketLine extends StatelessWidget {
                         style: TextStyle(
                           color: tokens.ink,
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -719,7 +719,7 @@ class _BasketLine extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.ink,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     IconButton(
@@ -810,7 +810,7 @@ void showStoreProductDetail(
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 19.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               6.h.heightBox(),
@@ -828,7 +828,7 @@ void showStoreProductDetail(
                     style: TextStyle(
                       color: tokens.brand,
                       fontSize: 20.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -838,7 +838,7 @@ void showStoreProductDetail(
                 product.description,
                 style: TextStyle(
                   color: tokens.mutedStrong,
-                  fontSize: 13.5.sp,
+                  fontSize: 14.sp,
                   height: 1.45,
                 ),
               ),

@@ -116,7 +116,7 @@ class _ModeOption extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 14.sp,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: selected ? tokens.brand : tokens.ink,
                           ),
                         ),

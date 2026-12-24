@@ -71,9 +71,9 @@ class AppPrimaryAction extends StatelessWidget {
       textAlign: TextAlign.center,
       style: TextStyle(
         color: foreground,
-        fontSize: 15.5.sp,
+        fontSize: 16.sp,
         letterSpacing: 0.1,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w600,
       ),
     );
 

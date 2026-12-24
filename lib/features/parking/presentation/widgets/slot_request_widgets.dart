@@ -184,7 +184,7 @@ class _AdditionalSlotRequestSheetState
                             style: TextStyle(
                               color: tokens.ink,
                               fontSize: 17.sp,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               height: 1.2,
                             ),
                           ),
@@ -194,7 +194,7 @@ class _AdditionalSlotRequestSheetState
                             'slots are assigned.',
                             style: TextStyle(
                               color: tokens.muted,
-                              fontSize: 11.5.sp,
+                              fontSize: 12.sp,
                               height: 1.35,
                             ),
                           ),
@@ -313,7 +313,7 @@ class _AdditionalSlotRequestSheetState
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 17.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -401,7 +401,7 @@ class _SubmitError extends StatelessWidget {
               message,
               style: TextStyle(
                 color: AppPalette.danger,
-                fontSize: 12.5.sp,
+                fontSize: 13.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -458,7 +458,7 @@ class SlotRequestCard extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.ink,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -496,8 +496,8 @@ class SlotRequestCard extends StatelessWidget {
                 'View Details',
                 style: TextStyle(
                   color: tokens.brand,
-                  fontSize: 11.5.sp,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const Spacer(),
@@ -610,7 +610,7 @@ class _SlotRequestDetailsSheet extends StatelessWidget {
                     style: TextStyle(
                       color: tokens.ink,
                       fontSize: 20.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -629,7 +629,7 @@ class _SlotRequestDetailsSheet extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 0.2,
                   ),
                 ),
@@ -670,7 +670,7 @@ class _SlotRequestDetailsSheet extends StatelessWidget {
                   request.note,
                   style: TextStyle(
                     color: tokens.mutedStrong,
-                    fontSize: 12.5.sp,
+                    fontSize: 13.sp,
                     height: 1.45,
                   ),
                 ),
@@ -739,7 +739,7 @@ class ParkingInfoNote extends StatelessWidget {
               text,
               style: TextStyle(
                 color: tokens.mutedStrong,
-                fontSize: 11.5.sp,
+                fontSize: 12.sp,
                 height: 1.4,
               ),
             ),

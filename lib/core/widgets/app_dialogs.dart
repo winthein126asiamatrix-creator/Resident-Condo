@@ -25,7 +25,6 @@ class AppSummaryRow {
   final bool emphasis;
 }
 
-
 class AppConfirmResult {
   AppConfirmResult.success() : error = null;
 
@@ -35,7 +34,6 @@ class AppConfirmResult {
 
   bool get isSuccess => error == null;
 }
-
 
 Future<bool> showAppConfirmDialog(
   BuildContext context, {
@@ -96,14 +94,10 @@ void showAppFeedback(
         backgroundColor: isError
             ? tokens.surface
             : backgroundColor ?? tokens.surface,
-        content: Text(
-          '$title: $message',
-          style: TextStyle(color: tokens.ink), 
-        ),
+        content: Text('$title: $message', style: TextStyle(color: tokens.ink)),
       ),
     );
 }
-
 
 Future<bool> showAppConfirmSummaryDialog(
   BuildContext context, {
@@ -218,8 +212,8 @@ class _AppConfirmSummaryDialogState extends State<_AppConfirmSummaryDialog> {
                 key: Key('app-confirm-dialog-title'),
                 style: TextStyle(
                   color: tokens.ink,
-                  fontSize: 19.sp,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               6.h.heightBox(),
@@ -228,7 +222,7 @@ class _AppConfirmSummaryDialogState extends State<_AppConfirmSummaryDialog> {
                 key: Key('app-confirm-dialog-message'),
                 style: TextStyle(
                   color: tokens.muted,
-                  fontSize: 13.5.sp,
+                  fontSize: 14.sp,
                   height: 1.35,
                 ),
               ),
@@ -267,8 +261,8 @@ class _AppConfirmSummaryDialogState extends State<_AppConfirmSummaryDialog> {
                                   color: row.emphasis
                                       ? tokens.brand
                                       : tokens.ink,
-                                  fontSize: 13.5.sp,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -490,8 +484,8 @@ class _AppFormDialogState extends State<_AppFormDialog> {
                   key: Key('app-form-dialog-title'),
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 19.sp,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (widget.message != null) ...[
@@ -500,7 +494,7 @@ class _AppFormDialogState extends State<_AppFormDialog> {
                     widget.message!,
                     style: TextStyle(
                       color: tokens.muted,
-                      fontSize: 13.5.sp,
+                      fontSize: 14.sp,
                       height: 1.35,
                     ),
                   ),

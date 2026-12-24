@@ -348,7 +348,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
           helpTextStyle: TextStyle(
             color: tokens.mutedStrong,
             fontSize: 12.sp,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
           ),
           cancelButtonStyle: TextButton.styleFrom(
             foregroundColor: tokens.mutedStrong,
@@ -611,7 +611,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
             key: key,
             style: TextStyle(
               color: AppPalette.danger,
-              fontSize: 11.5.sp,
+              fontSize: 12.sp,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -662,7 +662,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
           Expanded(
             child: Text(
               'Select arrival and departure to see the duration.',
-              style: TextStyle(color: tokens.muted, fontSize: 11.5.sp),
+              style: TextStyle(color: tokens.muted, fontSize: 12.sp),
             ),
           ),
         ],
@@ -687,7 +687,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                 : 'Duration',
             style: TextStyle(
               color: exceedsMax ? AppPalette.danger : tokens.mutedStrong,
-              fontSize: 11.5.sp,
+              fontSize: 12.sp,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -698,7 +698,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
           style: TextStyle(
             color: exceedsMax ? AppPalette.danger : tokens.brand,
             fontSize: 14.sp,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],

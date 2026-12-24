@@ -99,7 +99,7 @@ class _AppealViolationPageState extends State<AppealViolationPage> {
             12.h.heightBox(),
             Text(
               'Requested outcome',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             10.h.heightBox(),
             Wrap(
@@ -119,7 +119,7 @@ class _AppealViolationPageState extends State<AppealViolationPage> {
             20.h.heightBox(),
             Text(
               'Why should this be reviewed?',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             10.h.heightBox(),
             AppTextField(

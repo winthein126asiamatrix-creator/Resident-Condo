@@ -89,7 +89,7 @@ class _LanguagePickerSheet extends StatelessWidget {
                       Text(
                         'Language',
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           fontSize: 20.sp,
                           color: tokens.ink,
                         ),
@@ -179,7 +179,7 @@ class _LanguageOption extends StatelessWidget {
                     Text(
                       nativeName,
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontSize: 15.sp,
                         color: isSelected ? tokens.brandDark : tokens.ink,
                       ),
@@ -222,7 +222,7 @@ class _Badge extends StatelessWidget {
       child: Text(
         letter,
         style: TextStyle(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           fontSize: 17.sp,
           color: isSelected ? tokens.onBrand : tokens.mutedStrong,
         ),

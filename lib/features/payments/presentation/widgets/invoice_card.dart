@@ -157,7 +157,7 @@ class InvoiceCard extends StatelessWidget {
       children: [
         Text(
           invoice.invoiceNumber,
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         4.h.heightBox(),
         Text(
@@ -184,7 +184,7 @@ class InvoiceCard extends StatelessWidget {
       children: [
         Text(
           _money(invoice.totalAmount),
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         if (dueText.isNotEmpty) ...[
           4.h.heightBox(),
@@ -220,7 +220,7 @@ class InvoiceCard extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 14.sp,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
                 color: tokens.mutedStrong,
               ),
             ),
@@ -239,7 +239,7 @@ class InvoiceCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -272,7 +272,7 @@ class _InvoiceBadge extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: 14.sp,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           color: color,
         ),
       ),

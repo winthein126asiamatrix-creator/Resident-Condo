@@ -47,7 +47,7 @@ class RentalRequestCard extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.ink,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 0.2,
                       ),
                     ),

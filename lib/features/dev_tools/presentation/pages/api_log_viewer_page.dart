@@ -275,7 +275,7 @@ class _Stat extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: 16.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
           3.h.heightBox(),
@@ -324,7 +324,7 @@ class _FilterChip extends StatelessWidget {
           style: TextStyle(
             color: selected ? tokens.onBrand : tokens.mutedStrong,
             fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -364,7 +364,7 @@ class _LogTile extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -374,7 +374,7 @@ class _LogTile extends StatelessWidget {
                 style: TextStyle(
                   color: statusColor,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -400,7 +400,7 @@ class _LogTile extends StatelessWidget {
                 style: TextStyle(
                   color: statusColor,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               if (log.label != null) ...[

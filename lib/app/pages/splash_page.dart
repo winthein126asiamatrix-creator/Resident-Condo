@@ -185,7 +185,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 26.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.2,
                   ),
                 ),
@@ -195,7 +195,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: tokens.muted,
-                    fontSize: 14.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.4,
                   ),

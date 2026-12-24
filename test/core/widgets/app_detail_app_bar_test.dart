@@ -11,6 +11,10 @@ const String _shortSubtitle = 'Requests for your unit';
 const String _longSubtitle =
     'Choose your arrival date, time and expected departure for this visitor '
     'parking request before continuing';
+const String _longMyanmarSubtitle =
+    'သင့်ရောက်ရာရက်နှင့် အချိန်ကို ရွေးချယ်ပြီး ဆက်လက်မလုပ်ဆောင်မီ '
+    'ဤဧည့်သည်ကားရပ်နားမှုတောင်းဆိုမှုအတွက် မျှော်မှန်းထွက်ခွာချိန်ကို သတ်မှတ်ပါ';
+const String _longChineseSubtitle = '继续之前，请选择此次访客停车的到达日期、时间和预计离开时间';
 
 Future<void> pumpDetailAppBar(
   WidgetTester tester, {
@@ -71,6 +75,25 @@ void main() {
         },
       );
     }
+  }
+
+  for (final entry in <String, String>{
+    'Myanmar': _longMyanmarSubtitle,
+    'Chinese': _longChineseSubtitle,
+  }.entries) {
+    testWidgets(
+      'long ${entry.key} subtitle does not overflow at the maximum size',
+      (tester) async {
+        await pumpDetailAppBar(
+          tester,
+          subtitle: entry.value,
+          fontSize: 24,
+          deviceScale: 2.0,
+        );
+
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('the subtitle wraps instead of being truncated to one line', (

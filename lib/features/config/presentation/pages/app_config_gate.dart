@@ -76,7 +76,7 @@ class _MaintenanceScreen extends StatelessWidget {
                     style: TextStyle(
                       color: tokens.ink,
                       fontSize: 24.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: -0.3,
                     ),
                   ),
@@ -90,7 +90,7 @@ class _MaintenanceScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: tokens.muted,
-                      fontSize: 14.5.sp,
+                      fontSize: 14.sp,
                       height: 1.45,
                     ),
                   ),
@@ -133,7 +133,7 @@ class _MaintenanceScreen extends StatelessWidget {
                                   style: TextStyle(
                                     color: tokens.ink,
                                     fontSize: 14.sp,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],

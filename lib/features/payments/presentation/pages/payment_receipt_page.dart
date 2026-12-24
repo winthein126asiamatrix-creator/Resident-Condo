@@ -60,7 +60,7 @@ class PaymentReceiptPage extends StatelessWidget {
                       child: Text(
                         'PAYMENT RECEIPT',
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 1.6,
                           color: tokens.brand,
                         ),
@@ -81,7 +81,7 @@ class PaymentReceiptPage extends StatelessWidget {
                 18.h.heightBox(),
                 Text(
                   isSuccess ? 'Items paid' : 'Items attempted',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 8.h.heightBox(),
                 for (final item in payment.items)
@@ -122,7 +122,7 @@ class PaymentReceiptPage extends StatelessWidget {
                     style: TextStyle(
                       color: AppPalette.danger,
                       fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -170,7 +170,7 @@ class _ReceiptLine extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: emphasize ? tokens.ink : tokens.muted,
-                    fontWeight: emphasize ? FontWeight.w800 : FontWeight.w400,
+                    fontWeight: emphasize ? FontWeight.w700 : FontWeight.w400,
                   ),
                 ),
                 if (detail != null && detail!.isNotEmpty) ...[
@@ -187,7 +187,7 @@ class _ReceiptLine extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: emphasize ? tokens.brand : tokens.ink,
             ),
           ),

@@ -131,7 +131,7 @@ class _SelectionIntro extends StatelessWidget {
           count == 1
               ? '1 invoice awaiting payment'
               : '$count invoices awaiting payment',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.sp),
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.sp),
         ),
         3.h.heightBox(),
         Text(

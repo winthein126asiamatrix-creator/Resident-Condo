@@ -27,7 +27,7 @@ class AppStatusPill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10, vertical: 5),
       decoration: BoxDecoration(
-        color:color?? tokens.brandOnDark,
+        color: color ?? tokens.brandOnDark,
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(
@@ -41,8 +41,8 @@ class AppStatusPill extends StatelessWidget {
             label,
             style: TextStyle(
               color: textColor ?? tokens.brand,
-              fontSize: dense ? 12 : 13,
-              fontWeight: FontWeight.w800,
+              fontSize: dense ? 12.sp : 13.sp,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -73,7 +73,7 @@ class AppIconTile extends StatelessWidget {
         color: color,
         borderRadius: BorderRadius.circular(size / 3),
       ),
-      child: Icon(icon,  size: size * 0.5),
+      child: Icon(icon, size: size * 0.5),
     );
   }
 }
@@ -133,7 +133,7 @@ class AppHeroPanel extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.brandOnDark,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     6.h.heightBox(),
@@ -143,7 +143,7 @@ class AppHeroPanel extends StatelessWidget {
                         color: tokens.brandOnDark,
                         fontSize: 15.sp,
                         height: 1.35,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

@@ -188,7 +188,7 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
                         Text(
                           'Current term',
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: tokens.ink,
                           ),
                         ),
@@ -219,7 +219,7 @@ class _LeaseRenewalPageState extends State<LeaseRenewalPage> {
             20.h.heightBox(),
             Text(
               'Proposed term',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             10.h.heightBox(),
             _TermPicker(
@@ -678,7 +678,7 @@ class _TermPicker extends StatelessWidget {
             style: TextStyle(
               color: tokens.mutedStrong,
               fontSize: 14.sp,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           8.h.heightBox(),
@@ -729,7 +729,7 @@ class _DateTile extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.muted,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 1.1,
                 ),
               ),
@@ -743,8 +743,8 @@ class _DateTile extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -768,7 +768,7 @@ class _DateTile extends StatelessWidget {
                       style: TextStyle(
                         color: tokens.brand,
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -837,8 +837,8 @@ class _DurationStrip extends StatelessWidget {
                     maxLines: 1,
                     style: TextStyle(
                       color: tokens.ink,
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -937,7 +937,7 @@ class _QuickDateChip extends StatelessWidget {
                   style: TextStyle(
                     color: selected ? tokens.brand : tokens.mutedStrong,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 2.h.heightBox(),

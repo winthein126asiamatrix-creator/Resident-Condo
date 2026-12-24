@@ -60,7 +60,7 @@ class AnnouncementCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           announcement.title,
-                          style: TextStyle(fontWeight: FontWeight.w800),
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                       if (!announcement.isRead)
@@ -168,7 +168,7 @@ class _Badge extends StatelessWidget {
         style: TextStyle(
           color: color,
           fontSize: 14.sp,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

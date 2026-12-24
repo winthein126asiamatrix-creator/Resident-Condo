@@ -28,7 +28,7 @@ class PaymentRecordBadge extends StatelessWidget {
         style: TextStyle(
           color: color,
           fontSize: 14.sp,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

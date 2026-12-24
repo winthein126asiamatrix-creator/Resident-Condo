@@ -146,7 +146,7 @@ class _AppColorPickerSheetState extends State<_AppColorPickerSheet> {
                             style: TextStyle(
                               color: tokens.ink,
                               fontSize: 19.sp,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               letterSpacing: -0.2,
                             ),
                           ),
@@ -527,7 +527,7 @@ class _HexField extends StatelessWidget {
           style: TextStyle(
             color: tokens.ink,
             fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
         AppSpacing.fieldLabelGap.heightBox(),
@@ -549,7 +549,7 @@ class _HexField extends StatelessWidget {
           style: TextStyle(
             color: tokens.ink,
             fontSize: 15.sp,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: 1.1,
           ),
           decoration: InputDecoration(

@@ -54,7 +54,7 @@ class NotificationItemCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           item.title,
-                          style: TextStyle(fontWeight: FontWeight.w800),
+                          style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                       if (!item.isRead)
@@ -83,7 +83,7 @@ class NotificationItemCard extends StatelessWidget {
                     style: TextStyle(
                       color: color,
                       fontSize: 14.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],

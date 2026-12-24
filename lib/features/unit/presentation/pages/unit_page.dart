@@ -145,7 +145,7 @@ class _UnitHero extends StatelessWidget {
                         style: TextStyle(
                           color: tokens.brandOnDark,
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 1.4,
                         ),
                       ),
@@ -161,7 +161,7 @@ class _UnitHero extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 22.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 6.h.heightBox(),
@@ -261,14 +261,14 @@ class _PeopleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Owner', style: TextStyle(fontSize: 14.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
+          Text('Owner', style: TextStyle(fontSize: 14.sp, color: tokens.muted, fontWeight: FontWeight.w600)),
           2.h.heightBox(),
           if (people.owner != null)
             UnitPersonTile(person: people.owner!)
           else
             const Text('No owner'),
           const Divider(height: 24),
-          Text('Residents', style: TextStyle(fontSize: 14.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
+          Text('Residents', style: TextStyle(fontSize: 14.sp, color: tokens.muted, fontWeight: FontWeight.w600)),
           2.h.heightBox(),
           if (people.residents.isEmpty)
             const Text('No residents')
@@ -276,7 +276,7 @@ class _PeopleCard extends StatelessWidget {
             ...people.residents.map((r) => UnitPersonTile(person: r)),
           if (people.tenant != null) ...[
             const Divider(height: 24),
-            Text('Tenant', style: TextStyle(fontSize: 14.sp, color: tokens.muted, fontWeight: FontWeight.w700)),
+            Text('Tenant', style: TextStyle(fontSize: 14.sp, color: tokens.muted, fontWeight: FontWeight.w600)),
             UnitPersonTile(person: people.tenant!),
           ],
         ],
@@ -334,8 +334,8 @@ class _ParkingCard extends StatelessWidget {
             child: const Icon(Icons.directions_car_filled_outlined, color: Color(0xFFB45309)),
           ),
           12.w.widthBox(),
-          const Expanded(child: Text('Registered vehicle', style: TextStyle(fontWeight: FontWeight.w800))),
-          Text(slot, style: TextStyle(color: tokens.brand, fontWeight: FontWeight.w800)),
+          const Expanded(child: Text('Registered vehicle', style: TextStyle(fontWeight: FontWeight.w700))),
+          Text(slot, style: TextStyle(color: tokens.brand, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -373,7 +373,7 @@ class _SectionTitle extends StatelessWidget {
     final tokens = AppThemeTokens.of(context);
     return Text(
       title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: tokens.ink),
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: tokens.ink),
     );
   }
 }
@@ -394,7 +394,7 @@ class _StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(color: tokens.brand, fontSize: 14.sp, fontWeight: FontWeight.w800),
+        style: TextStyle(color: tokens.brand, fontSize: 14.sp, fontWeight: FontWeight.w600),
       ),
     );
   }

@@ -65,7 +65,7 @@ class StoreCheckoutSummaryCard extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -96,8 +96,8 @@ class StoreCheckoutSummaryCard extends StatelessWidget {
                   'Store Fee total',
                   style: TextStyle(
                     color: tokens.ink,
-                    fontSize: 14.5.sp,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -107,7 +107,7 @@ class StoreCheckoutSummaryCard extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.brand,
                   fontSize: 18.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -150,8 +150,8 @@ class _TotalRow extends StatelessWidget {
             value,
             style: TextStyle(
               color: muted ? AppPalette.success : tokens.ink,
-              fontSize: 13.5.sp,
-              fontWeight: FontWeight.w700,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -183,7 +183,7 @@ class StoreOrderTrackerCard extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.ink,
                     fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -298,8 +298,8 @@ class StoreOrderTrackerListCard extends StatelessWidget {
                       order.id,
                       style: TextStyle(
                         color: tokens.ink,
-                        fontSize: 14.5.sp,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     3.h.heightBox(),
@@ -319,8 +319,8 @@ class StoreOrderTrackerListCard extends StatelessWidget {
                     AppFormatters.currency(order.total),
                     style: TextStyle(
                       color: tokens.ink,
-                      fontSize: 14.5.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   5.h.heightBox(),
@@ -419,8 +419,8 @@ void showStoreAddedToBasket(
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   2.h.heightBox(),
@@ -531,7 +531,7 @@ class StoreCartBadge extends StatelessWidget {
                 style: TextStyle(
                   color: empty ? tokens.muted : tokens.onBrand,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

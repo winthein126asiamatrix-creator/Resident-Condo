@@ -80,8 +80,8 @@ class AppPickerField extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: enabled ? tokens.ink : tokens.faint,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -111,7 +111,7 @@ class AppPickerField extends StatelessWidget {
           6.h.heightBox(),
           Text(
             helperText!,
-            style: TextStyle(color: tokens.muted, fontSize: 14.sp),
+            style: TextStyle(color: tokens.muted, fontSize: 13.sp),
           ),
         ],
       ],

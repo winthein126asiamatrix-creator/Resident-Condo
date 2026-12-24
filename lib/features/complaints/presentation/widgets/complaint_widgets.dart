@@ -189,8 +189,8 @@ class _ComplaintCategoryCard extends StatelessWidget {
                           fontSize: 14.sp,
                           height: 1.2,
                           fontWeight: selected
-                              ? FontWeight.w800
-                              : FontWeight.w700,
+                              ? FontWeight.w600
+                              : FontWeight.w600,
                         ),
                       ),
                     ),

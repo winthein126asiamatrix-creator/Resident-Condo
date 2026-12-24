@@ -213,7 +213,7 @@ class _SectionLabel extends StatelessWidget {
       style: TextStyle(
         color: tokens.ink,
         fontSize: 16.sp,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
       ),
     );
@@ -284,7 +284,7 @@ class _SelectedFacilityCard extends StatelessWidget {
                     style: TextStyle(
                       color: tokens.ink,
                       fontSize: 17.sp,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.2,
                     ),
                   ),
@@ -336,7 +336,7 @@ class _SelectedFacilityCard extends StatelessWidget {
                             ? Color(0xFF087F5B)
                             : Color(0xFFC2410C),
                         fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -453,7 +453,7 @@ class _DateChip extends StatelessWidget {
                 style: TextStyle(
                   color: selected ? tokens.onBrand : tokens.muted,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -463,7 +463,7 @@ class _DateChip extends StatelessWidget {
                 style: TextStyle(
                   color: selected ? tokens.onBrand : tokens.ink,
                   fontSize: 20.sp,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w600,
                   height: 1,
                 ),
               ),
@@ -475,7 +475,7 @@ class _DateChip extends StatelessWidget {
                       ? tokens.onBrand.withValues(alpha: 0.85)
                       : tokens.muted,
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -617,8 +617,8 @@ class _SelectableChip extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: selected ? tokens.onBrand : tokens.ink,
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -679,7 +679,7 @@ class _ReservationInterval extends StatelessWidget {
                     style: TextStyle(
                       color: range == null ? tokens.muted : tokens.brand,
                       fontSize: range == null ? 12.5 : 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
           ),
@@ -728,7 +728,7 @@ class _BookingSummary extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 15.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -793,8 +793,8 @@ class _SummaryRow extends StatelessWidget {
                 color: muted
                     ? tokens.muted
                     : (emphasis ? tokens.brand : tokens.ink),
-                fontSize: 13.5.sp,
-                fontWeight: emphasis ? FontWeight.w800 : FontWeight.w700,
+                fontSize: 14.sp,
+                fontWeight: emphasis ? FontWeight.w500 : FontWeight.w500,
               ),
             ),
           ),

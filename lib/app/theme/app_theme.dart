@@ -65,6 +65,7 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: tokens.canvas,
       extensions: <ThemeExtension<dynamic>>[tokens],
+      textTheme: _textTheme(tokens),
       appBarTheme: AppBarTheme(
         backgroundColor: tokens.canvas,
         foregroundColor: tokens.ink,
@@ -77,13 +78,14 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         indicatorColor: tokens.brandSoft,
         elevation: 0,
-        labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(
-            fontSize: AppFontSizes.min,
-            fontWeight: FontWeight.w700,
-            color: tokens.muted,
-          ),
-        ),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? tokens.brand : tokens.muted,
+          );
+        }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
@@ -138,6 +140,7 @@ abstract final class AppTheme {
           backgroundColor: tokens.brand,
           foregroundColor: tokens.onBrand,
           minimumSize: Size(0, 48),
+          textStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -147,6 +150,45 @@ abstract final class AppTheme {
     // Material's own defaults go down to 11sp (labelSmall); the resident's
     // minimum applies to every style the framework and the app render.
     return theme.copyWith(textTheme: _withMinimumTextSize(theme.textTheme));
+  }
+
+  /// The Material text hierarchy, aligned with the app's semantic scale.
+  ///
+  /// Raw sizes (not `.sp`) so building a theme never depends on ScreenUtil
+  /// having been initialised; the Appearance text scaler still applies at
+  /// render time through `MediaQuery`.
+  static TextTheme _textTheme(AppThemeTokens tokens) {
+    TextStyle style(
+      double size,
+      FontWeight weight,
+      Color color, {
+      double? height,
+    }) {
+      return TextStyle(
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        height: height,
+      );
+    }
+
+    return TextTheme(
+      displayLarge: style(30, FontWeight.w700, tokens.ink, height: 1.15),
+      displayMedium: style(28, FontWeight.w700, tokens.ink, height: 1.15),
+      displaySmall: style(26, FontWeight.w700, tokens.ink, height: 1.2),
+      headlineLarge: style(24, FontWeight.w700, tokens.ink, height: 1.2),
+      headlineMedium: style(22, FontWeight.w700, tokens.ink, height: 1.2),
+      headlineSmall: style(20, FontWeight.w600, tokens.ink, height: 1.25),
+      titleLarge: style(18, FontWeight.w600, tokens.ink, height: 1.25),
+      titleMedium: style(16, FontWeight.w600, tokens.ink, height: 1.3),
+      titleSmall: style(15, FontWeight.w600, tokens.ink, height: 1.3),
+      bodyLarge: style(16, FontWeight.w400, tokens.ink, height: 1.4),
+      bodyMedium: style(14, FontWeight.w400, tokens.ink, height: 1.4),
+      bodySmall: style(13, FontWeight.w400, tokens.muted, height: 1.35),
+      labelLarge: style(15, FontWeight.w600, tokens.ink),
+      labelMedium: style(14, FontWeight.w500, tokens.ink),
+      labelSmall: style(12, FontWeight.w500, tokens.muted),
+    );
   }
 
   static TextTheme _withMinimumTextSize(TextTheme base) {

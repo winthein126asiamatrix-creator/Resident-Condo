@@ -330,7 +330,7 @@ class StoreOrderLineRow extends StatelessWidget {
               style: TextStyle(
                 color: tokens.brand,
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -340,7 +340,7 @@ class StoreOrderLineRow extends StatelessWidget {
               line.product.name,
               style: TextStyle(
                 color: tokens.ink,
-                fontSize: 13.5.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -350,8 +350,8 @@ class StoreOrderLineRow extends StatelessWidget {
             AppFormatters.currency(line.lineTotal),
             style: TextStyle(
               color: tokens.ink,
-              fontSize: 13.5.sp,
-              fontWeight: FontWeight.w700,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],

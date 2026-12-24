@@ -144,7 +144,7 @@ class DashboardMaintenanceCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14.sp,
                 color: tokens.mutedStrong,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

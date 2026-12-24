@@ -72,7 +72,7 @@ class _CategoryBottomSheet extends StatelessWidget {
                 style: TextStyle(
                   color: tokens.ink,
                   fontSize: 17.sp,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -158,7 +158,7 @@ class _CategoryCard extends StatelessWidget {
                     style: TextStyle(
                       color: isSelected ? tokens.brand : tokens.ink,
                       fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       height: 1.2,
                     ),
                   ),
@@ -214,7 +214,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
           children: [
             Text(
               'What happened?',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             AppSpacing.fieldLabelGap.heightBox(),
             AppTextField(
@@ -226,7 +226,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
             AppSpacing.fieldGap.heightBox(),
             Text(
               'Details',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             AppSpacing.fieldLabelGap.heightBox(),
             AppTextField(
@@ -239,7 +239,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
             AppSpacing.fieldGap.heightBox(),
             Text(
               'Category',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             10.h.heightBox(),
             InkWell(
@@ -289,7 +289,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
             AppSpacing.fieldGap.heightBox(),
             Text(
               'Where did it happen?',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             AppSpacing.fieldLabelGap.heightBox(),
             AppTextField(
@@ -300,7 +300,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
             AppSpacing.fieldGap.heightBox(),
             Text(
               'Priority',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.sp),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16.sp),
             ),
             10.h.heightBox(),
             AppSegmentedControl<ComplaintPriority>(
@@ -320,7 +320,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
               onChanged: (value) => setState(() => _isAnonymous = value),
               title: Text(
                 'Submit anonymously',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.sp),
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14.sp),
               ),
               subtitle: Text(
                 'Your name will not be shown to the reported party.',

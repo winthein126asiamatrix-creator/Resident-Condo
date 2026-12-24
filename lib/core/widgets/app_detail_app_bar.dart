@@ -147,7 +147,7 @@ class AppDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                             // so a generous line height overflows the bar.
                             height: 1.1,
                             letterSpacing: -0.2,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         if (subtitle != null) ...[
@@ -160,18 +160,17 @@ class AppDetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: tokens.muted,
-                              fontSize: 14.sp,
-                              height: 1.1,
-                              letterSpacing: -0.2,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 13.sp,
+                              height: 1.2,
+                              letterSpacing: -0.1,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
-                        
-                ],
-                      ),
+                      ],
                     ),
-                     for (final action in actions)
+                  ),
+                  for (final action in actions)
                     SizedBox(
                       width: 48,
                       height: _contentHeight,

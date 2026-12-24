@@ -240,7 +240,7 @@ class _DetailHero extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 1.2,
                   ),
                 ),
@@ -257,7 +257,7 @@ class _DetailHero extends StatelessWidget {
             style: TextStyle(
               color: tokens.brandOnDark,
               fontSize: 21.sp,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
           6.h.heightBox(),
@@ -292,7 +292,7 @@ class _Section extends StatelessWidget {
         children: [
           Text(
             title,
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.sp),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15.sp),
           ),
           8.h.heightBox(),
           child,
@@ -324,7 +324,7 @@ class _Line extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],

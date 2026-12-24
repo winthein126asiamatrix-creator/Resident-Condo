@@ -73,8 +73,8 @@ class ServiceSelectedVisitBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: hasVisit ? tokens.ink : tokens.faint,
-                      fontSize: 13.5.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
                       height: 1.25,
                     ),
                   ),
@@ -108,7 +108,7 @@ class ServiceSelectedVisitBar extends StatelessWidget {
                       )
                     : const Text(
                         'Confirm',
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
               ),
             ),

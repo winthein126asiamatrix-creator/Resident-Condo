@@ -23,7 +23,7 @@ class SectionHeader extends StatelessWidget {
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800, color: tokens.ink),
+                ?.copyWith(fontWeight: FontWeight.w700, color: tokens.ink),
           ),
         ),
         if (actionLabel != null && onAction != null)

@@ -85,7 +85,7 @@ class NotificationsPage extends GetView<NotificationController> {
                   Text(
                     period.label,
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       fontSize: 16.sp,
                     ),
                   ),
@@ -196,7 +196,7 @@ class _NotificationSummary extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 14.sp,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 6.h.heightBox(),
@@ -207,7 +207,7 @@ class _NotificationSummary extends StatelessWidget {
                   style: TextStyle(
                     color: tokens.brandOnDark,
                     fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
