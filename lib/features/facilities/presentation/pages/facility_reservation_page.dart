@@ -5,44 +5,57 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
-
 import '../../../../core/theme/app_palette.dart';
-
 import '../../../../core/theme/app_spacing.dart';
-
 import '../../../../core/theme/app_theme_tokens.dart';
-
+import '../../../../core/utils/app_dates.dart';
 import '../../../../core/widgets/app_detail_app_bar.dart';
-
 import '../../../../core/widgets/app_dialogs.dart';
-
 import '../../../../core/widgets/app_primary_action.dart';
-
 import '../../../../core/widgets/app_state_message.dart';
-
 import '../../domain/entities/facility.dart';
-
+import '../../domain/entities/facility_availability.dart';
 import '../controllers/facility_controller.dart';
-
 import '../widgets/facility_labels.dart';
 
-import '../../../../core/utils/app_dates.dart';
-
-import '../../../../core/utils/app_times.dart';
-
-class FacilityReservationPage extends GetView<FacilityController> {
+/// Flexible time selection backed entirely by the Facilities availability API.
+///
+/// The page never generates start times or durations. It lists the server's
+/// booking window and available start times, then shows only the durations
+/// attached to the selected start time.
+class FacilityReservationPage extends StatefulWidget {
   const FacilityReservationPage({super.key});
+
+  @override
+  State<FacilityReservationPage> createState() =>
+      _FacilityReservationPageState();
+}
+
+class _FacilityReservationPageState extends State<FacilityReservationPage> {
+  final FacilityController controller = Get.find<FacilityController>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Load only when this booking screen opens, never on app startup.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final facility = controller.selectedFacility.value;
+      if (facility != null) {
+        controller.startBooking(facility: facility);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppDetailAppBar(
         title: 'Reserve facility',
-        subtitle: 'Choose your date, time and duration',
+        subtitle: 'Choose date, guests and start time',
         onBack: () => Get.back<void>(),
       ),
       body: Obx(() {
-        final tokens = AppThemeTokens.of(context);
         final facility = controller.selectedFacility.value;
         if (facility == null) {
           return AppStateMessage(
@@ -53,8 +66,27 @@ class FacilityReservationPage extends GetView<FacilityController> {
             onAction: () => Get.offNamed(AppRoutes.home),
           );
         }
+
+        final availability = controller.availability.value;
+        if (availability == null) {
+          final error = controller.availabilityError.value;
+          if (error != null) {
+            return AppStateMessage(
+              key: const Key('availability-initial-error'),
+              title: 'Unable to load availability',
+              message: error,
+              icon: Icons.event_busy_outlined,
+              actionLabel: 'Try again',
+              onAction: controller.retryAvailability,
+            );
+          }
+          return const Center(
+            child: CircularProgressIndicator(key: Key('availability-loading')),
+          );
+        }
+
         return ListView(
-          key: Key('facility-reservation-scroll'),
+          key: const Key('facility-reservation-scroll'),
           padding: EdgeInsets.fromLTRB(
             AppSpacing.gutter,
             AppSpacing.pageTop,
@@ -62,69 +94,97 @@ class FacilityReservationPage extends GetView<FacilityController> {
             AppSpacing.pageBottom,
           ),
           children: [
-            _SelectedFacilityCard(facility: facility),
+            _SelectedFacilityCard(
+              facility: facility,
+              availability: availability,
+            ),
             AppSpacing.sectionGap.h.heightBox(),
             _SectionLabel(label: 'Select a date'),
             AppSpacing.fieldLabelGap.h.heightBox(),
             _DateSelector(
-              dates: controller.reservationDates,
+              dates: controller.availableDates,
               selected: controller.selectedDate.value,
               onSelected: controller.selectDate,
             ),
             AppSpacing.sectionGap.h.heightBox(),
+            _SectionLabel(label: 'Guests'),
+            AppSpacing.fieldLabelGap.h.heightBox(),
+            _GuestCountSelector(
+              guestCount: controller.selectedGuestCount.value,
+              minCapacity: availability.minCapacity,
+              maxCapacity: availability.maxCapacity,
+              enabled: availability.isActive,
+              onDecrement: controller.decrementGuestCount,
+              onIncrement: controller.incrementGuestCount,
+            ),
+            AppSpacing.sectionGap.h.heightBox(),
             _SectionLabel(label: 'Start time'),
             AppSpacing.fieldLabelGap.h.heightBox(),
-            _SlotSelector(
-              facility: facility,
-              selected: controller.selectedStartTimeLabel,
-              customTimeSelected: controller.isCustomTimeSelected,
-              onSelected: controller.selectSlot,
-              onPickCustomTime: () => _pickCustomTime(context),
+            _StartTimeSection(
+              availability: availability,
+              selectedStartAt: controller.selectedStartAt.value,
+              guestCount: controller.selectedGuestCount.value,
+              isLoading: controller.isAvailabilityLoading.value,
+              error: controller.availabilityError.value,
+              onRetry: controller.retryAvailability,
+              onSelected: controller.selectStartTime,
             ),
             AppSpacing.sectionGap.h.heightBox(),
             _SectionLabel(label: 'Duration'),
             AppSpacing.fieldLabelGap.h.heightBox(),
-            _DurationSelector(
-              selected: controller.selectedDurationHours.value,
+            _DurationSection(
+              selectedStart: controller.selectedStartEntry,
+              selectedDuration: controller.selectedDurationMinutes.value,
               onSelected: controller.selectDuration,
-            ),
-            12.h.heightBox(),
-            _ReservationInterval(
-              range: controller.reservationRange,
-              error: controller.durationError,
             ),
             20.h.heightBox(),
             _BookingSummary(
               facility: facility,
               date: controller.selectedDateLong,
-              startTime: controller.selectedStartTimeLabel,
-              durationHours: controller.selectedDurationHours.value,
-              range: controller.reservationRange,
+              timezone: availability.timezone,
+              guestCount: controller.selectedGuestCount.value,
+              startTime: controller.selectedStartEntry == null
+                  ? null
+                  : FacilityInstantLabel.timeLabel(
+                      controller.selectedStartEntry!.startAt,
+                    ),
+              durationMinutes: controller.selectedDurationMinutes.value,
             ),
-            24.h.heightBox(),
+            14.h.heightBox(),
+            _PendingNotice(),
+            if (controller.errorMessage.value != null) ...[
+              12.h.heightBox(),
+              _MessageCard(
+                key: const Key('booking-error'),
+                message: controller.errorMessage.value!,
+                icon: Icons.error_outline_rounded,
+                color: AppPalette.danger,
+              ),
+            ],
+            20.h.heightBox(),
             AppPrimaryAction(
-              key: Key('confirm-reservation'),
-              onPressed: controller.canConfirmBooking
+              key: const Key('confirm-reservation'),
+              onPressed: controller.canSubmitReservation
                   ? () => _confirm(context)
                   : null,
               isLoading: controller.isBooking.value,
-              label: 'Confirm Reservation',
+              label: 'Submit Reservation Request',
               icon: Icons.event_available_rounded,
             ),
-            if (!controller.canConfirmBooking) ...[
+            if (!controller.canSubmitReservation) ...[
               10.h.heightBox(),
               Text(
-                controller.durationError ??
-                    'Choose a date and a start time to continue.',
+                controller.submissionHint ??
+                    'Complete all selections to continue.',
+                key: const Key('reservation-submit-hint'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: controller.durationError == null
-                      ? tokens.muted
-                      : AppPalette.danger,
+                  color: controller.availability.value?.isActive == false
+                      ? AppPalette.danger
+                      : AppThemeTokens.of(context).muted,
                   fontSize: 14.sp,
-                  fontWeight: controller.durationError == null
-                      ? FontWeight.w400
-                      : FontWeight.w600,
+                  height: 1.35,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -134,32 +194,26 @@ class FacilityReservationPage extends GetView<FacilityController> {
     );
   }
 
-  Future<void> _pickCustomTime(BuildContext context) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime:
-          controller.customTime.value ?? TimeOfDay(hour: 18, minute: 0),
-      helpText: 'Choose a custom time',
-    );
-    if (picked == null) {
-      return;
-    }
-    controller.selectCustomTime(picked);
-  }
-
   Future<void> _confirm(BuildContext context) async {
+    if (!controller.canSubmitReservation) return;
     final facility = controller.selectedFacility.value;
-    final range = controller.reservationRange;
-    final start = controller.selectedStartTimeLabel;
-    if (facility == null || range == null || start == null) {
+    final entry = controller.selectedStartEntry;
+    final duration = controller.selectedDurationMinutes.value;
+    final guest = controller.selectedGuestCount.value;
+    final availability = controller.availability.value;
+    if (facility == null ||
+        entry == null ||
+        duration == null ||
+        guest == null ||
+        availability == null) {
       return;
     }
     controller.errorMessage.value = null;
 
     final confirmed = await showAppConfirmSummaryDialog(
       context,
-      title: 'Confirm Reservation',
-      message: 'Please review your reservation details before confirming.',
+      title: 'Submit Reservation Request',
+      message: 'Management will review availability and capacity before confirming this reservation.',
       icon: Icons.event_available_rounded,
       summary: [
         AppSummaryRow(
@@ -168,31 +222,31 @@ class FacilityReservationPage extends GetView<FacilityController> {
           emphasis: true,
         ),
         AppSummaryRow(label: 'Date', value: controller.selectedDateLong),
-        AppSummaryRow(label: 'Start time', value: start),
+        AppSummaryRow(label: 'Guests', value: '$guest'),
+        AppSummaryRow(
+          label: 'Start time',
+          value: FacilityInstantLabel.timeLabel(entry.startAt),
+        ),
         AppSummaryRow(
           label: 'Duration',
-          value: controller.selectedDurationHours.value == 1
-              ? '1 hour'
-              : '${controller.selectedDurationHours.value} hours',
+          value: FacilityInstantLabel.durationLabel(duration),
         ),
-        AppSummaryRow(label: 'Reservation time', value: range.label),
+        AppSummaryRow(label: 'Timezone', value: availability.timezone),
       ],
-      confirmLabel: 'Confirm Reservation',
+      confirmLabel: 'Submit Request',
       onConfirm: () async {
-        final reservation = await controller.bookSelectedSlot();
+        final reservation = await controller.submitReservation();
         if (reservation == null) {
           return AppConfirmResult.failure(
             controller.errorMessage.value ??
-                'Unable to complete the reservation.',
+                'Unable to submit the reservation request.',
           );
         }
         return AppConfirmResult.success();
       },
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
     final reservation = controller.bookingSuccess.value;
     if (reservation != null) {
       Get.offNamed(AppRoutes.bookingConfirmed, arguments: reservation);
@@ -221,14 +275,17 @@ class _SectionLabel extends StatelessWidget {
 }
 
 class _SelectedFacilityCard extends StatelessWidget {
-  const _SelectedFacilityCard({required this.facility});
+  const _SelectedFacilityCard({
+    required this.facility,
+    required this.availability,
+  });
 
   final Facility facility;
+  final FacilityAvailability availability;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final available = facility.availableSlots.isNotEmpty;
     return Container(
       decoration: BoxDecoration(
         color: tokens.surface,
@@ -241,39 +298,24 @@ class _SelectedFacilityCard extends StatelessWidget {
         children: [
           SizedBox(
             width: 96,
-            height: 96,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  facility.imagePath,
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
-                  errorBuilder: (_, _, _) => Container(
-                    color: tokens.brand,
-                    child: Icon(
-                      Icons.apartment_rounded,
-                      color: Colors.white70,
-                      size: 34,
-                    ),
-                  ),
+            height: 108,
+            child: Image.asset(
+              facility.imagePath,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.high,
+              errorBuilder: (_, _, _) => Container(
+                color: tokens.brand,
+                child: Icon(
+                  Icons.apartment_rounded,
+                  color: Colors.white70,
+                  size: 34,
                 ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Color(0x55000000)],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-          14.w.widthBox(),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -293,24 +335,27 @@ class _SelectedFacilityCard extends StatelessWidget {
                     facility.location,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: tokens.mutedStrong, fontSize: 14.sp),
+                    style: TextStyle(
+                      color: tokens.mutedStrong,
+                      fontSize: 14.sp,
+                    ),
                   ),
                   8.h.heightBox(),
                   Row(
                     children: [
                       Icon(
-                        Icons.schedule_rounded,
-                        size: 14,
+                        Icons.groups_outlined,
+                        size: 15,
                         color: tokens.muted,
                       ),
-                      4.w.widthBox(),
+                      5.w.widthBox(),
                       Expanded(
                         child: Text(
-                          facility.openingHours,
+                          '${availability.minCapacity}–${availability.maxCapacity} guests',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: tokens.muted,
+                            color: tokens.mutedStrong,
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w600,
                           ),
@@ -318,33 +363,28 @@ class _SelectedFacilityCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  8.h.heightBox(),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: available
-                          ? Color(0xFF087F5B).withValues(alpha: 0.1)
-                          : Color(0xFFC2410C).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20.r),
-                    ),
-                    child: Text(
-                      available
-                          ? '${facility.availableSlots.length} slots available'
-                          : 'Fully booked',
-                      style: TextStyle(
-                        color: available
-                            ? Color(0xFF087F5B)
-                            : Color(0xFFC2410C),
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
+                  5.h.heightBox(),
+                  Row(
+                    children: [
+                      Icon(Icons.public_rounded, size: 14, color: tokens.muted),
+                      5.w.widthBox(),
+                      Expanded(
+                        child: Text(
+                          availability.timezone,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: tokens.muted,
+                            fontSize: 14.sp,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-          12.w.widthBox(),
         ],
       ),
     );
@@ -359,7 +399,7 @@ class _DateSelector extends StatelessWidget {
   });
 
   final List<String> dates;
-  final String selected;
+  final String? selected;
   final ValueChanged<String> onSelected;
 
   static const _months = <String>[
@@ -380,28 +420,83 @@ class _DateSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
+    if (dates.isEmpty) {
+      return Text(
+        'No bookable dates are available for this facility.',
+        style: TextStyle(color: tokens.muted),
+      );
+    }
     return SizedBox(
       height: 86,
       child: ListView.separated(
+        key: const Key('facility-date-list'),
         scrollDirection: Axis.horizontal,
         itemCount: dates.length,
         separatorBuilder: (_, _) => 8.w.widthBox(),
         itemBuilder: (context, index) {
           final date = dates[index];
           final isSelected = date == selected;
-          final parsed = AppDates.parse(date);
+          final parsed = FacilityLocalDate.tryParse(date);
+          if (parsed == null) return const SizedBox.shrink();
           final weekday = AppDates.weekday(parsed).substring(0, 3);
-          return _DateChip(
-            key: Key('facility-date-$date'),
-            weekday: weekday,
-            day: parsed.day.toString(),
-            month: _months[parsed.month - 1],
-            selected: isSelected,
-            tokens: tokens,
-            onTap: () {
-              vibrateNow();
-              onSelected(date);
-            },
+          final tokens = AppThemeTokens.of(context);
+          return Material(
+            color: isSelected ? tokens.brand : tokens.surface,
+            borderRadius: BorderRadius.circular(18.r),
+            child: InkWell(
+              key: Key('facility-date-$date'),
+              onTap: () {
+                vibrateNow();
+                onSelected(date);
+              },
+              borderRadius: BorderRadius.circular(18.r),
+              child: Container(
+                width: 62,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18.r),
+                  border: Border.all(
+                    color: isSelected ? tokens.brand : tokens.border,
+                    width: isSelected ? 1.5 : 1,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      weekday.toUpperCase(),
+                      style: TextStyle(
+                        color: isSelected ? tokens.onBrand : tokens.muted,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    4.h.heightBox(),
+                    Text(
+                      parsed.day.toString(),
+                      style: TextStyle(
+                        color: isSelected ? tokens.onBrand : tokens.ink,
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.w600,
+                        height: 1,
+                      ),
+                    ),
+                    4.h.heightBox(),
+                    Text(
+                      _months[parsed.month - 1],
+                      style: TextStyle(
+                        color: isSelected
+                            ? tokens.onBrand.withValues(alpha: 0.85)
+                            : tokens.muted,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           );
         },
       ),
@@ -409,76 +504,246 @@ class _DateSelector extends StatelessWidget {
   }
 }
 
-class _DateChip extends StatelessWidget {
-  const _DateChip({
+class _GuestCountSelector extends StatelessWidget {
+  const _GuestCountSelector({
+    required this.guestCount,
+    required this.minCapacity,
+    required this.maxCapacity,
+    required this.enabled,
+    required this.onDecrement,
+    required this.onIncrement,
+  });
+
+  final int? guestCount;
+  final int minCapacity;
+  final int maxCapacity;
+  final bool enabled;
+  final bool Function() onDecrement;
+  final bool Function() onIncrement;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    final count = guestCount;
+    final canDecrement = enabled && count != null && count > minCapacity;
+    final canIncrement = enabled && count != null && count < maxCapacity;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Number of guests',
+                  style: TextStyle(
+                    color: tokens.ink,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                3.h.heightBox(),
+                Text(
+                  '$minCapacity–$maxCapacity guests allowed',
+                  style: TextStyle(color: tokens.muted, fontSize: 14.sp),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: const Key('guest-count-decrement'),
+            onPressed: canDecrement
+                ? () {
+                    vibrateNow();
+                    onDecrement();
+                  }
+                : null,
+            tooltip: 'Fewer guests',
+            icon: const Icon(Icons.remove_rounded),
+            color: tokens.brand,
+            disabledColor: tokens.faint,
+          ),
+          SizedBox(
+            width: 32,
+            child: Text(
+              count?.toString() ?? '–',
+              key: const Key('guest-count-value'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: tokens.ink,
+                fontSize: 17.sp,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('guest-count-increment'),
+            onPressed: canIncrement
+                ? () {
+                    vibrateNow();
+                    onIncrement();
+                  }
+                : null,
+            tooltip: 'More guests',
+            icon: const Icon(Icons.add_rounded),
+            color: tokens.brand,
+            disabledColor: tokens.faint,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StartTimeSection extends StatelessWidget {
+  const _StartTimeSection({
+    required this.availability,
+    required this.selectedStartAt,
+    required this.guestCount,
+    required this.isLoading,
+    required this.error,
+    required this.onRetry,
+    required this.onSelected,
+  });
+
+  final FacilityAvailability availability;
+  final String? selectedStartAt;
+  final int? guestCount;
+  final bool isLoading;
+  final String? error;
+  final Future<void> Function() onRetry;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    if (isLoading) {
+      return _MessageCard(
+        key: const Key('availability-loading'),
+        message: 'Checking available start times...',
+        icon: Icons.hourglass_top_rounded,
+        color: tokens.brand,
+        trailing: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+    if (error != null) {
+      return _AvailabilityErrorCard(message: error!, onRetry: onRetry);
+    }
+    if (!availability.isActive) {
+      return _MessageCard(
+        key: const Key('facility-unavailable'),
+        message:
+            'This facility is currently ${availability.status} and cannot be booked.',
+        icon: Icons.block_rounded,
+        color: AppPalette.danger,
+      );
+    }
+    final starts = availability.availableStartTimes;
+    if (starts.isEmpty) {
+      return _MessageCard(
+        key: const Key('availability-empty'),
+        message: 'No available start times for this date and guest count. Try another date or guest count.',
+        icon: Icons.event_busy_outlined,
+        color: tokens.mutedStrong,
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final entry in starts)
+          _StartTimeChip(
+            key: Key('facility-start-${entry.startAt}'),
+            entry: entry,
+            selected: entry.startAt == selectedStartAt,
+            enabled:
+                guestCount == null || guestCount! <= entry.maxAvailableGuests,
+            onTap: () => onSelected(entry.startAt),
+          ),
+      ],
+    );
+  }
+}
+
+class _StartTimeChip extends StatelessWidget {
+  const _StartTimeChip({
     super.key,
-    required this.weekday,
-    required this.day,
-    required this.month,
+    required this.entry,
     required this.selected,
-    required this.tokens,
+    required this.enabled,
     required this.onTap,
   });
 
-  final String weekday;
-  final String day;
-  final String month;
+  final FacilityAvailableStartTime entry;
   final bool selected;
-  final AppThemeTokens tokens;
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? tokens.brand : tokens.surface,
-      borderRadius: BorderRadius.circular(18.r),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18.r),
-        child: Container(
-          width: 62,
-          padding: EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18.r),
-            border: Border.all(
-              color: selected ? tokens.brand : tokens.border,
-              width: selected ? 1.5 : 1,
+    final tokens = AppThemeTokens.of(context);
+    final foreground = selected
+        ? tokens.onBrand
+        : enabled
+        ? tokens.ink
+        : tokens.muted;
+    return Opacity(
+      opacity: enabled ? 1 : 0.55,
+      child: Material(
+        color: selected ? tokens.brand : tokens.surface,
+        borderRadius: BorderRadius.circular(14.r),
+        child: InkWell(
+          onTap: enabled
+              ? () {
+                  vibrateNow();
+                  onTap();
+                }
+              : null,
+          borderRadius: BorderRadius.circular(14.r),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(
+                color: selected ? tokens.brand : tokens.border,
+                width: selected ? 1.5 : 1,
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                weekday.toUpperCase(),
-                style: TextStyle(
-                  color: selected ? tokens.onBrand : tokens.muted,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.6,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  FacilityInstantLabel.timeLabel(entry.startAt),
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              4.h.heightBox(),
-              Text(
-                day,
-                style: TextStyle(
-                  color: selected ? tokens.onBrand : tokens.ink,
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.w600,
-                  height: 1,
+                2.h.heightBox(),
+                Text(
+                  'Up to ${entry.maxAvailableGuests} guests',
+                  style: TextStyle(
+                    color: selected
+                        ? tokens.onBrand.withValues(alpha: 0.85)
+                        : tokens.muted,
+                    fontSize: 14.sp,
+                  ),
                 ),
-              ),
-              4.h.heightBox(),
-              Text(
-                month,
-                style: TextStyle(
-                  color: selected
-                      ? tokens.onBrand.withValues(alpha: 0.85)
-                      : tokens.muted,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -486,83 +751,44 @@ class _DateChip extends StatelessWidget {
   }
 }
 
-class _DurationSelector extends StatelessWidget {
-  const _DurationSelector({required this.selected, required this.onSelected});
+class _DurationSection extends StatelessWidget {
+  const _DurationSection({
+    required this.selectedStart,
+    required this.selectedDuration,
+    required this.onSelected,
+  });
 
-  final int selected;
+  final FacilityAvailableStartTime? selectedStart;
+  final int? selectedDuration;
   final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
+    final start = selectedStart;
+    if (start == null) {
+      return Text(
+        'Select a start time to see its available durations.',
+        key: const Key('duration-hint'),
+        style: TextStyle(color: tokens.muted, fontSize: 14.sp),
+      );
+    }
     return Wrap(
+      key: Key('facility-durations-${start.startAt}'),
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final hours in FacilityController.reservationDurations)
+        for (final minutes in start.allowedDurationsMinutes)
           _SelectableChip(
-            key: Key('facility-duration-$hours'),
-            label: hours == 1 ? '1 hour' : '$hours hours',
-            selected: hours == selected,
+            key: Key('facility-duration-$minutes'),
+            label: FacilityInstantLabel.durationLabel(minutes),
+            selected: minutes == selectedDuration,
             tokens: tokens,
             onTap: () {
               vibrateNow();
-              onSelected(hours);
+              onSelected(minutes);
             },
           ),
-      ],
-    );
-  }
-}
-
-class _SlotSelector extends StatelessWidget {
-  const _SlotSelector({
-    required this.facility,
-    required this.selected,
-    required this.customTimeSelected,
-    required this.onSelected,
-    required this.onPickCustomTime,
-  });
-
-  final Facility facility;
-  final String? selected;
-  final bool customTimeSelected;
-  final ValueChanged<String> onSelected;
-  final VoidCallback onPickCustomTime;
-
-  static const _customLabel = 'Custom time';
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final slot in facility.availableSlots)
-          _SelectableChip(
-            key: Key('facility-slot-$slot'),
-            label: slot,
-            selected: slot == selected && !customTimeSelected,
-            tokens: tokens,
-            onTap: () {
-              vibrateNow();
-              onSelected(slot);
-            },
-          ),
-        _SelectableChip(
-          key: Key('facility-slot-custom'),
-          label: customTimeSelected && selected != null
-              ? selected!
-              : _customLabel,
-          leading: Icons.schedule_rounded,
-          selected: customTimeSelected,
-          tokens: tokens,
-          onTap: () {
-            vibrateNow();
-            onPickCustomTime();
-          },
-        ),
       ],
     );
   }
@@ -575,14 +801,12 @@ class _SelectableChip extends StatelessWidget {
     required this.selected,
     required this.tokens,
     required this.onTap,
-    this.leading,
   });
 
   final String label;
   final bool selected;
   final AppThemeTokens tokens;
   final VoidCallback onTap;
-  final IconData? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -593,8 +817,8 @@ class _SelectableChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14.r),
         child: Container(
-          constraints: BoxConstraints(minHeight: 44),
-          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(
@@ -602,88 +826,15 @@ class _SelectableChip extends StatelessWidget {
               width: selected ? 1.5 : 1,
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (leading != null) ...[
-                Icon(
-                  leading,
-                  size: 16,
-                  color: selected ? tokens.onBrand : tokens.mutedStrong,
-                ),
-                6.w.widthBox(),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected ? tokens.onBrand : tokens.ink,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? tokens.onBrand : tokens.ink,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ReservationInterval extends StatelessWidget {
-  const _ReservationInterval({required this.range, required this.error});
-
-  final AppTimeRange? range;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasError = error != null;
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
-        color: hasError
-            ? AppPalette.danger.withValues(alpha: 0.06)
-            : tokens.brandTint,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: hasError
-              ? AppPalette.danger.withValues(alpha: 0.3)
-              : tokens.brandBorder,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            hasError ? Icons.error_outline_rounded : Icons.schedule_rounded,
-            size: 18,
-            color: hasError ? AppPalette.danger : tokens.brand,
-          ),
-          10.w.widthBox(),
-          Expanded(
-            child: hasError
-                ? Text(
-                    error!,
-                    style: TextStyle(
-                      color: AppPalette.danger,
-                      fontSize: 14.sp,
-                      height: 1.35,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  )
-                : Text(
-                    range == null
-                        ? 'Pick a start time to see your time range.'
-                        : range!.label,
-                    style: TextStyle(
-                      color: range == null ? tokens.muted : tokens.brand,
-                      fontSize: range == null ? 12.5 : 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-          ),
-        ],
       ),
     );
   }
@@ -693,23 +844,26 @@ class _BookingSummary extends StatelessWidget {
   const _BookingSummary({
     required this.facility,
     required this.date,
+    required this.timezone,
+    required this.guestCount,
     required this.startTime,
-    required this.durationHours,
-    required this.range,
+    required this.durationMinutes,
   });
 
   final Facility facility;
   final String date;
+  final String timezone;
+  final int? guestCount;
   final String? startTime;
-  final int durationHours;
-  final AppTimeRange? range;
+  final int? durationMinutes;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     return Container(
+      key: const Key('facility-booking-summary'),
       width: double.infinity,
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: tokens.surface,
         borderRadius: BorderRadius.circular(20.r),
@@ -734,8 +888,16 @@ class _BookingSummary extends StatelessWidget {
             ],
           ),
           12.h.heightBox(),
-          _SummaryRow(label: 'Facility', value: displayFacilityName(facility.name)),
+          _SummaryRow(
+            label: 'Facility',
+            value: displayFacilityName(facility.name),
+          ),
           _SummaryRow(label: 'Date', value: date),
+          _SummaryRow(
+            label: 'Guests',
+            value: guestCount?.toString() ?? 'Not selected',
+            muted: guestCount == null,
+          ),
           _SummaryRow(
             label: 'Start time',
             value: startTime ?? 'Not selected',
@@ -743,14 +905,12 @@ class _BookingSummary extends StatelessWidget {
           ),
           _SummaryRow(
             label: 'Duration',
-            value: durationHours == 1 ? '1 hour' : '$durationHours hours',
+            value: durationMinutes == null
+                ? 'Not selected'
+                : FacilityInstantLabel.durationLabel(durationMinutes),
+            muted: durationMinutes == null,
           ),
-          _SummaryRow(
-            label: 'Reservation time',
-            value: range?.label ?? 'Not selected',
-            muted: range == null,
-            emphasis: range != null,
-          ),
+          _SummaryRow(label: 'Timezone', value: timezone),
         ],
       ),
     );
@@ -762,19 +922,17 @@ class _SummaryRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.muted = false,
-    this.emphasis = false,
   });
 
   final String label;
   final String value;
   final bool muted;
-  final bool emphasis;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -790,14 +948,136 @@ class _SummaryRow extends StatelessWidget {
               value,
               textAlign: TextAlign.right,
               style: TextStyle(
-                color: muted
-                    ? tokens.muted
-                    : (emphasis ? tokens.brand : tokens.ink),
+                color: muted ? tokens.muted : tokens.ink,
                 fontSize: 14.sp,
-                fontWeight: emphasis ? FontWeight.w500 : FontWeight.w500,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PendingNotice extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return _MessageCard(
+      key: const Key('pending-approval-notice'),
+      message: 'Reservations start as pending. Capacity is only reserved after management confirms your request.',
+      icon: Icons.info_outline_rounded,
+      color: tokens.brand,
+    );
+  }
+}
+
+class _AvailabilityErrorCard extends StatelessWidget {
+  const _AvailabilityErrorCard({required this.message, required this.onRetry});
+
+  final String message;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return Container(
+      key: const Key('availability-error'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppPalette.danger.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: AppPalette.danger.withValues(alpha: 0.28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.error_outline_rounded,
+                size: 18,
+                color: AppPalette.danger,
+              ),
+              8.w.widthBox(),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    color: AppPalette.danger,
+                    fontSize: 14.sp,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          8.h.heightBox(),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('availability-retry'),
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 17),
+              label: const Text('Try again'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: tokens.brand,
+                side: BorderSide(color: tokens.border),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MessageCard extends StatelessWidget {
+  const _MessageCard({
+    super.key,
+    required this.message,
+    required this.icon,
+    required this.color,
+    this.trailing,
+  });
+
+  final String message;
+  final IconData icon;
+  final Color color;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          9.w.widthBox(),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                color: color,
+                fontSize: 14.sp,
+                height: 1.35,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          if (trailing != null) ...[9.w.widthBox(), trailing!],
         ],
       ),
     );

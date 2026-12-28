@@ -296,7 +296,6 @@ class _FacilityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final available = facility.availableSlots.isNotEmpty;
     return InkWell(
       onTap: () {
         vibrateNow();
@@ -359,7 +358,6 @@ class _FacilityCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        _AvailabilityBadge(available: available),
                       ],
                     ),
                   ),
@@ -432,21 +430,10 @@ class _FacilityCard extends StatelessWidget {
                       ),
                       5.w.widthBox(),
                       Text(
-                        '${facility.capacity} capacity',
+                        'Up to ${facility.capacity} guests',
                         style: TextStyle(
                           color: tokens.mutedStrong,
                           fontSize: 14.sp,
-                        ),
-                      ),
-                      Spacer(),
-                      Text(
-                        available ? 'Available' : 'Fully booked',
-                        style: TextStyle(
-                          color: available
-                              ? Color(0xFF087F5B)
-                              : Color(0xFFC2410C),
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -476,32 +463,6 @@ class _FacilityCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AvailabilityBadge extends StatelessWidget {
-  const _AvailabilityBadge({required this.available});
-
-  final bool available;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: tokens.brandTint.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Text(
-        available ? 'Available' : 'Fully booked',
-        style: TextStyle(
-          color: available ? Color(0xFF087F5B) : Color(0xFFC2410C),
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -1,36 +1,31 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/app_dates.dart';
-import '../../../../core/utils/app_times.dart';
+import '../../../../core/utils/idempotency_key.dart';
 import '../../domain/entities/facility.dart';
+import '../../domain/entities/facility_availability.dart';
 import '../../domain/entities/facility_reservation_status.dart';
 import '../../domain/usecases/facility_usecases.dart';
 
 class FacilityController extends GetxController {
   FacilityController(this.useCases);
 
-  /// Today plus the next five days.
-  static const reservationWindowDays = 6;
-
-  /// How long a reservation may run for, in hours.
-  static const reservationDurations = <int>[1, 2, 3];
-
   final FacilityUseCases useCases;
   final facilities = <Facility>[].obs;
   final reservations = <FacilityReservation>[].obs;
   final selectedFacility = Rxn<Facility>();
-  final selectedDate = AppDates.format(_today).obs;
-  final selectedSlot = RxnString();
 
-  /// Set when the resident picks their own time instead of one of the
-  /// predefined slots, and cleared as soon as they pick a predefined one.
-  final customTime = Rxn<TimeOfDay>();
+  /// Facilities API state for the booking screen. Nothing here is loaded on
+  /// app startup: [startBooking] is called only when the booking screen opens.
+  final availability = Rxn<FacilityAvailability>();
+  final isAvailabilityLoading = false.obs;
+  final availabilityError = RxnString();
+  final selectedDate = RxnString();
+  final selectedGuestCount = RxnInt();
+  final selectedStartAt = RxnString();
+  final selectedDurationMinutes = RxnInt();
 
-  /// How long the reservation runs for. Always one of [reservationDurations],
-  /// so the resident never has to pick an end time themselves.
-  final selectedDurationHours = 1.obs;
   final isLoading = false.obs;
 
   /// Tracked separately from [isLoading] so the facilities grid is not blanked
@@ -41,71 +36,95 @@ class FacilityController extends GetxController {
   final reservationsError = RxnString();
   final bookingSuccess = Rxn<FacilityReservation>();
 
-  /// The bookable window, generated from the current date so the chips always
-  /// start at today.
-  List<String> get reservationDates => List.generate(
-    reservationWindowDays,
-    (index) => AppDates.format(
-      DateTime(_today.year, _today.month, _today.day + index),
-    ),
-  );
+  int _availabilitySequence = 0;
+  String? _lastAvailabilityRequestKey;
+  String? _reservationIdempotencyKey;
+  String? _reservationIdempotencySignature;
 
-  /// The selected date read out in full, for the dialog and the success page.
-  String get selectedDateLong =>
-      AppDates.formatLong(AppDates.parse(selectedDate.value));
-
-  /// The start time as a label, whether it came from a slot or the picker.
-  String? get selectedStartTimeLabel {
-    final time = customTime.value;
-    if (time != null) {
-      return AppTimes.format(time);
-    }
-    return selectedSlot.value;
+  List<String> get availableDates {
+    final current = availability.value;
+    if (current == null) return const <String>[];
+    final dates = current.bookingWindow.dates;
+    final selected = selectedDate.value;
+    if (dates.isEmpty && selected != null) return <String>[selected];
+    return dates;
   }
 
-  /// Start plus the chosen duration. Null until a start time is picked.
-  AppTimeRange? get reservationRange {
-    final start = selectedStartTimeLabel;
-    if (start == null) {
-      return null;
-    }
-    return AppTimeRange.fromLabel(start, selectedDurationHours.value);
+  int? get minCapacity => availability.value?.minCapacity;
+  int? get maxCapacity => availability.value?.maxCapacity;
+
+  FacilityAvailableStartTime? get selectedStartEntry =>
+      availability.value?.startTimeAt(selectedStartAt.value);
+
+  /// Only durations valid for the currently selected start time.
+  List<int> get selectedStartDurations =>
+      selectedStartEntry?.allowedDurationsMinutes ?? const <int>[];
+
+  String get selectedDateLong {
+    final parsed = FacilityLocalDate.tryParse(selectedDate.value);
+    if (parsed == null) return 'Not selected';
+    return AppDates.formatLong(parsed);
   }
 
-  /// Why the current start time and duration cannot be booked, or null when they
-  /// are fine. Checked against the facility's own opening hours so the app does
-  /// not invent availability.
-  String? get durationError {
+  bool get canSubmitReservation {
     final facility = selectedFacility.value;
-    final range = reservationRange;
-    if (facility == null || range == null) {
-      return null;
+    final current = availability.value;
+    final entry = selectedStartEntry;
+    final date = selectedDate.value;
+    final guest = selectedGuestCount.value;
+    final duration = selectedDurationMinutes.value;
+    if (facility == null ||
+        current == null ||
+        !current.isActive ||
+        isAvailabilityLoading.value ||
+        availabilityError.value != null ||
+        date == null ||
+        current.date != date ||
+        guest == null ||
+        !current.isValidGuestCount(guest) ||
+        entry == null ||
+        guest > entry.maxAvailableGuests ||
+        duration == null) {
+      return false;
     }
-    final closing = AppTimes.parse(_closingTime(facility.openingHours));
-    if (closing == null) {
-      return null;
+    return entry.allowedDurationsMinutes.contains(duration);
+  }
+
+  String? get submissionHint {
+    final current = availability.value;
+    if (selectedFacility.value == null) {
+      return 'Choose a facility first.';
     }
-    if (!range.nextDay && _isAfter(range.end, closing)) {
-      return 'A ${selectedDurationHours.value} hour booking would run past '
-          '${facility.openingHours.split('–').last.trim()}. Pick an earlier '
-          'time or a shorter duration.';
+    if (current == null) {
+      return isAvailabilityLoading.value
+          ? 'Loading availability...'
+          : 'Load availability to continue.';
     }
-    if (range.nextDay) {
-      return 'A ${selectedDurationHours.value} hour booking would run past '
-          'midnight. Pick an earlier time or a shorter duration.';
+    if (!current.isActive) {
+      return 'This facility is not currently accepting reservations.';
+    }
+    if (isAvailabilityLoading.value) return 'Checking availability...';
+    if (availabilityError.value != null) {
+      return 'Availability could not be loaded. Retry to continue.';
+    }
+    final entry = selectedStartEntry;
+    final guest = selectedGuestCount.value;
+    if (entry != null && guest != null && guest > entry.maxAvailableGuests) {
+      return 'Guest count exceeds capacity for this start time.';
+    }
+    if (selectedStartAt.value == null) {
+      if (current.availableStartTimes.isEmpty) {
+        return 'No start times are available for this date and guest count.';
+      }
+      return 'Select an available start time.';
+    }
+    if (selectedDurationMinutes.value == null) {
+      return 'Select a duration.';
     }
     return null;
   }
 
-  /// Nothing is submitted until the resident has picked a date, a start time and
-  /// a duration that fits inside the facility's opening hours.
-  bool get canConfirmBooking =>
-      selectedFacility.value != null &&
-      selectedDate.value.isNotEmpty &&
-      reservationRange != null &&
-      durationError == null;
-
-  /// Reservations whose start time is still ahead of us, soonest first.
+  /// Reservations whose start instant is still ahead, soonest first.
   List<FacilityReservation> get upcomingReservations {
     final upcoming = reservations
         .where((reservation) => !isReservationPast(reservation))
@@ -121,11 +140,6 @@ class FacilityController extends GetxController {
         .toList();
     past.sort((a, b) => reservationStart(b).compareTo(reservationStart(a)));
     return past;
-  }
-
-  static DateTime get _today {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
   }
 
   @override
@@ -173,120 +187,136 @@ class FacilityController extends GetxController {
 
   void selectFacility(Facility facility) {
     selectedFacility.value = facility;
-    selectedSlot.value = null;
-    customTime.value = null;
+    _resetAvailability();
     bookingSuccess.value = null;
     errorMessage.value = null;
   }
 
+  /// Opens the booking flow for [facility] without sending any date or guest
+  /// count, so the server chooses the initial date.
+  Future<void> startBooking({Facility? facility}) async {
+    final target = facility ?? selectedFacility.value;
+    if (target == null) return;
+    selectedFacility.value = target;
+    _resetAvailability();
+    bookingSuccess.value = null;
+    errorMessage.value = null;
+    await _loadAvailability(force: true);
+  }
+
+  /// Retries the current availability selection (including the first load).
+  Future<void> retryAvailability() => _loadAvailability(force: true);
+
   void selectDate(String date) {
+    final current = availability.value;
+    if (FacilityLocalDate.tryParse(date) == null) return;
+    if (current != null && !current.bookingWindow.contains(date)) return;
+    if (selectedDate.value == date) return;
     selectedDate.value = date;
+    _clearStartAndDuration();
+    errorMessage.value = null;
+    _loadAvailability();
   }
 
-  void selectSlot(String slot) {
-    customTime.value = null;
-    selectedSlot.value = slot;
+  /// Validates [value] against the facility's API-provided capacity range and
+  /// requests fresh availability for the new guest count.
+  bool setGuestCount(int value) {
+    final current = availability.value;
+    if (current == null || !current.isValidGuestCount(value)) return false;
+    if (selectedGuestCount.value == value) return true;
+    selectedGuestCount.value = value;
+    _clearStartAndDuration();
+    errorMessage.value = null;
+    _loadAvailability();
+    return true;
   }
 
-  /// Stores a time the resident typed into the picker. The end time is derived
-  /// from this and the duration rather than being picked separately.
-  void selectCustomTime(TimeOfDay time) {
-    customTime.value = time;
-    selectedSlot.value = AppTimes.format(time);
+  bool incrementGuestCount() {
+    final guest = selectedGuestCount.value;
+    if (guest == null) return false;
+    return setGuestCount(guest + 1);
   }
 
-  /// The selected duration always has to be one the app offers.
-  void selectDuration(int hours) {
-    if (!reservationDurations.contains(hours)) {
+  bool decrementGuestCount() {
+    final guest = selectedGuestCount.value;
+    if (guest == null) return false;
+    return setGuestCount(guest - 1);
+  }
+
+  /// Selects a backend-provided start time. Any previously selected duration
+  /// belonged to a different start time and is cleared.
+  void selectStartTime(String startAt) {
+    if (isAvailabilityLoading.value || availabilityError.value != null) return;
+    final current = availability.value;
+    final entry = current?.startTimeAt(startAt);
+    if (current == null || !current.isActive || entry == null) return;
+    final guest = selectedGuestCount.value;
+    if (guest != null && guest > entry.maxAvailableGuests) return;
+    if (selectedStartAt.value == startAt) return;
+    selectedStartAt.value = startAt;
+    selectedDurationMinutes.value = null;
+    errorMessage.value = null;
+  }
+
+  /// Selects a duration only when it belongs to the currently selected start.
+  void selectDuration(int minutes) {
+    if (isAvailabilityLoading.value || availabilityError.value != null) return;
+    final entry = selectedStartEntry;
+    if (entry == null || !entry.allowedDurationsMinutes.contains(minutes)) {
       return;
     }
-    selectedDurationHours.value = hours;
+    selectedDurationMinutes.value = minutes;
+    errorMessage.value = null;
   }
 
-  static String customSlotLabel(TimeOfDay time) => AppTimes.format(time);
-
-  bool get isCustomTimeSelected => customTime.value != null;
-
-  /// Mirrors `TimeOfDay.format` for the default locale, kept here so the label
-  /// can be produced without a build context.
-  static String formatTime(TimeOfDay time) => AppTimes.format(time);
-
-  Future<Facility?> getFacility(String id) {
-    return useCases.getFacility(id);
-  }
-
-  /// Used by the reservation list to show the facility's photo and name.
-  Facility? facilityById(String id) => _findFacility(id);
-
-  bool isBookingNow() => isBooking.value;
-
-  /// Guards the submit so a second tap while the request is in flight is a
-  /// no-op rather than a duplicate booking.
-  Future<FacilityReservation?> bookSelectedSlot() async {
-    if (isBooking.value) {
-      return null;
-    }
+  /// Submits the selected values to the backend, which revalidates final
+  /// availability, capacity and conflicts.
+  Future<FacilityReservation?> submitReservation() async {
+    if (isBooking.value) return null;
     final facility = selectedFacility.value;
-    if (facility == null) {
-      errorMessage.value = 'Choose a facility first.';
+    final entry = selectedStartEntry;
+    final date = selectedDate.value;
+    final guest = selectedGuestCount.value;
+    final duration = selectedDurationMinutes.value;
+    if (facility == null ||
+        !canSubmitReservation ||
+        entry == null ||
+        date == null ||
+        guest == null ||
+        duration == null) {
+      errorMessage.value =
+          submissionHint ?? 'Complete all reservation selections.';
       return null;
     }
-    // A custom time is not one of the facility's predefined slots, so it only
-    // has to match the time the resident just chose.
-    final usesCustomTime = isCustomTimeSelected;
-    final start = selectedStartTimeLabel;
-    final range = reservationRange;
-    if (start == null || range == null) {
-      errorMessage.value = 'Choose a start time.';
-      return null;
-    }
-    final durationProblem = durationError;
-    if (durationProblem != null) {
-      errorMessage.value = durationProblem;
-      return null;
-    }
-    if (!usesCustomTime && !facility.availableSlots.contains(start)) {
-      errorMessage.value = 'Choose an available time slot.';
-      return null;
+
+    final request = FacilityReservationRequest(
+      facilityId: facility.id,
+      date: date,
+      startAt: entry.startAt,
+      durationMinutes: duration,
+      guestCount: guest,
+    );
+    final signature =
+        '${request.facilityId}|${request.date}|${request.startAt}|'
+        '${request.durationMinutes}|${request.guestCount}';
+    if (_reservationIdempotencyKey == null ||
+        _reservationIdempotencySignature != signature) {
+      _reservationIdempotencyKey = IdempotencyKey.generate();
+      _reservationIdempotencySignature = signature;
     }
 
     isBooking.value = true;
     errorMessage.value = null;
     try {
-      final reservation = await useCases.createReservation(
-        FacilityReservation(
-          // The reference is assigned by the data source, standing in for the
-          // backend that will own it.
-          id: '',
-          facilityId: facility.id,
-          facilityName: facility.name,
-          date: selectedDate.value,
-          // Stored as the full interval, which is what the resident booked.
-          time: range.label,
-          status: 'Confirmed',
-          createdAt: AppDates.format(_today),
-          isCustomTime: usesCustomTime,
-          startTime: start,
-          durationHours: selectedDurationHours.value,
-        ),
+      final created = await useCases.createReservation(
+        request,
+        idempotencyKey: _reservationIdempotencyKey!,
       );
-      reservations.insert(0, reservation);
-      // Only a predefined slot is consumed from the list; a custom time does
-      // not take one of the facility's slots away.
-      final updatedFacility = usesCustomTime
-          ? facility
-          : facility.copyWith(
-              availableSlots: facility.availableSlots
-                  .where((item) => item != start)
-                  .toList(),
-            );
-      final index = facilities.indexWhere((item) => item.id == facility.id);
-      if (index != -1) {
-        facilities[index] = updatedFacility;
-        selectedFacility.value = updatedFacility;
-      }
-      bookingSuccess.value = reservation;
-      return reservation;
+      reservations.insert(0, created);
+      bookingSuccess.value = created;
+      _reservationIdempotencyKey = null;
+      _reservationIdempotencySignature = null;
+      return created;
     } on AppException catch (error) {
       errorMessage.value = error.message;
       return null;
@@ -298,6 +328,82 @@ class FacilityController extends GetxController {
     }
   }
 
+  Facility? facilityById(String id) => _findFacility(id);
+
+  Future<void> _loadAvailability({bool force = false}) async {
+    final facility = selectedFacility.value;
+    if (facility == null) return;
+    final date = selectedDate.value;
+    final guest = selectedGuestCount.value;
+    final requestKey =
+        '${facility.id}|${date ?? ''}|${guest?.toString() ?? ''}';
+    if (!force && requestKey == _lastAvailabilityRequestKey) return;
+    _lastAvailabilityRequestKey = requestKey;
+
+    final sequence = ++_availabilitySequence;
+    isAvailabilityLoading.value = true;
+    availabilityError.value = null;
+    try {
+      final response = await useCases.getAvailability(
+        facility.id,
+        date: date,
+        guestCount: guest,
+      );
+      if (sequence != _availabilitySequence) return;
+
+      availability.value = response;
+      // The backend owns the selected date, including the initial request.
+      selectedDate.value = response.date;
+      final currentGuest = selectedGuestCount.value;
+      if (currentGuest == null || !response.isValidGuestCount(currentGuest)) {
+        selectedGuestCount.value = response.minCapacity;
+      }
+
+      final entry = response.startTimeAt(selectedStartAt.value);
+      final activeGuest = selectedGuestCount.value;
+      if (entry == null ||
+          (activeGuest != null && activeGuest > entry.maxAvailableGuests)) {
+        selectedStartAt.value = null;
+        selectedDurationMinutes.value = null;
+      } else {
+        final duration = selectedDurationMinutes.value;
+        if (duration != null &&
+            !entry.allowedDurationsMinutes.contains(duration)) {
+          selectedDurationMinutes.value = null;
+        }
+      }
+    } on AppException catch (error) {
+      if (sequence != _availabilitySequence) return;
+      availabilityError.value = error.message;
+      _clearStartAndDuration();
+    } catch (_) {
+      if (sequence != _availabilitySequence) return;
+      availabilityError.value = 'Unable to load availability.';
+      _clearStartAndDuration();
+    } finally {
+      if (sequence == _availabilitySequence) {
+        isAvailabilityLoading.value = false;
+      }
+    }
+  }
+
+  void _resetAvailability() {
+    _availabilitySequence++;
+    _lastAvailabilityRequestKey = null;
+    availability.value = null;
+    availabilityError.value = null;
+    isAvailabilityLoading.value = false;
+    selectedDate.value = null;
+    selectedGuestCount.value = null;
+    selectedStartAt.value = null;
+    selectedDurationMinutes.value = null;
+  }
+
+  void _clearStartAndDuration() {
+    selectedStartAt.value = null;
+    selectedDurationMinutes.value = null;
+  }
+
   Facility? _findFacility(String id) {
     for (final facility in facilities) {
       if (facility.id == id) {
@@ -306,13 +412,4 @@ class FacilityController extends GetxController {
     }
     return null;
   }
-
-  /// The closing time from a label such as `6:00 AM – 10:00 PM`.
-  String _closingTime(String openingHours) {
-    final parts = openingHours.split('–');
-    return parts.length > 1 ? parts.last.trim() : openingHours.trim();
-  }
-
-  static bool _isAfter(TimeOfDay value, TimeOfDay other) =>
-      value.hour * 60 + value.minute > other.hour * 60 + other.minute;
 }

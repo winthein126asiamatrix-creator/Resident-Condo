@@ -54,40 +54,30 @@ class FacilityDetailPage extends GetView<FacilityController> {
                 children: [
                   _Line(label: 'Location', value: current.location),
                   _Line(label: 'Opening hours', value: current.openingHours),
-                  _Line(label: 'Capacity', value: '${current.capacity} people'),
+                  _Line(
+                    label: 'Capacity',
+                    value: 'Up to ${current.capacity} guests',
+                  ),
                   _Line(label: 'Rules', value: current.rules),
                 ],
               ),
             ),
             16.h.heightBox(),
-            _Section(
-              title: 'Available slots',
-              child: current.availableSlots.isEmpty
-                  ? Text(
-                      'No slots available',
-                      style: TextStyle(color: tokens.muted),
-                    )
-                  : Wrap(
-                      spacing: 8,
-                      children: current.availableSlots
-                          .map(
-                            (slot) => Chip(
-                              label: Text(slot),
-                              avatar: Icon(Icons.schedule_outlined, size: 16),
-                            ),
-                          )
-                          .toList(),
-                    ),
+            Text(
+              'Live start times, durations and guest limits are confirmed on the booking screen.',
+              style: TextStyle(
+                color: tokens.muted,
+                fontSize: 14.sp,
+                height: 1.4,
+              ),
             ),
             20.h.heightBox(),
             FilledButton.icon(
-              onPressed: current.availableSlots.isEmpty
-                  ? null
-                  : () {
-                      vibrateNow();
-                      controller.selectFacility(current);
-                      Get.toNamed(AppRoutes.facilityReserve);
-                    },
+              onPressed: () {
+                vibrateNow();
+                controller.selectFacility(current);
+                Get.toNamed(AppRoutes.facilityReserve);
+              },
               icon: Icon(Icons.event_available_rounded, size: 18),
               label: Text('Reserve facility'),
               style: FilledButton.styleFrom(

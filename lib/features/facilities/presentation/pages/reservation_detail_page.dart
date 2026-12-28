@@ -70,12 +70,25 @@ class ReservationDetailPage extends StatelessWidget {
                 ),
                 AppLabelValueRow(label: 'Time', value: reservation.time),
                 AppLabelValueRow(
+                  label: 'Guests',
+                  value: '${reservation.guestCount}',
+                ),
+                AppLabelValueRow(
+                  label: 'Duration',
+                  value: reservation.durationLabel,
+                ),
+                AppLabelValueRow(
                   label: 'Status',
                   valueWidget: Align(
                     alignment: Alignment.centerRight,
                     child: ReservationStatusBadge(reservation: reservation),
                   ),
                 ),
+                if (reservation.rejectionReason != null)
+                  AppLabelValueRow(
+                    label: 'Rejection reason',
+                    value: reservation.rejectionReason!,
+                  ),
                 if (reservation.id.isNotEmpty)
                   AppLabelValueRow(
                     label: 'Reservation',
@@ -83,7 +96,7 @@ class ReservationDetailPage extends StatelessWidget {
                   ),
                 if (reservation.createdAt.isNotEmpty)
                   AppLabelValueRow(
-                    label: 'Booked on',
+                    label: 'Requested on',
                     value: reservation.createdAt,
                   ),
               ],
@@ -103,7 +116,7 @@ class ReservationDetailPage extends StatelessWidget {
                   ),
                   AppLabelValueRow(
                     label: 'Capacity',
-                    value: '${facility.capacity} people',
+                    value: 'Up to ${facility.capacity} guests',
                   ),
                 ],
               ),

@@ -9,6 +9,7 @@ import 'facility.dart';
 enum FacilityReservationStatus {
   confirmed,
   pending,
+  rejected,
   cancelled,
   completed,
   upcoming,
@@ -18,6 +19,7 @@ enum FacilityReservationStatus {
     return switch (value.trim().toLowerCase()) {
       'confirmed' => FacilityReservationStatus.confirmed,
       'pending' => FacilityReservationStatus.pending,
+      'rejected' => FacilityReservationStatus.rejected,
       'cancelled' || 'canceled' => FacilityReservationStatus.cancelled,
       'completed' => FacilityReservationStatus.completed,
       'upcoming' => FacilityReservationStatus.upcoming,
@@ -25,46 +27,44 @@ enum FacilityReservationStatus {
     };
   }
 
-  /// Whether the slot has already been used, which is what puts a reservation
-  /// in the past group.
+  /// Whether the reservation is already finished and belongs in Past.
   bool get isPast =>
       this == FacilityReservationStatus.completed ||
-      this == FacilityReservationStatus.cancelled;
+      this == FacilityReservationStatus.cancelled ||
+      this == FacilityReservationStatus.rejected;
 }
 
-/// The moment a reservation starts, used to sort and group the list.
+/// Absolute start instant of a reservation, normalised to UTC for sorting.
 ///
-/// Times are stored as labels such as `6:00 PM` or `Custom · 7:45 AM`. Anything
-/// unrecognised falls back to the start of the day, so an unknown format never
-/// hides a reservation.
-DateTime reservationStart(FacilityReservation reservation) {
-  final date = AppDates.parse(reservation.date);
-  final (hour, minute) = _parseTime(reservation.time);
-  return DateTime(date.year, date.month, date.day, hour, minute);
-}
+/// Reads the RFC 3339 `start_at` instant with its explicit offset instead of
+/// parsing a display label or using the device's timezone. Records without a
+/// usable instant sort at the start of the list without hiding the record.
+DateTime reservationStart(FacilityReservation reservation) =>
+    _parseInstant(reservation.startAt) ??
+    DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
 
-/// True once the reservation's start time has gone by. A cancelled reservation
-/// is always past, whatever its date says.
-bool isReservationPast(FacilityReservation reservation) {
+/// True once the start instant has passed, or when the status is already
+/// finished. The comparison is between absolute instants and never uses the
+/// device timezone.
+bool isReservationPast(FacilityReservation reservation, {DateTime? now}) {
   if (FacilityReservationStatus.fromLabel(reservation.status).isPast) {
     return true;
   }
-  return reservationStart(reservation).isBefore(DateTime.now());
+  final start = _parseInstant(reservation.startAt);
+  if (start == null) return false;
+  return !start.isAfter((now ?? DateTime.now()).toUtc());
 }
 
-(int, int) _parseTime(String value) {
-  final match = RegExp(r'(\d{1,2}):(\d{2})\s*([AaPp][Mm])').firstMatch(value);
-  if (match == null) {
-    return (0, 0);
-  }
-  var hour = int.parse(match.group(1)!);
-  final minute = int.parse(match.group(2)!);
-  final isPm = match.group(3)!.toLowerCase() == 'pm';
-  if (isPm && hour != 12) {
-    hour += 12;
-  }
-  if (!isPm && hour == 12) {
-    hour = 0;
-  }
-  return (hour, minute);
+final RegExp _instantPattern = RegExp(
+  r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$',
+);
+
+DateTime? _parseInstant(String? value) {
+  final text = value?.trim() ?? '';
+  if (text.isEmpty || !_instantPattern.hasMatch(text)) return null;
+  return DateTime.tryParse(text)?.toUtc();
 }
+
+/// Kept for callers that still need a calendar date from a reservation.
+DateTime reservationDate(FacilityReservation reservation) =>
+    AppDates.parse(reservation.date);

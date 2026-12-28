@@ -4,30 +4,20 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
-
 import '../../../../core/theme/app_palette.dart';
-
-import '../../../../core/theme/app_theme_tokens.dart';
-
 import '../../../../core/theme/app_spacing.dart';
-
+import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_dates.dart';
-
 import '../../../../core/widgets/app_card.dart';
-
 import '../../../../core/widgets/app_detail_app_bar.dart';
-
 import '../../../../core/widgets/app_primary_action.dart';
-
 import '../../../../core/widgets/app_section.dart';
-
 import '../../domain/entities/facility.dart';
-
 import '../widgets/facility_labels.dart';
-
 import '../widgets/reservation_status_badge.dart';
 
-/// Success state shown once a reservation has actually been created.
+/// Pending state shown once a reservation request has been accepted by the
+/// backend. Capacity is not reserved until management confirms it.
 class BookingConfirmedPage extends StatelessWidget {
   const BookingConfirmedPage({required this.reservation, super.key});
 
@@ -37,14 +27,13 @@ class BookingConfirmedPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     return Scaffold(
-      // The same custom bar as the reservation and maintenance screens.
       appBar: AppDetailAppBar(
-        title: 'Reservation Confirmed',
-        subtitle: 'Your booking is complete',
+        title: 'Request Submitted',
+        subtitle: 'Waiting for management approval',
         onBack: () => Get.offAllNamed(AppRoutes.home),
       ),
       body: ListView(
-        key: Key('booking-confirmed-scroll'),
+        key: const Key('booking-confirmed-scroll'),
         padding: EdgeInsets.fromLTRB(
           AppSpacing.gutter,
           26,
@@ -61,16 +50,16 @@ class BookingConfirmedPage extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.check_rounded,
-                color: AppPalette.success,
-                size: 48,
+                Icons.hourglass_top_rounded,
+                color: tokens.brand,
+                size: 44,
               ),
             ),
           ),
           22.h.heightBox(),
           Text(
-            'Reservation Confirmed',
-            key: Key('booking-confirmed-title'),
+            'Reservation Pending',
+            key: const Key('booking-confirmed-title'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 24.sp,
@@ -80,13 +69,13 @@ class BookingConfirmedPage extends StatelessWidget {
           ),
           8.h.heightBox(),
           Text(
-            'Your facility reservation has been successfully confirmed.',
+            'Your request has been submitted. Management will review availability and capacity before confirming it.',
             textAlign: TextAlign.center,
             style: TextStyle(color: tokens.muted, height: 1.4),
           ),
           26.h.heightBox(),
           AppCard(
-            key: Key('booking-confirmed-summary'),
+            key: const Key('booking-confirmed-summary'),
             child: Column(
               children: [
                 AppLabelValueRow(
@@ -99,6 +88,18 @@ class BookingConfirmedPage extends StatelessWidget {
                   value: AppDates.formatLong(AppDates.parse(reservation.date)),
                 ),
                 AppLabelValueRow(label: 'Time', value: reservation.time),
+                AppLabelValueRow(
+                  label: 'Guests',
+                  value: '${reservation.guestCount}',
+                ),
+                AppLabelValueRow(
+                  label: 'Duration',
+                  value: reservation.durationLabel,
+                ),
+                AppLabelValueRow(
+                  label: 'Timezone',
+                  value: reservation.timezone,
+                ),
                 AppLabelValueRow(
                   label: 'Status',
                   valueWidget: Align(
@@ -116,21 +117,43 @@ class BookingConfirmedPage extends StatelessWidget {
           ),
           22.h.heightBox(),
           AppPrimaryAction(
-            key: Key('booking-confirmed-done'),
+            key: const Key('booking-confirmed-done'),
             onPressed: () => Get.offAllNamed(AppRoutes.myReservations),
-            label: 'Done',
-            icon: Icons.check_rounded,
+            label: 'View My Reservations',
+            icon: Icons.event_note_rounded,
           ),
           12.h.heightBox(),
           Center(
             child: TextButton.icon(
-              key: Key('booking-confirmed-facilities'),
+              key: const Key('booking-confirmed-facilities'),
               onPressed: () => Get.offAllNamed(AppRoutes.home),
-              icon: Icon(Icons.event_available_rounded, size: 18),
-              label: Text('Back to Facilities'),
+              icon: const Icon(Icons.event_available_rounded, size: 18),
+              label: const Text('Back to Facilities'),
               style: TextButton.styleFrom(foregroundColor: tokens.brand),
             ),
           ),
+          if (reservation.rejectionReason != null) ...[
+            16.h.heightBox(),
+            AppCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: AppPalette.danger,
+                  ),
+                  8.w.widthBox(),
+                  Expanded(
+                    child: Text(
+                      reservation.rejectionReason!,
+                      style: TextStyle(color: AppPalette.danger, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

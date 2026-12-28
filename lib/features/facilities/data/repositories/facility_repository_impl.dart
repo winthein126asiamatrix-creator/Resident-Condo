@@ -1,11 +1,14 @@
 import '../../domain/entities/facility.dart';
+import '../../domain/entities/facility_availability.dart';
 import '../../domain/repositories/facility_repository.dart';
 import '../datasources/facility_local_data_source.dart';
+import '../datasources/facility_remote_data_source.dart';
 
 class FacilityRepositoryImpl implements FacilityRepository {
-  const FacilityRepositoryImpl(this.localDataSource);
+  const FacilityRepositoryImpl(this.localDataSource, this.remoteDataSource);
 
   final FacilityLocalDataSource localDataSource;
+  final FacilityRemoteDataSource remoteDataSource;
 
   @override
   Future<List<Facility>> getFacilities() async {
@@ -25,9 +28,26 @@ class FacilityRepositoryImpl implements FacilityRepository {
   }
 
   @override
+  Future<FacilityAvailability> getAvailability(
+    String facilityId, {
+    String? date,
+    int? guestCount,
+  }) {
+    return remoteDataSource.getAvailability(
+      facilityId,
+      date: date,
+      guestCount: guestCount,
+    );
+  }
+
+  @override
   Future<FacilityReservation> createReservation(
-    FacilityReservation reservation,
-  ) {
-    return localDataSource.createReservation(reservation);
+    FacilityReservationRequest request, {
+    required String idempotencyKey,
+  }) {
+    return remoteDataSource.createReservation(
+      request,
+      idempotencyKey: idempotencyKey,
+    );
   }
 }

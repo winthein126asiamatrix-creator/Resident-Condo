@@ -304,7 +304,7 @@ class RecentInvoiceModel extends RecentInvoice {
       dueDate: _asDate(json['due_date']),
       hasPendingPayment: json['has_pending_payment'] ?? false,
       pendingPaymentReference: json['pending_payment_reference'],
-      invoiceLabel: json['invoice_type']['label'],
+      invoiceLabel: json['invoice_type']['label'] ?? '',
     );
   }
 

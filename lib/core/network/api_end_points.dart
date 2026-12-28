@@ -78,17 +78,19 @@ abstract final class ApiEndPoints {
 
   // --- Facilities ----------------------------------------------------------
 
-  static const String facilities = '/api/facilities';
-  static const String facilityReservations = '/api/facilities/reservations';
-  static const String facilityAvailability = '/api/facilities/availability';
+  /// `GET /api/v1/facilities/{facility_id}/availability`.
+  ///
+  /// The base URL already ends with `/api/v1`, so the path starts at
+  /// `/facilities`.
+  static String facilityAvailability(String facilityId) =>
+      '/facilities/${Uri.encodeComponent(facilityId)}/availability';
 
-  static String facility(int id) => '/api/facilities/$id';
+  /// `POST /api/v1/facility-reservations`.
+  static const String facilityReservations = '/facility-reservations';
 
-  static String facilityReservationsFor(int facilityId) =>
-      '/api/facilities/$facilityId/reservations';
+  static const String facilities = '/facilities';
 
-  static String facilityReservation(String reference) =>
-      '/api/facilities/reservations/$reference';
+  static String facility(String id) => '/facilities/${Uri.encodeComponent(id)}';
 
   // --- Parking -------------------------------------------------------------
 
@@ -137,10 +139,9 @@ abstract final class ApiEndPoints {
 
   static String parkingSpaceEvents(int spaceId) =>
       '/api/parking/spaces/$spaceId/events';
-  
+
   static String parkingSlotRentals = '/parking/rentals';
   static String rentals = '/rentals';
-
 
   // --- Complaints ----------------------------------------------------------
 

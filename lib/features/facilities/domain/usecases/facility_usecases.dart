@@ -1,4 +1,5 @@
 import '../entities/facility.dart';
+import '../entities/facility_availability.dart';
 import '../repositories/facility_repository.dart';
 
 class FacilityUseCases {
@@ -18,9 +19,25 @@ class FacilityUseCases {
     return repository.getReservations();
   }
 
+  Future<FacilityAvailability> getAvailability(
+    String facilityId, {
+    String? date,
+    int? guestCount,
+  }) {
+    return repository.getAvailability(
+      facilityId,
+      date: date,
+      guestCount: guestCount,
+    );
+  }
+
   Future<FacilityReservation> createReservation(
-    FacilityReservation reservation,
-  ) {
-    return repository.createReservation(reservation);
+    FacilityReservationRequest request, {
+    required String idempotencyKey,
+  }) {
+    return repository.createReservation(
+      request,
+      idempotencyKey: idempotencyKey,
+    );
   }
 }

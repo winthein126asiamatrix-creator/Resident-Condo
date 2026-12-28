@@ -1,3 +1,5 @@
+import 'facility_availability.dart';
+
 class Facility {
   const Facility({
     required this.id,
@@ -8,7 +10,6 @@ class Facility {
     required this.rules,
     required this.openingHours,
     required this.capacity,
-    required this.availableSlots,
   });
 
   final String id;
@@ -19,21 +20,34 @@ class Facility {
   final String rules;
   final String openingHours;
   final int capacity;
-  final List<String> availableSlots;
+}
 
-  Facility copyWith({List<String>? availableSlots}) {
-    return Facility(
-      id: id,
-      name: name,
-      imagePath: imagePath,
-      location: location,
-      description: description,
-      rules: rules,
-      openingHours: openingHours,
-      capacity: capacity,
-      availableSlots: availableSlots ?? this.availableSlots,
-    );
-  }
+/// Body of `POST /api/v1/facility-reservations`.
+///
+/// Only the fields documented by the API are sent. Availability, capacity and
+/// conflict checks remain the backend's responsibility.
+class FacilityReservationRequest {
+  const FacilityReservationRequest({
+    required this.facilityId,
+    required this.date,
+    required this.startAt,
+    required this.durationMinutes,
+    required this.guestCount,
+  });
+
+  final String facilityId;
+  final String date;
+  final String startAt;
+  final int durationMinutes;
+  final int guestCount;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'facility_id': facilityId,
+    'date': date,
+    'start_at': startAt,
+    'duration_minutes': durationMinutes,
+    'guest_count': guestCount,
+  };
 }
 
 class FacilityReservation {
@@ -42,33 +56,120 @@ class FacilityReservation {
     required this.facilityId,
     required this.facilityName,
     required this.date,
-    required this.time,
+    required this.startAt,
+    required this.endAt,
+    required this.durationMinutes,
+    required this.guestCount,
+    required this.timezone,
     required this.status,
     required this.createdAt,
-    this.isCustomTime = false,
-    this.startTime,
-    this.durationHours = 1,
+    this.reference,
+    this.rejectionReason,
+    this.facilityImagePath,
+    this.facilityLocation,
+    this.facilityOpeningHours,
+    this.facilityMinCapacity,
+    this.facilityMaxCapacity,
   });
 
   final String id;
+  final String? reference;
   final String facilityId;
   final String facilityName;
+  final String? facilityImagePath;
+  final String? facilityLocation;
+  final String? facilityOpeningHours;
+  final int? facilityMinCapacity;
+  final int? facilityMaxCapacity;
   final String date;
 
-  /// The reservation interval as shown to the resident, for example
-  /// `2:00 PM – 4:00 PM`.
-  final String time;
+  /// Absolute RFC 3339 instants, kept as sent so their original offset is
+  /// preserved when displaying or resubmitting.
+  final String startAt;
+  final String endAt;
+  final int durationMinutes;
+  final int guestCount;
+  final String timezone;
   final String status;
+  final String? rejectionReason;
   final String createdAt;
 
-  /// True when the resident typed their own time instead of taking one of the
-  /// facility's slots, so the slot is not consumed from its availability.
-  final bool isCustomTime;
+  String get time => FacilityInstantLabel.rangeLabel(startAt, endAt);
 
-  /// The slot the reservation starts at, which is the value the facility's
-  /// availability is checked against. Null only for a record that predates it.
-  final String? startTime;
+  String get durationLabel =>
+      FacilityInstantLabel.durationLabel(durationMinutes);
 
-  /// How long the reservation runs for, in hours.
-  final int durationHours;
+  /// Parses the `data` object from a reservation create/detail response.
+  factory FacilityReservation.fromJson(Object? json) {
+    if (json is! Map) {
+      throw const FormatException('Invalid facility reservation response.');
+    }
+    final map = Map<String, dynamic>.from(json);
+    final facility = map['facility'] is Map
+        ? Map<String, dynamic>.from(map['facility'] as Map)
+        : const <String, dynamic>{};
+
+    final id = _idText(map['id']);
+    final facilityId = _idText(facility['id']) ?? _idText(map['facility_id']);
+    final date = _text(map['date']);
+    final startAt = _text(map['start_at']);
+    final endAt = _text(map['end_at']);
+    final timezone = _text(map['timezone']);
+    final status = _text(map['status']);
+    final duration = _int(map['duration_minutes']);
+    final guests = _int(map['guest_count']);
+    final createdAt = _text(map['created_at']);
+    if (id == null ||
+        facilityId == null ||
+        date == null ||
+        startAt == null ||
+        endAt == null ||
+        timezone == null ||
+        status == null ||
+        duration == null ||
+        guests == null ||
+        createdAt == null) {
+      throw const FormatException('Incomplete facility reservation response.');
+    }
+
+    return FacilityReservation(
+      id: id,
+      reference: _text(map['reference']),
+      facilityId: facilityId,
+      facilityName:
+          _text(facility['name']) ?? _text(map['facility_name']) ?? '',
+      facilityImagePath: _text(facility['image_url']),
+      facilityLocation: _text(facility['location']),
+      facilityOpeningHours: _text(facility['opening_hours']),
+      facilityMinCapacity: _int(facility['min_capacity']),
+      facilityMaxCapacity: _int(facility['max_capacity']),
+      date: date,
+      startAt: startAt,
+      endAt: endAt,
+      durationMinutes: duration,
+      guestCount: guests,
+      timezone: timezone,
+      status: status,
+      rejectionReason: _text(map['rejection_reason']),
+      createdAt: createdAt,
+    );
+  }
+
+  static String? _text(Object? value) {
+    if (value is! String) return null;
+    final text = value.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  static String? _idText(Object? value) {
+    if (value is int) return '$value';
+    return _text(value);
+  }
+
+  static int? _int(Object? value) {
+    if (value is int) return value;
+    if (value is num && value == value.roundToDouble()) return value.toInt();
+    if (value is String) return int.tryParse(value.trim());
+    return null;
+  }
 }

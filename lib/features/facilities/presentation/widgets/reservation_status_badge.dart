@@ -33,6 +33,11 @@ class ReservationStatusBadge extends StatelessWidget {
         AppPalette.warning,
         Icons.schedule_rounded,
       ),
+      FacilityReservationStatus.rejected => (
+        'Rejected',
+        AppPalette.danger,
+        Icons.block_rounded,
+      ),
       FacilityReservationStatus.cancelled => (
         'Cancelled',
         AppPalette.danger,

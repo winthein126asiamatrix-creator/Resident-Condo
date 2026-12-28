@@ -199,6 +199,11 @@ class _ReservationCard extends StatelessWidget {
                   icon: Icons.schedule_rounded,
                   label: reservation.time,
                 ),
+                4.h.heightBox(),
+                _MetaLine(
+                  icon: Icons.groups_outlined,
+                  label: '${reservation.guestCount} guests',
+                ),
                 if (reservation.id.isNotEmpty) ...[
                   8.h.heightBox(),
                   Text(
