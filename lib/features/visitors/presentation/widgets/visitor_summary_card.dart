@@ -26,18 +26,11 @@ class VisitorSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
     final loadedOnly = loadedVisitors < totalVisitors;
     return AppHeroPanel(
       icon: Icons.people_alt_rounded,
       title: 'Visitor access',
       subtitle: 'Registered visitors for your unit',
-      trailing: IconButton(
-        key: const Key('visitors-refresh'),
-        tooltip: 'Refresh visitors',
-        onPressed: onRefresh,
-        icon: Icon(Icons.refresh_rounded, color: tokens.brandOnDark),
-      ),
       leading: Row(
         children: [
           Expanded(

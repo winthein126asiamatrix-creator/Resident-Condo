@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/sized_box_extensions.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -54,19 +54,19 @@ bool isValidParkingSchedule(DateTime? arrival, DateTime? departure) {
   ParkingAvailabilityEntry entry,
 ) {
   if (entry.isAvailable) {
-    return (label: 'Available', color: AppPalette.success);
+    return (label: 'Available', color: AppStatusTone.available.fill);
   }
   switch (entry.unavailableReason) {
     case 'reserved':
-      return (label: 'Reserved', color: AppPalette.warning);
+      return (label: 'Reserved', color: AppStatusTone.reserved.fill);
     case 'occupied':
-      return (label: 'Occupied', color: AppPalette.danger);
+      return (label: 'Occupied', color: AppStatusTone.occupied.fill);
     case 'blocked':
-      return (label: 'Blocked', color: AppPalette.danger);
+      return (label: 'Blocked', color: AppStatusTone.neutral.fill);
     case 'inactive':
-      return (label: 'Inactive', color: AppPalette.danger);
+      return (label: 'Inactive', color: AppStatusTone.neutral.fill);
     default:
-      return (label: 'Unavailable', color: AppPalette.danger);
+      return (label: 'Unavailable', color: AppStatusTone.neutral.fill);
   }
 }
 

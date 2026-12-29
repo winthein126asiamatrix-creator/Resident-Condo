@@ -7,8 +7,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/widgets/app_detail_app_bar.dart';
@@ -16,10 +16,10 @@ import '../../../../core/widgets/app_dialogs.dart';
 import '../../../../core/widgets/app_image_preview.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../../../core/widgets/app_state_message.dart';
-import '../../domain/entities/payment.dart';
+import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/payment_detail.dart';
 import '../controllers/payment_controller.dart';
-import '../widgets/payment_record_badge.dart';
+import '../widgets/payment_status_badge.dart';
 
 class PaymentDetailsPage extends StatefulWidget {
   const PaymentDetailsPage({this.paymentId, super.key});
@@ -251,10 +251,7 @@ class _PaymentDetailView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    _PaymentStatusPill(
-                      status: detail.status,
-                     // backgroundColor: Colors.white.withValues(alpha: 0.3),
-                    ),
+                    _PaymentStatusPill(status: detail.status),
                   ],
                 ),
                 14.h.heightBox(),
@@ -474,30 +471,18 @@ class _ReceiptSection extends StatelessWidget {
 }
 
 class _PaymentStatusPill extends StatelessWidget {
-  const _PaymentStatusPill({required this.status}) : backgroundColor = null;
+  const _PaymentStatusPill({required this.status});
 
   final PaymentStatus status;
-  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                decoration: BoxDecoration(
-                  color: tokens.brandOnDark,
-                  borderRadius: BorderRadius.circular(16.r),
-                ),
-                child: Text(
-                  status.label,
-                  style: TextStyle(
-                    color: tokens.brand,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-    
+    final tone = paymentStatusTone(status);
+    return AppStatusPill(
+      label: status.label,
+      color: tone.fill,
+      textColor: Colors.white,
+    );
   }
 }
 

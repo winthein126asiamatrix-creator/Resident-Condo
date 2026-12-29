@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
@@ -21,15 +22,17 @@ import '../../domain/entities/parking.dart';
 import '../controllers/parking_controller.dart';
 
 /// Status colour shared by the request cards, the pills and the details sheet.
-Color slotRequestStatusColor(ParkingSlotRequestStatus status) {
-  return switch (status) {
-    ParkingSlotRequestStatus.pending => AppPalette.warning,
-    ParkingSlotRequestStatus.submitted => AppPalette.warning,
-    ParkingSlotRequestStatus.approved => AppPalette.success,
-    ParkingSlotRequestStatus.rejected => AppPalette.danger,
-    ParkingSlotRequestStatus.active => AppPalette.success,
-  };
-}
+Color slotRequestStatusColor(ParkingSlotRequestStatus status) =>
+    slotRequestStatusTone(status).fill;
+
+AppStatusTone slotRequestStatusTone(ParkingSlotRequestStatus status) =>
+    switch (status) {
+      ParkingSlotRequestStatus.pending => AppStatusTone.pending,
+      ParkingSlotRequestStatus.submitted => AppStatusTone.pending,
+      ParkingSlotRequestStatus.approved => AppStatusTone.approved,
+      ParkingSlotRequestStatus.rejected => AppStatusTone.rejected,
+      ParkingSlotRequestStatus.active => AppStatusTone.active,
+    };
 
 /// Compact status badge for an additional slot request.
 class SlotRequestStatusPill extends StatelessWidget {
@@ -39,10 +42,9 @@ class SlotRequestStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = slotRequestStatusColor(status);
     return AppStatusPill(
       label: status.label,
-      color: color.withValues(alpha: 0.12),
+      color: slotRequestStatusColor(status),
       textColor: Colors.white,
       dense: true,
     );

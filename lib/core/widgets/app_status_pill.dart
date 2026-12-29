@@ -34,7 +34,7 @@ class AppStatusPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: dense ? 12 : 14, color: color),
+            Icon(icon, size: dense ? 12 : 14, color: textColor ?? color),
             4.w.widthBox(),
           ],
           Text(

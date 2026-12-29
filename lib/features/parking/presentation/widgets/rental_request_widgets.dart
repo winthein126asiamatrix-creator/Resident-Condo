@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_dates.dart';
 import '../../../../core/utils/app_formatters.dart';
 import '../../../../core/utils/sized_box_extensions.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/parking.dart';
 import 'slot_request_widgets.dart';
 
@@ -92,23 +90,15 @@ class RentalRequestCard extends StatelessWidget {
   }
 }
 
-/// Status pill for a rental request, using the shared status colours with a
-/// readable tinted background.
+/// Status pill for a rental request, sharing the same colours and treatment as
+/// the additional slot request pill.
 class RentalStatusPill extends StatelessWidget {
   const RentalStatusPill({required this.status, super.key});
 
   final ParkingSlotRequestStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final color = slotRequestStatusColor(status);
-    return AppStatusPill(
-      label: status.label,
-      color: color.withValues(alpha: 0.12),
-      textColor: color,
-      dense: true,
-    );
-  }
+  Widget build(BuildContext context) => SlotRequestStatusPill(status: status);
 }
 
 class _RentalMeta extends StatelessWidget {

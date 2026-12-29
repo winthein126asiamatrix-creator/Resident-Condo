@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:test/core/utils/haptics.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
@@ -475,7 +476,10 @@ class _AppFormDialogState extends State<_AppFormDialog> {
                       color: tokens.brandTint,
                       borderRadius: BorderRadius.circular(17.r),
                     ),
-                    child: Icon(widget.icon, color: tokens.brand, size: 26),
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(false),
+                      child: Icon(widget.icon, color: tokens.brand, size: 26)
+                    )
                   ),
                   14.h.heightBox(),
                 ],

@@ -9,7 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/routes/app_routes.dart';
 
-import '../../../../core/theme/app_palette.dart';
+import '../../../../core/theme/app_status_colors.dart';
 
 import '../../../../core/theme/app_theme_tokens.dart';
 
@@ -230,12 +230,13 @@ class _LeaseProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     final upcomingRenewal = approvedRenewal;
-    final color = switch (lease.status) {
-      LeaseStatus.expired => AppPalette.danger,
-      LeaseStatus.expiringSoon => AppPalette.warning,
-      LeaseStatus.terminated => tokens.faint,
-      LeaseStatus.unknown => tokens.faint,
-      _ => AppPalette.success,
+    final tone = switch (lease.status) {
+      LeaseStatus.active || LeaseStatus.approved || LeaseStatus.renewed =>
+        AppStatusTone.approved,
+      LeaseStatus.expiringSoon => AppStatusTone.expiringSoon,
+      LeaseStatus.expired => AppStatusTone.expired,
+      LeaseStatus.terminated => AppStatusTone.cancelled,
+      LeaseStatus.unknown => AppStatusTone.neutral,
     };
 
     return AppHeroPanel(
@@ -253,7 +254,13 @@ class _LeaseProgressCard extends StatelessWidget {
           : 'Ends ${AppDates.format(lease.endDate)} · ${lease.daysRemaining} days left',
       trailing: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
-        children: [AppStatusPill(label: lease.status.label)],
+        children: [
+          AppStatusPill(
+            label: lease.status.label,
+            color: tone.fill,
+            textColor: Colors.white,
+          ),
+        ],
       ),
       leading: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,37 +319,11 @@ class _LeaseProgressCard extends StatelessWidget {
             14.h.heightBox(),
             Divider(color: Colors.white.withValues(alpha: 0.22), height: 1),
             12.h.heightBox(),
-            //    if (renewalStatus != null) ...[
-            //   6.h.heightBox(),
-            //   AppStatusPill(
-            //     label: renewalStatus == RenewalStatus.approved
-            //         ? 'Renewal approved'
-            //         : 'Renewal pending',
-            //     color: renewalStatus == RenewalStatus.approved
-            //         ? AppPalette.success
-            //         : AppPalette.warning,
-            //   ),
-            // ],
-            //  AppStatusPill(
-            //     label: 'Renewal Approved',
-            //     color: renewalStatus == RenewalStatus.approved
-            //         ? AppPalette.success
-            //         : AppPalette.warning,
-            //   ),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: tokens.brandOnDark,
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-              child: Text(
-                'Renewal Approved',
-                style: TextStyle(
-                  color: tokens.brand,
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+            AppStatusPill(
+              label: 'Renewal Approved',
+              color: AppStatusTone.approved.fill,
+              textColor: Colors.white,
+              dense: true,
             ),
             4.h.heightBox(),
             Text(
@@ -528,13 +509,12 @@ class _RenewalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final color = switch (renewal.status) {
-      RenewalStatus.approved => AppPalette.success,
-      RenewalStatus.declined => AppPalette.danger,
-      RenewalStatus.rejected => AppPalette.danger,
-      RenewalStatus.withdrawn => tokens.faint,
-      RenewalStatus.cancelled => tokens.faint,
-      RenewalStatus.pending => AppPalette.warning,
+    final tone = switch (renewal.status) {
+      RenewalStatus.approved => AppStatusTone.approved,
+      RenewalStatus.declined || RenewalStatus.rejected => AppStatusTone.rejected,
+      RenewalStatus.withdrawn || RenewalStatus.cancelled =>
+        AppStatusTone.cancelled,
+      RenewalStatus.pending => AppStatusTone.pending,
     };
 
     return AppCard(
@@ -543,7 +523,11 @@ class _RenewalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              AppStatusPill(label: renewal.status.label),
+              AppStatusPill(
+                label: renewal.status.label,
+                color: tone.fill,
+                textColor: Colors.white,
+              ),
               Spacer(),
               Text(
                 renewal.requestedOn,

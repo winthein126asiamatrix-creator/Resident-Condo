@@ -356,7 +356,7 @@ class _InvoiceHero extends StatelessWidget {
                   ),
                 ),
               ),
-              PaymentStatusBadge(status: view.status,backgroundColor: Colors.white.withValues(alpha: 0.3)),
+              PaymentStatusBadge(status: view.status),
             ],
           ),
           14.h.heightBox(),

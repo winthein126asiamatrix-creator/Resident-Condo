@@ -51,9 +51,9 @@ class ServiceRequestDetailPage extends GetView<CondoServiceController> {
               subtitle:
                   '${current.displayScheduledDate} · ${current.displayScheduledSlot}',
               footnote: hasProvider ? 'Provider: $provider' : null,
-              trailing: AppStatusPill(
+              trailing: ServiceStatusPill(
+                status: current.status,
                 label: current.status.label,
-                textColor: serviceStatusColor(current.status, tokens),
                 dense: false,
               ),
             ),

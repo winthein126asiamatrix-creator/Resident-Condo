@@ -7,6 +7,7 @@ import 'package:test/features/parking/presentation/controllers/parking_controlle
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../../core/theme/app_palette.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_timezone.dart';
 import '../../../../core/widgets/app_buttons.dart';
@@ -28,24 +29,22 @@ class GuestParkingRequestStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final color = switch (status.kind) {
-    //..............// 
-      GuestParkingDisplayStatusKind.upcoming => AppPalette.info,
-      GuestParkingDisplayStatusKind.checkedIn => AppPalette.success,
-      GuestParkingDisplayStatusKind.overdue => AppPalette.warning,
-      GuestParkingDisplayStatusKind.expired => AppPalette.warning,
-      GuestParkingDisplayStatusKind.checkedOut => tokens.surfaceMuted,
-      GuestParkingDisplayStatusKind.cancelled => AppPalette.danger,
-      GuestParkingDisplayStatusKind.rejected => AppPalette.danger,
-      GuestParkingDisplayStatusKind.invoiced => AppPalette.success,
-      GuestParkingDisplayStatusKind.other => AppPalette.success,
-      GuestParkingDisplayStatusKind.unknown => tokens.surfaceMuted,
+    final tone = switch (status.kind) {
+      GuestParkingDisplayStatusKind.upcoming => AppStatusTone.scheduled,
+      GuestParkingDisplayStatusKind.checkedIn => AppStatusTone.active,
+      GuestParkingDisplayStatusKind.overdue => AppStatusTone.overdue,
+      GuestParkingDisplayStatusKind.expired => AppStatusTone.expired,
+      GuestParkingDisplayStatusKind.checkedOut => AppStatusTone.checkedOut,
+      GuestParkingDisplayStatusKind.cancelled => AppStatusTone.cancelled,
+      GuestParkingDisplayStatusKind.rejected => AppStatusTone.rejected,
+      GuestParkingDisplayStatusKind.invoiced => AppStatusTone.invoiced,
+      GuestParkingDisplayStatusKind.other => AppStatusTone.neutral,
+      GuestParkingDisplayStatusKind.unknown => AppStatusTone.neutral,
     };
     return AppStatusPill(
       label: status.label,
-      color: color.withValues(alpha: 0.12),
-      textColor: color,
+      color: tone.fill,
+      textColor: Colors.white,
       dense: true,
     );
   }

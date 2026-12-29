@@ -1,26 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_palette.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/rules.dart';
 
-Color violationStatusColor(ViolationStatus status) {
-  switch (status) {
-    case ViolationStatus.open:
-      return AppPalette.danger;
-    case ViolationStatus.appealed:
-      return AppPalette.warning;
-    case ViolationStatus.appealApproved:
-      return AppPalette.success;
-    case ViolationStatus.appealRejected:
-      return AppPalette.danger;
-    case ViolationStatus.paid:
-      return AppPalette.success;
-    case ViolationStatus.closed:
-      return AppPalette.faint;
-  }
-}
+AppStatusTone violationStatusTone(ViolationStatus status) => switch (status) {
+  ViolationStatus.open => AppStatusTone.overdue,
+  ViolationStatus.appealed => AppStatusTone.underReview,
+  ViolationStatus.appealApproved => AppStatusTone.approved,
+  ViolationStatus.appealRejected => AppStatusTone.rejected,
+  ViolationStatus.paid => AppStatusTone.paid,
+  ViolationStatus.closed => AppStatusTone.cancelled,
+};
+
+Color violationStatusColor(ViolationStatus status) =>
+    violationStatusTone(status).fill;
 
 class ViolationStatusPill extends StatelessWidget {
   const ViolationStatusPill({
@@ -36,26 +31,23 @@ class ViolationStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppStatusPill(
       label: status.label,
-      color: violationStatusColor(status),
+      color: violationStatusTone(status).fill,
+      textColor: Colors.white,
       dense: dense,
     );
   }
 }
 
-Color appealStatusColor(AppealStatus status, AppThemeTokens tokens) {
-  switch (status) {
-    case AppealStatus.pending:
-      return AppPalette.warning;
-    case AppealStatus.underReview:
-      return AppPalette.info;
-    case AppealStatus.approved:
-      return AppPalette.success;
-    case AppealStatus.rejected:
-      return AppPalette.danger;
-    case AppealStatus.withdrawn:
-      return tokens.faint;
-  }
-}
+AppStatusTone appealStatusTone(AppealStatus status) => switch (status) {
+  AppealStatus.pending => AppStatusTone.pending,
+  AppealStatus.underReview => AppStatusTone.underReview,
+  AppealStatus.approved => AppStatusTone.approved,
+  AppealStatus.rejected => AppStatusTone.rejected,
+  AppealStatus.withdrawn => AppStatusTone.cancelled,
+};
+
+Color appealStatusColor(AppealStatus status, AppThemeTokens tokens) =>
+    appealStatusTone(status).fill;
 
 class AppealStatusPill extends StatelessWidget {
   const AppealStatusPill({required this.status, super.key});
@@ -66,7 +58,8 @@ class AppealStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppStatusPill(
       label: status.label,
-      color: appealStatusColor(status, AppThemeTokens.of(context)),
+      color: appealStatusTone(status).fill,
+      textColor: Colors.white,
       dense: true,
     );
   }

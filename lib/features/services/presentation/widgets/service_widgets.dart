@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_palette.dart';
-import '../../../../core/theme/app_theme_tokens.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/condo_service.dart';
 
@@ -37,20 +36,17 @@ String _normalizeCategoryKey(String? value) {
   return (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'[\s_\-]+'), '');
 }
 
-Color serviceStatusColor(ServiceRequestStatus status, AppThemeTokens tokens) {
-  switch (status) {
-    case ServiceRequestStatus.requested:
-      return AppPalette.info;
-    case ServiceRequestStatus.scheduled:
-      return AppPalette.warning;
-    case ServiceRequestStatus.inProgress:
-      return tokens.brand;
-    case ServiceRequestStatus.completed:
-      return AppPalette.success;
-    case ServiceRequestStatus.cancelled:
-      return AppPalette.danger;
-  }
-}
+AppStatusTone serviceStatusTone(ServiceRequestStatus status) =>
+    switch (status) {
+      ServiceRequestStatus.requested => AppStatusTone.pending,
+      ServiceRequestStatus.scheduled => AppStatusTone.confirmed,
+      ServiceRequestStatus.inProgress => AppStatusTone.inProgress,
+      ServiceRequestStatus.completed => AppStatusTone.completed,
+      ServiceRequestStatus.cancelled => AppStatusTone.cancelled,
+    };
+
+Color serviceStatusColor(ServiceRequestStatus status) =>
+    serviceStatusTone(status).fill;
 String bookingDurationLabel(int minutes) {
   if (minutes < 60) return '$minutes minutes';
   final hours = minutes ~/ 60;
@@ -75,8 +71,8 @@ class ServiceStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppStatusPill(
       label: label ?? status.label,
-      color: serviceStatusColor(status, AppThemeTokens.of(context)),
-      textColor: AppPalette.darkText,
+      color: serviceStatusTone(status).fill,
+      textColor: Colors.white,
       dense: dense,
     );
   }

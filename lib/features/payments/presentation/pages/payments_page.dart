@@ -8,7 +8,7 @@ import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
 
-import '../../../../core/theme/app_palette.dart';
+import '../../../../core/theme/app_status_colors.dart';
 
 import '../../../../core/theme/app_text_styles.dart';
 
@@ -80,6 +80,7 @@ class PaymentsPage extends GetView<PaymentController> {
                   _InvoiceSummaryCard(summary: summary),
                 ],
                 25.h.heightBox(),
+               if (hasInvoices) ...[
                 _SectionHeader(
                   title: 'Invoices',
                   count: invoiceCount,
@@ -87,13 +88,15 @@ class PaymentsPage extends GetView<PaymentController> {
                   onAction: () => Get.toNamed(AppRoutes.invoiceList),
                 ),
                 10.h.heightBox(),
-                if (!hasInvoices)
-                  AppStateMessage(
-                    title: 'No invoices',
-                    message: 'Your invoices will appear here.',
-                    icon: Icons.receipt_long_outlined,
-                  )
-                else if (hasDashboard)
+               ] ,
+                // if (!hasInvoices)
+                //   AppStateMessage(
+                //     title: 'No invoices',
+                //     message: 'Your invoices will appear here.',
+                //     icon: Icons.receipt_long_outlined,
+                //   )
+                //else 
+                if (hasDashboard)
                   ...controller.recentInvoices
                       .take(5)
                       .map(
@@ -110,6 +113,7 @@ class PaymentsPage extends GetView<PaymentController> {
                         ),
                       ),
                 16.h.heightBox(),
+               if (hasPayments) ...[
                 _SectionHeader(
                   title: 'Payment history',
                   count: paymentCount,
@@ -122,7 +126,8 @@ class PaymentsPage extends GetView<PaymentController> {
                     'No payment history yet.',
                     style: TextStyle(color: tokens.muted),
                   )
-                else if (hasDashboard)
+               ] ,
+                 if (hasDashboard)
                   ...controller.recentPayments
                       .take(5)
                       .map(
@@ -201,8 +206,6 @@ class _PaymentsHeader extends StatelessWidget {
   }
 }
 
-
-
 class _BalanceSummary extends StatelessWidget {
   const _BalanceSummary({required this.controller});
   final PaymentController controller;
@@ -216,6 +219,7 @@ class _BalanceSummary extends StatelessWidget {
     final statistics = controller.paymentStatistics;
     final summary = controller.invoiceSummary;
     final openCount = summary?.unpaid ?? 0;
+    final hasInvoice = outstanding > 0 && controller.openInvoiceCount > 0;
 
     String money(double value) => dashboard == null
         ? AppFormatters.currency(value)
@@ -271,7 +275,11 @@ class _BalanceSummary extends StatelessWidget {
           4.h.heightBox(),
           Text(
             'Across all open invoices',
-            style: TextStyle(color: tokens.brandOnDarkMuted, fontSize: 14.sp,fontWeight: .w500),
+            style: TextStyle(
+              color: tokens.brandOnDarkMuted,
+              fontSize: 14.sp,
+              fontWeight: .w500,
+            ),
           ),
           19.h.heightBox(),
           Row(
@@ -302,34 +310,50 @@ class _BalanceSummary extends StatelessWidget {
             ],
           ),
           18.h.heightBox(),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: Key('payments-pay-now'),
-              onPressed:
-              outstanding <= 0 || controller.openInvoiceCount <= 0
-                  ? null
-                  : () {
-                      vibrateNow();
-                      _startPaymentFlow(context);
-                    },
-              icon: Icon(
-                Icons.arrow_forward_rounded,
-                size: 18.sp,
-                //  color: tokens.brandOnDark,
-              ),
-              label: Text(
-               outstanding <= 0 || controller.openInvoiceCount <= 0? 'No Invoice' : 'Pay Now',
-                // style: TextStyle(color: tokens.brandOnDark),
-              ),
+
+          if (hasInvoice)
+            FilledButton.icon(
+              key: const Key('payments-pay-now'),
+              onPressed: () {
+                vibrateNow();
+                _startPaymentFlow(context);
+              },
+              icon: Icon(Icons.arrow_forward_rounded, size: 18.sp),
+              label: const Text('Pay Now'),
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: tokens.brand,
-                minimumSize: Size.fromHeight(48),
-               // disabledBackgroundColor: Colors.red,
+                minimumSize: const Size.fromHeight(48),
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 14.h),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(14.r),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 18.sp,
+                    color: Colors.white,
+                  ),
+                  8.w.widthBox(),
+                  Text(
+                    'All Caught Up',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
         ],
       ),
     );
@@ -675,7 +699,9 @@ class _InvoiceCard extends StatelessWidget {
               icon: invoice.isFullyPaid
                   ? Icons.receipt_long_rounded
                   : Icons.receipt_long_outlined,
-              color: invoice.isFullyPaid ? AppPalette.success : tokens.brand,
+              color: invoice.isFullyPaid
+                  ? AppStatusTone.paid.fill
+                  : tokens.brand,
             ),
             12.w.widthBox(),
             Expanded(
@@ -752,8 +778,8 @@ class _PaymentPreview extends StatelessWidget {
                 ? Icons.check_circle_rounded
                 : Icons.error_rounded,
             color: payment.isSuccessful
-                ? AppPalette.success
-                : AppPalette.danger,
+                ? AppStatusTone.paid.fill
+                : AppStatusTone.failed.fill,
           ),
           10.w.widthBox(),
           Expanded(
@@ -777,8 +803,8 @@ class _PaymentPreview extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: payment.isSuccessful
-                  ? AppPalette.success
-                  : AppPalette.danger,
+                  ? AppStatusTone.paid.fill
+                  : AppStatusTone.failed.fill,
             ),
           ),
         ],
@@ -840,50 +866,19 @@ class _RecentPaymentCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      amount,
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                     if (onTap != null)
-              Icon(Icons.chevron_right_rounded, color: tokens.faint),
+                    Text(amount, style: TextStyle(fontWeight: FontWeight.w700)),
+                    if (onTap != null)
+                      Icon(Icons.chevron_right_rounded, color: tokens.faint),
                   ],
                 ),
                 4.h.heightBox(),
                 // if (status != null)
                 //   PaymentRecordBadge(status: status)
                 // else
-                  StatusPill(label: payment.status.label, color: tokens.muted),
+                PaymentRecordBadge(status: payment.status),
               ],
             ),
-           
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class StatusPill extends StatelessWidget {
-  const StatusPill({super.key, required this.label, required this.color});
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-       // color: color.withValues(alpha: 0.12),
-        border: Border.all(color: color.withValues(alpha: 0.12),),
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: tokens.ink,
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

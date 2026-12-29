@@ -1,37 +1,40 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:test/core/theme/app_theme_tokens.dart';
-import 'package:test/core/utils/app_extensions.dart';
 
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/utils/app_enum.dart';
+import '../../../../core/utils/app_extensions.dart';
+import '../../../../core/widgets/app_status_pill.dart';
+
+/// Semantic status tone for a billed invoice.
+AppStatusTone invoiceStatusTone(InvoiceStatus status) => switch (status) {
+  InvoiceStatus.paid => AppStatusTone.paid,
+  InvoiceStatus.overdue => AppStatusTone.overdue,
+  InvoiceStatus.unpaid => AppStatusTone.unpaid,
+};
+
+/// Semantic status tone for a settled payment record.
+AppStatusTone paymentStatusTone(PaymentStatus status) => switch (status) {
+  PaymentStatus.successful => AppStatusTone.paid,
+  PaymentStatus.failed => AppStatusTone.failed,
+  PaymentStatus.pendingVerification => AppStatusTone.pending,
+  PaymentStatus.unknown => AppStatusTone.neutral,
+};
 
 class PaymentStatusBadge extends StatelessWidget {
-  const PaymentStatusBadge({required this.status, super.key, this.backgroundColor});
+  const PaymentStatusBadge({required this.status, super.key});
 
   final InvoiceStatus status;
-  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    return Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                decoration: BoxDecoration(
-                  color: tokens.brandOnDark,
-                  borderRadius: BorderRadius.circular(16.r),
-                ),
-                child: Text(
-                  status.label,
-                  style: TextStyle(
-                    color: tokens.brand,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
+    final tone = invoiceStatusTone(status);
+    return AppStatusPill(
+      label: status.label,
+      color: tone.fill,
+      textColor: Colors.white,
+    );
   }
 }
-
 
 class PaymentStatusBadges extends StatelessWidget {
   const PaymentStatusBadges({
@@ -43,6 +46,6 @@ class PaymentStatusBadges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-      return PaymentStatusBadge(status: status);
+    return PaymentStatusBadge(status: status);
   }
 }

@@ -1,27 +1,26 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_palette.dart';
-import '../../../../core/theme/app_theme_tokens.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/visitor_display_status.dart';
 
-/// Colour for a resident-facing Visitor status.
+/// Solid semantic fill for a resident-facing Visitor status.
 Color visitorStatusColor(
   BuildContext context,
   VisitorDisplayStatus status,
 ) {
-  final tokens = AppThemeTokens.of(context);
   return switch (status.kind) {
-    VisitorDisplayStatusKind.upcoming => AppPalette.info,
-    VisitorDisplayStatusKind.checkedIn => AppPalette.success,
-    VisitorDisplayStatusKind.overdue => AppPalette.danger,
-    VisitorDisplayStatusKind.expired => AppPalette.warning,
-    VisitorDisplayStatusKind.checkedOut => tokens.surfaceMuted,
-    VisitorDisplayStatusKind.cancelled => AppPalette.danger,
-    VisitorDisplayStatusKind.draft => AppPalette.info,
+    VisitorDisplayStatusKind.upcoming => AppStatusTone.scheduled.fill,
+    VisitorDisplayStatusKind.checkedIn => AppStatusTone.active.fill,
+    VisitorDisplayStatusKind.overdue => AppStatusTone.overdue.fill,
+    VisitorDisplayStatusKind.expired => AppStatusTone.expired.fill,
+    VisitorDisplayStatusKind.checkedOut => AppStatusTone.checkedOut.fill,
+    VisitorDisplayStatusKind.cancelled => AppStatusTone.cancelled.fill,
+    VisitorDisplayStatusKind.draft => AppStatusTone.neutral.fill,
     VisitorDisplayStatusKind.unknown ||
-    VisitorDisplayStatusKind.other => tokens.surfaceMuted,
-    VisitorDisplayStatusKind.hidden => tokens.surfaceMuted,
+    VisitorDisplayStatusKind.other ||
+    VisitorDisplayStatusKind.hidden =>
+      AppStatusTone.neutral.fill,
   };
 }
 

@@ -5,7 +5,6 @@ import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:test/features/payments/presentation/pages/payments_page.dart';
 
 import '../../../../app/routes/app_routes.dart';
 import '../../../../core/theme/app_palette.dart';
@@ -363,10 +362,7 @@ class _PaymentHistoryCard extends StatelessWidget {
                 // if (parsed != null)
                 //   PaymentRecordBadge(status: parsed)
                 // else
-                  StatusPill(
-                    label: payment.status.label,
-                    color: tokens.muted,
-                  ),
+                  PaymentRecordBadge(status: payment.status),
               ],
             ),
             if (onTap != null)

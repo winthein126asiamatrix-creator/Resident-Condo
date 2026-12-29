@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import '../../../../app/routes/app_routes.dart';
 
 import '../../../../core/theme/app_palette.dart';
+import '../../../../core/theme/app_status_colors.dart';
 
 import '../../../../core/utils/app_formatters.dart';
 
@@ -287,7 +288,8 @@ class _Violations extends StatelessWidget {
                             if (controller.appealFor(violation) != null)
                               AppStatusPill(
                                 label: 'Appeal open',
-                                color: AppPalette.info,
+                                color: AppStatusTone.pending.fill,
+                                textColor: Colors.white,
                                 dense: true,
                               ),
                           ],

@@ -40,13 +40,13 @@ class VisitorDetailPage extends StatefulWidget {
   final DateTime Function()? now;
 
   @override
-  State<VisitorDetailPage> createState() =>
-      _VisitorDetailPageState();
+  State<VisitorDetailPage> createState() => _VisitorDetailPageState();
 }
 
 class _VisitorDetailPageState extends State<VisitorDetailPage>
     with WidgetsBindingObserver {
-  final ParkingVisitorController controller = Get.find<ParkingVisitorController>();
+  final ParkingVisitorController controller =
+      Get.find<ParkingVisitorController>();
   Timer? _boundaryTimer;
 
   DateTime get _now => widget.now?.call() ?? DateTime.now();
@@ -309,10 +309,7 @@ class _ParkingRequestSection extends StatelessWidget {
             label: 'Request ID',
             value: id == null ? '–' : '#$id',
           ),
-          AppLabelValueRow(
-            label: 'State',
-            value: state.isEmpty ? '–' : state,
-          ),
+          AppLabelValueRow(label: 'State', value: state.isEmpty ? '–' : state),
           AppLabelValueRow(
             label: 'Slot',
             value: slot.isEmpty ? 'Not assigned yet' : slot,
@@ -320,13 +317,16 @@ class _ParkingRequestSection extends StatelessWidget {
           if (request != null && request.tower.isNotEmpty)
             AppLabelValueRow(label: 'Tower', value: request.tower),
           if (request != null &&
-              (request.visitFrom != null || request.visitTo != null))
+              (request.visitFrom != null || request.visitTo != null)) ...[
             AppLabelValueRow(
-              label: 'Visit',
-              value:
-                  '${formatCondoTimeOrDash(request.visitFrom)} → '
-                  '${formatCondoTimeOrDash(request.visitTo)}',
+              label: 'Visit from',
+              value: formatCondoTimeOrDash(request.visitFrom),
             ),
+            AppLabelValueRow(
+              label: 'Visit to',
+              value: formatCondoTimeOrDash(request.visitTo),
+            ),
+          ],
           if (request?.checkIn != null)
             AppLabelValueRow(
               label: 'Check in',
@@ -362,8 +362,7 @@ class _VisitorHeader extends StatelessWidget {
       now: now,
       checkIn: hasNestedRequest ? parkingRequest.checkIn : visitor.checkIn,
       checkOut: hasNestedRequest ? parkingRequest.checkOut : visitor.checkOut,
-      hasCheckInOutEvidence:
-          hasNestedRequest || visitor.hasCheckInOutEvidence,
+      hasCheckInOutEvidence: hasNestedRequest || visitor.hasCheckInOutEvidence,
     );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

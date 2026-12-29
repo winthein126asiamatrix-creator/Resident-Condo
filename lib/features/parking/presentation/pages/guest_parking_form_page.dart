@@ -139,14 +139,14 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
         departure.difference(arrival) > Duration(hours: maxVisitHours)) {
       return 'The visit cannot exceed $maxVisitHours hours.';
     }
-    if ( _plateController.text.trim().isEmpty) {
+    if (_plateController.text.trim().isEmpty) {
       return 'License plate is required when a vehicle is registered.';
     }
 
     if (_vehicleModelController.text.trim().isEmpty) {
       return 'Vehicle model is required when a vehicle is registered.';
     }
-    if(_selectedFormSlotId==null){
+    if (_selectedFormSlotId == null) {
       return 'Parking slot is required';
     }
     if (_noteController.text.length >
@@ -182,14 +182,13 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
     setState(() => _departureMonth = next);
   }
 
-  String? get _departureValidationError =>
-      VisitScheduleRules.validateDeparture(
-        arrivalDate: _arrivalDate,
-        arrivalTime: _arrivalTime,
-        departureDate: _departureDate,
-        departureTime: _departureTime,
-        now: _now,
-      );
+  String? get _departureValidationError => VisitScheduleRules.validateDeparture(
+    arrivalDate: _arrivalDate,
+    arrivalTime: _arrivalTime,
+    departureDate: _departureDate,
+    departureTime: _departureTime,
+    now: _now,
+  );
 
   /// Clears a departure that is no longer valid after the arrival changed.
   void _clearInvalidDeparture() {
@@ -314,7 +313,7 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
   SlotQuery? get _slotQuery {
     final arrival = _arrivalInstant;
     final departure = _departureInstant;
-    if ( !isValidParkingSchedule(arrival, departure)) {
+    if (!isValidParkingSchedule(arrival, departure)) {
       return null;
     }
     return SlotQuery.forDates(visitFrom: arrival!, visitTo: departure!);
@@ -491,59 +490,57 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                 title: 'Vehicle information',
               ),
               12.h.heightBox(),
-                AppSpacing.fieldGap.heightBox(),
-                AppTextField(
-                  fieldKey: const Key('guest-vehicle-make'),
-                  label: 'Vehicle Make',
-                  hint: 'Enter vehicle make',
-                  controller: _vehicleMakeController,
-                  icon: Icons.directions_car_outlined,
-                ),
-                AppSpacing.fieldGap.heightBox(),
-                AppTextField(
-                  fieldKey: const Key('guest-vehicle-model'),
-                  label: 'Vehicle Model',
-                  hint: 'e.g. Toyota Prius',
-                  controller: _vehicleModelController,
-                  textCapitalization: TextCapitalization.words,
-                  icon: Icons.directions_car_filled_outlined,
-                  onChanged: (_) => setState(() {}),
-                ),
-                AppSpacing.fieldGap.heightBox(),
-                AppTextField(
-                  fieldKey: const Key('guest-vehicle-colour'),
-                  label: 'Vehicle Colour ${'optionalLabel'.tr}',
-                  hint: 'Enter vehicle colour',
-                  controller: _vehicleColourController,
-                  icon: Icons.colorize_outlined,
-                ),
-                AppSpacing.fieldGap.heightBox(),
-                AppTextField(
-                  fieldKey: const Key('guest-plate'),
-                  label: 'License Plate',
-                  controller: _plateController,
-                  textCapitalization: TextCapitalization.characters,
-                  inputFormatters: [UpperCaseTextFormatter()],
-                  hint: 'Enter license plate',
-                  icon: Icons.confirmation_number_outlined,
-                  onChanged: (_) => setState(() {}),
-                ),
-                AppSpacing.fieldGap.heightBox(),
-                AppTextField(
-                  fieldKey: const Key('guest-note'),
-                  label: 'Note ${'optionalLabel'.tr}',
-                  controller: _noteController,
-                  maxLines: 3,
-                  minLines: 2,
-                  maxLength: VisitorRegistrationRequest.maxNoteLength,
-                  hint: 'Family visit, special needs…',
-                  icon: Icons.notes_rounded,
-                  onChanged: (_) => setState(() {}),
-                ),
-              if (_slotQuery != null) ...[
-              
-                _buildSlotPicker(),
-              ],             
+               AppSpacing.fieldGap.heightBox(),
+              AppTextField(
+                fieldKey: const Key('guest-plate'),
+                label: 'License Plate',
+                controller: _plateController,
+                textCapitalization: TextCapitalization.characters,
+                inputFormatters: [UpperCaseTextFormatter()],
+                hint: 'Enter license plate',
+                icon: Icons.confirmation_number_outlined,
+                onChanged: (_) => setState(() {}),
+              ),
+              AppSpacing.fieldGap.heightBox(),
+              AppTextField(
+                fieldKey: const Key('guest-vehicle-make'),
+                label: ' Brand',
+                hint: 'Enter vehicle brand',
+                controller: _vehicleMakeController,
+                icon: Icons.directions_car_outlined,
+              ),
+              AppSpacing.fieldGap.heightBox(),
+              AppTextField(
+                fieldKey: const Key('guest-vehicle-model'),
+                label: 'Model',
+                hint: 'e.g. Toyota Prius',
+                controller: _vehicleModelController,
+                textCapitalization: TextCapitalization.words,
+                icon: Icons.directions_car_filled_outlined,
+                onChanged: (_) => setState(() {}),
+              ),
+              AppSpacing.fieldGap.heightBox(),
+              AppTextField(
+                fieldKey: const Key('guest-vehicle-colour'),
+                label: 'Colour ${'optionalLabel'.tr}',
+                hint: 'Enter vehicle colour',
+                controller: _vehicleColourController,
+                icon: Icons.colorize_outlined,
+              ),
+             
+              AppSpacing.fieldGap.heightBox(),
+              AppTextField(
+                fieldKey: const Key('guest-note'),
+                label: 'Note ${'optionalLabel'.tr}',
+                controller: _noteController,
+                maxLines: 3,
+                minLines: 2,
+                maxLength: VisitorRegistrationRequest.maxNoteLength,
+                hint: 'Family visit, special needs…',
+                icon: Icons.notes_rounded,
+                onChanged: (_) => setState(() {}),
+              ),
+              if (_slotQuery != null) ...[_buildSlotPicker()],
               if (_error != null) ...[
                 AppSpacing.fieldGap.heightBox(),
                 Text(
@@ -598,7 +595,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
       onConfirmed: (id) => setState(() => _selectedFormSlotId = id),
     );
   }
-
 
   Widget _scheduleErrorRow(String message, Key key) {
     return Row(
@@ -735,11 +731,11 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
       visitFrom: _arrivalInstant!,
       visitTo: _departureInstant!,
       hasVehicle: true,
-      plateNumber:  _plateController.text.trim(),
-      vehicleBrand:  _vehicleMakeController.text.trim(),
-      vehicleModel:  _vehicleModelController.text.trim(),
-      vehicleColor:  _vehicleColourController.text.trim(),
-      slotId:  _selectedFormSlotId,
+      plateNumber: _plateController.text.trim(),
+      vehicleBrand: _vehicleMakeController.text.trim(),
+      vehicleModel: _vehicleModelController.text.trim(),
+      vehicleColor: _vehicleColourController.text.trim(),
+      slotId: _selectedFormSlotId,
       note: _noteController.text.trim().isEmpty
           ? null
           : _noteController.text.trim(),

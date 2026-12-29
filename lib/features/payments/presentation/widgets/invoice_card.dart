@@ -4,7 +4,7 @@ import 'package:test/core/utils/app_dates.dart';
 import 'package:test/core/utils/app_extensions.dart';
 import 'package:test/core/utils/sized_box_extensions.dart';
 
-import '../../../../core/theme/app_palette.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/utils/app_enum.dart';
 import '../../../../core/utils/app_formatters.dart';
@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/invoice.dart';
 import '../../domain/entities/invoice_list.dart';
 import '../../domain/entities/payment_dashboard.dart';
+import 'payment_status_badge.dart';
 
 /// Shared invoice card used by the payment dashboard and invoice list.
 ///
@@ -85,7 +86,9 @@ class InvoiceCard extends StatelessWidget {
             // the default uses the compact layout.
             final textScale = MediaQuery.textScalerOf(context).scale(12) / 12;
             final tight = constraints.maxWidth < 300 || textScale > 1.0;
-            return tight ? _buildStacked(tokens) : _buildWide(tokens);
+            return tight
+                ? _buildStacked(context, tokens)
+                : _buildWide(context, tokens);
           },
         ),
       ),
@@ -93,7 +96,7 @@ class InvoiceCard extends StatelessWidget {
   }
 
   /// Original layout, kept for the normal text sizes.
-  Widget _buildWide(AppThemeTokens tokens) {
+  Widget _buildWide(BuildContext context, AppThemeTokens tokens) {
     return Column(
       children: [
         Row(
@@ -103,7 +106,7 @@ class InvoiceCard extends StatelessWidget {
             12.w.widthBox(),
             Expanded(child: _identity(tokens)),
             8.w.widthBox(),
-            Flexible(child: _amount(tokens, stacked: false)),
+            Flexible(child: _amount(context, tokens, stacked: false)),
             if (selectionControl != null) ...[
               10.w.widthBox(),
               selectionControl!,
@@ -119,7 +122,7 @@ class InvoiceCard extends StatelessWidget {
 
   /// Reorganized layout for large font sizes / accessibility scaling:
   /// the amount gets its own full-width row and the badges wrap.
-  Widget _buildStacked(AppThemeTokens tokens) {
+  Widget _buildStacked(BuildContext context, AppThemeTokens tokens) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -137,7 +140,7 @@ class InvoiceCard extends StatelessWidget {
           ],
         ),
         12.h.heightBox(),
-        _amount(tokens, stacked: true),
+        _amount(context, tokens, stacked: true),
         12.h.heightBox(),
         _badges(tokens, wrap: true),
       ],
@@ -170,7 +173,11 @@ class InvoiceCard extends StatelessWidget {
     );
   }
 
-  Widget _amount(AppThemeTokens tokens, {required bool stacked}) {
+  Widget _amount(
+    BuildContext context,
+    AppThemeTokens tokens, {
+    required bool stacked,
+  }) {
     final due = invoice.dueDateLabel;
     final dueText = due.isEmpty
         ? ''
@@ -192,7 +199,9 @@ class InvoiceCard extends StatelessWidget {
             dueText,
             textAlign: stacked ? TextAlign.start : TextAlign.end,
             style: TextStyle(
-              color: invoice.isOverdue ? AppPalette.danger : tokens.muted,
+              color: invoice.isOverdue
+                  ? AppStatusTone.overdue.labelOf(context)
+                  : tokens.muted,
               fontSize: 14.sp,
             ),
           ),
@@ -203,9 +212,12 @@ class InvoiceCard extends StatelessWidget {
 
   Widget _badges(AppThemeTokens tokens, {required bool wrap}) {
     final badges = <Widget>[
-      _InvoiceBadge(label: invoice.status.label),
+      _InvoiceBadge(
+        label: invoice.status.label,
+        tone: invoiceStatusTone(invoice.status),
+      ),
       if (invoice.status == InvoiceStatus.unpaid && invoice.hasPendingPayment)
-        _InvoiceBadge(label: 'In Progress', color: tokens.brand),
+        _InvoiceBadge(label: 'In Progress', tone: AppStatusTone.inProgress),
     ];
     final label = invoice.invoiceLabel;
     if (wrap) {
@@ -254,10 +266,10 @@ class InvoiceCard extends StatelessWidget {
 
 /// Status / progress chip with the card's existing outlined style.
 class _InvoiceBadge extends StatelessWidget {
-  const _InvoiceBadge({required this.label, this.color});
+  const _InvoiceBadge({required this.label, required this.tone});
 
   final String label;
-  final Color? color;
+  final AppStatusTone tone;
 
   @override
   Widget build(BuildContext context) {
@@ -265,6 +277,7 @@ class _InvoiceBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
+        color: tone.tintOf(context),
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: tokens.border),
       ),
@@ -273,7 +286,7 @@ class _InvoiceBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 14.sp,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: tone.labelOf(context),
         ),
       ),
     );

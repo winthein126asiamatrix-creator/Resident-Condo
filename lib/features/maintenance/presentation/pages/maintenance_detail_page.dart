@@ -245,10 +245,7 @@ class _DetailHero extends StatelessWidget {
                   ),
                 ),
               ),
-              MaintenanceStatusBadge(
-                status: request.status,
-                backgroundColor: tokens.brandOnDark,
-              ),
+              MaintenanceStatusBadge(status: request.status),
             ],
           ),
           16.h.heightBox(),

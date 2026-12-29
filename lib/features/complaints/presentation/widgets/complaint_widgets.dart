@@ -2,26 +2,22 @@ import 'package:test/core/utils/haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/complaint.dart';
 
-Color complaintStatusColor(ComplaintStatus status, AppThemeTokens tokens) {
-  switch (status) {
-    case ComplaintStatus.submitted:
-      return AppPalette.info;
-    case ComplaintStatus.inReview:
-      return AppPalette.warning;
-    case ComplaintStatus.actionTaken:
-      return tokens.brand;
-    case ComplaintStatus.resolved:
-      return AppPalette.success;
-    case ComplaintStatus.withdrawn:
-      return tokens.faint;
-  }
-}
+AppStatusTone complaintStatusTone(ComplaintStatus status) => switch (status) {
+  ComplaintStatus.submitted => AppStatusTone.pending,
+  ComplaintStatus.inReview => AppStatusTone.underReview,
+  ComplaintStatus.actionTaken => AppStatusTone.inProgress,
+  ComplaintStatus.resolved => AppStatusTone.approved,
+  ComplaintStatus.withdrawn => AppStatusTone.cancelled,
+};
+
+Color complaintStatusColor(ComplaintStatus status, AppThemeTokens tokens) =>
+    complaintStatusTone(status).fill;
 
 class ComplaintStatusPill extends StatelessWidget {
   const ComplaintStatusPill({
@@ -37,7 +33,8 @@ class ComplaintStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppStatusPill(
       label: status.label,
-      color: complaintStatusColor(status, AppThemeTokens.of(context)),
+      color: complaintStatusTone(status).fill,
+      textColor: Colors.white,
       dense: dense,
     );
   }

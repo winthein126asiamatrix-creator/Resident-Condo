@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_palette.dart';
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/widgets/app_status_pill.dart';
 import '../../domain/entities/facility.dart';
 import '../../domain/entities/facility_reservation_status.dart';
@@ -22,45 +22,51 @@ class ReservationStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = FacilityReservationStatus.fromLabel(reservation.status);
-    final (label, color, icon) = switch (status) {
+    final (label, tone, icon) = switch (status) {
       FacilityReservationStatus.approved => (
         'Approved',
-        AppPalette.success,
+        AppStatusTone.approved,
         Icons.check_circle_rounded,
       ),
       FacilityReservationStatus.pending => (
         'Pending',
-        AppPalette.warning,
+        AppStatusTone.pending,
         Icons.schedule_rounded,
       ),
       FacilityReservationStatus.rejected => (
         'Rejected',
-        AppPalette.danger,
+        AppStatusTone.rejected,
         Icons.block_rounded,
       ),
       FacilityReservationStatus.cancelled => (
         'Cancelled',
-        AppPalette.danger,
+        AppStatusTone.cancelled,
         Icons.cancel_rounded,
       ),
       FacilityReservationStatus.completed => (
         'Completed',
-        AppPalette.mutedStrong,
+        AppStatusTone.completed,
         Icons.task_alt_rounded,
       ),
       FacilityReservationStatus.upcoming => (
         'Upcoming',
-        AppPalette.info,
+        AppStatusTone.scheduled,
         Icons.event_rounded,
       ),
       // An unknown value from a backend is shown verbatim rather than hidden.
       FacilityReservationStatus.other => (
         reservation.status,
-        AppPalette.mutedStrong,
+        AppStatusTone.neutral,
         Icons.help_outline_rounded,
       ),
     };
 
-    return AppStatusPill(label: label, color: color, icon: icon, dense: dense);
+    return AppStatusPill(
+      label: label,
+      color: tone.fill,
+      textColor: Colors.white,
+      icon: icon,
+      dense: dense,
+    );
   }
 }

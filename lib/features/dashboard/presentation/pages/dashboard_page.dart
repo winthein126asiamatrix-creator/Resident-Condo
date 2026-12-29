@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../../../../app/routes/app_routes.dart';
+import '../../../../core/theme/app_status_colors.dart';
 
 import '../../../../core/network/api_log_store.dart';
 import '../../../../core/services/firebase_service.dart';
@@ -40,8 +41,6 @@ import '../widgets/dashboard_maintenance_section.dart';
 import '../widgets/section_header.dart';
 
 import '../widgets/status_badge.dart';
-
-import '../../../../core/theme/app_palette.dart';
 
 import '../../../../core/theme/app_theme_tokens.dart';
 
@@ -673,12 +672,8 @@ class _DueDateChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = AppThemeTokens.of(context);
-    final color =  AppPalette.danger ;
-    final background = Color.alphaBlend(
-            AppPalette.danger.withValues(alpha: 0.10),
-            tokens.surface,
-          );
+    final color = AppStatusTone.overdue.labelOf(context);
+    final background = AppStatusTone.overdue.tintOf(context);
     return Container(
       key: Key( 'dashboard-due-overdue'),
       padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),

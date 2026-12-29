@@ -177,7 +177,7 @@ class _MyParkingSpacesSection extends StatelessWidget {
             count: allocations.length,
           ),
           10.h.heightBox(),
-          content,
+        content,
         ],
       );
     });

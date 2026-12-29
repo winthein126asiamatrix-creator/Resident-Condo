@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 
+import '../theme/app_status_colors.dart';
 import 'app_enum.dart';
 
 extension InvoiceStatusLabel on InvoiceStatus {
@@ -11,9 +12,9 @@ extension InvoiceStatusLabel on InvoiceStatus {
   };
 
   Color get color => switch (this) {
-    InvoiceStatus.paid => const Color(0xFF087F5B),
-    InvoiceStatus.overdue => const Color(0xFFC2410C),
-    InvoiceStatus.unpaid => const Color(0xFF9A5B13),
+    InvoiceStatus.paid => AppStatusTone.paid.fill,
+    InvoiceStatus.overdue => AppStatusTone.overdue.fill,
+    InvoiceStatus.unpaid => AppStatusTone.unpaid.fill,
   };
 }
 
@@ -27,10 +28,10 @@ extension PaymentStatusX on PaymentStatus {
   };
 
   Color get color => switch (this) {
-    PaymentStatus.successful => const Color(0xFF087F5B),
-    PaymentStatus.failed => const Color(0xFFC2410C),
-    PaymentStatus.pendingVerification => const Color(0xFFB45309),
-    PaymentStatus.unknown => const Color(0xFF6B7280),
+    PaymentStatus.successful => AppStatusTone.paid.fill,
+    PaymentStatus.failed => AppStatusTone.failed.fill,
+    PaymentStatus.pendingVerification => AppStatusTone.pending.fill,
+    PaymentStatus.unknown => AppStatusTone.neutral.fill,
   };
 }
 

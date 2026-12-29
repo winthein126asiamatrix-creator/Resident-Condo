@@ -2,7 +2,7 @@ import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/theme/app_palette.dart';
+import '../../../../core/theme/app_status_colors.dart';
 
 import '../../../../core/theme/app_theme_tokens.dart';
 
@@ -44,16 +44,14 @@ IconData storePaymentMethodIcon(StorePaymentMethod method) {
   }
 }
 
-Color storeStockColor(StoreStockStatus status, AppThemeTokens tokens) {
-  switch (status) {
-    case StoreStockStatus.inStock:
-      return AppPalette.success;
-    case StoreStockStatus.lowStock:
-      return AppPalette.warning;
-    case StoreStockStatus.outOfStock:
-      return tokens.faint;
-  }
-}
+AppStatusTone storeStockTone(StoreStockStatus status) => switch (status) {
+  StoreStockStatus.inStock => AppStatusTone.available,
+  StoreStockStatus.lowStock => AppStatusTone.lowStock,
+  StoreStockStatus.outOfStock => AppStatusTone.neutral,
+};
+
+Color storeStockColor(StoreStockStatus status, AppThemeTokens tokens) =>
+    storeStockTone(status).fill;
 
 IconData storeStockIcon(StoreStockStatus status) {
   switch (status) {
@@ -66,23 +64,19 @@ IconData storeStockIcon(StoreStockStatus status) {
   }
 }
 
-Color storeOrderStatusColor(StoreOrderStatus status, AppThemeTokens tokens) {
-  switch (status) {
-    case StoreOrderStatus.submitted:
-      return AppPalette.info;
-    case StoreOrderStatus.confirmed:
-      return AppPalette.info;
-    case StoreOrderStatus.preparing:
-      return AppPalette.warning;
-    case StoreOrderStatus.outForDelivery:
-    case StoreOrderStatus.readyForPickup:
-      return tokens.brand;
-    case StoreOrderStatus.completed:
-      return AppPalette.success;
-    case StoreOrderStatus.cancelled:
-      return AppPalette.danger;
-  }
-}
+AppStatusTone storeOrderStatusTone(StoreOrderStatus status) => switch (status) {
+  StoreOrderStatus.submitted => AppStatusTone.pending,
+  StoreOrderStatus.confirmed => AppStatusTone.confirmed,
+  StoreOrderStatus.preparing ||
+  StoreOrderStatus.outForDelivery ||
+  StoreOrderStatus.readyForPickup =>
+    AppStatusTone.inProgress,
+  StoreOrderStatus.completed => AppStatusTone.completed,
+  StoreOrderStatus.cancelled => AppStatusTone.cancelled,
+};
+
+Color storeOrderStatusColor(StoreOrderStatus status, AppThemeTokens tokens) =>
+    storeOrderStatusTone(status).fill;
 
 IconData storeOrderStatusIcon(StoreOrderStatus status) {
   switch (status) {
@@ -118,7 +112,8 @@ class StoreOrderStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppStatusPill(
       label: status.label,
-      color: storeOrderStatusColor(status, AppThemeTokens.of(context)),
+      color: storeOrderStatusTone(status).fill,
+      textColor: Colors.white,
       icon: storeOrderStatusIcon(status),
       dense: dense,
     );
@@ -140,7 +135,8 @@ class StoreStockPill extends StatelessWidget {
         StoreStockStatus.lowStock => 'Low Stock',
         StoreStockStatus.outOfStock => 'Out of Stock',
       },
-      color: storeStockColor(status, AppThemeTokens.of(context)),
+      color: storeStockTone(status).fill,
+      textColor: Colors.white,
       icon: storeStockIcon(status),
       dense: dense,
     );
@@ -157,9 +153,11 @@ class StorePaymentPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppStatusPill(
       label: payment.label,
-      color: payment == StorePaymentStatus.paid
-          ? AppPalette.success
-          : AppPalette.warning,
+      color: (payment == StorePaymentStatus.paid
+              ? AppStatusTone.paid
+              : AppStatusTone.pending)
+          .fill,
+      textColor: Colors.white,
       icon: payment == StorePaymentStatus.paid
           ? Icons.check_circle_outline_rounded
           : Icons.schedule_rounded,

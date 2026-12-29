@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../../core/theme/app_status_colors.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 
+/// Compact tinted badge for dashboard list rows.
+///
+/// Recognised status labels use the shared [AppStatusTone] colours. Labels that
+/// are not statuses (for example announcement categories) keep the neutral
+/// brand treatment instead of borrowing a semantic status colour.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({required this.label, super.key});
 
@@ -11,11 +17,14 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final color = _colorFor(label, tokens);
+    final tone = _toneFor(label);
+    final color = tone == null ? tokens.brand : tone.labelOf(context);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: tone == null
+            ? tokens.brandOnDark
+            : tone.tintOf(context),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Text(
@@ -26,17 +35,20 @@ class StatusBadge extends StatelessWidget {
     );
   }
 
-  Color _colorFor(String value, AppThemeTokens tokens) {
-    final normalized = value.toLowerCase();
-    if (normalized.contains('completed') || normalized.contains('confirmed')) {
-      return Color(0xFF087F5B);
-    }
-    if (normalized.contains('progress') || normalized.contains('upcoming')) {
-      return Color(0xFFB45309);
-    }
-    if (normalized.contains('urgent') || normalized.contains('overdue')) {
-      return Color(0xFFC2410C);
-    }
-    return tokens.brand;
+  AppStatusTone? _toneFor(String value) {
+    return switch (value.trim().toLowerCase()) {
+      'paid' => AppStatusTone.paid,
+      'approved' || 'confirmed' => AppStatusTone.approved,
+      'pending' || 'pending review' => AppStatusTone.pending,
+      'in progress' => AppStatusTone.inProgress,
+      'in review' || 'under review' || 'appeal submitted' =>
+        AppStatusTone.underReview,
+      'rejected' => AppStatusTone.rejected,
+      'overdue' || 'urgent' => AppStatusTone.overdue,
+      'cancelled' || 'canceled' || 'expired' => AppStatusTone.cancelled,
+      'completed' => AppStatusTone.completed,
+      'upcoming' => AppStatusTone.scheduled,
+      _ => null,
+    };
   }
 }

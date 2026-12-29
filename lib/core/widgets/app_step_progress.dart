@@ -2,8 +2,8 @@ import 'package:test/core/utils/sized_box_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../theme/app_palette.dart';
 import '../theme/app_font_sizes.dart';
+import '../theme/app_status_colors.dart';
 import '../theme/app_theme_tokens.dart';
 import 'app_card.dart';
 
@@ -94,7 +94,7 @@ ProgressState _progressStateFor(int index, int resolvedIndex) {
 
 /// A terminal alternative to the happy path, such as a cancelled request.
 ///
-/// Rendered by [AppProgressTimeline] as a danger notice after the steps. The
+/// Rendered by [AppProgressTimeline] as a neutral notice after the steps. The
 /// label comes from the feature so the widget never owns request vocabulary.
 class AppProgressTerminal {
   const AppProgressTerminal({required this.label, this.subtitle});
@@ -109,7 +109,7 @@ class AppProgressTerminal {
 ///
 /// The visual language matches the maintenance request timeline: a numbered
 /// circle on a rail for upcoming steps, a tinted ring and number for the
-/// current step, a filled tick for completed steps, and an optional danger
+/// current step, a filled tick for completed steps, and an optional neutral
 /// notice for a terminal alternative such as cancellation.
 ///
 /// [currentIndex] follows the same contract as [AppStepProgress]: steps before
@@ -312,7 +312,7 @@ class _TimelineStepRow extends StatelessWidget {
   }
 }
 
-/// Danger-tinted notice for a terminal alternative to the happy path.
+/// Neutral-tinted notice for a terminal alternative to the happy path.
 class _TimelineTerminal extends StatelessWidget {
   const _TimelineTerminal({required this.terminal});
 
@@ -320,18 +320,18 @@ class _TimelineTerminal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const danger = AppPalette.danger;
+    final color = AppStatusColors.labelOf(context, AppStatusTone.cancelled);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: danger.withValues(alpha: 0.08),
+        color: AppStatusColors.tintOf(context, AppStatusTone.cancelled),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.cancel_rounded, size: 18, color: danger),
+          Icon(Icons.cancel_rounded, size: 18, color: color),
           10.w.widthBox(),
           Expanded(
             child: Row(
@@ -340,8 +340,8 @@ class _TimelineTerminal extends StatelessWidget {
                 Expanded(
                   child: Text(
                     terminal.label,
-                    style: const TextStyle(
-                      color: danger,
+                    style: TextStyle(
+                      color: color,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -353,7 +353,7 @@ class _TimelineTerminal extends StatelessWidget {
                       terminal.subtitle!,
                       textAlign: TextAlign.right,
                       style: TextStyle(
-                        color: danger.withValues(alpha: 0.8),
+                        color: color.withValues(alpha: 0.8),
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
                       ),

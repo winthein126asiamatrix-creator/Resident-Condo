@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:test/core/utils/app_enum.dart';
 
+import '../../../../core/theme/app_status_colors.dart';
+import '../../../../core/utils/app_enum.dart';
+import '../../../../core/utils/app_extensions.dart';
+import 'payment_status_badge.dart';
 
 /// Status pill for a settled payment record (used in history and receipts).
 class PaymentRecordBadge extends StatelessWidget {
@@ -11,22 +14,17 @@ class PaymentRecordBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = switch (status) {
-      PaymentStatus.successful => ('Paid', Color(0xFF087F5B)),
-      PaymentStatus.failed => ('Failed', Color(0xFFC2410C)),
-      PaymentStatus.pendingVerification => ('Pending', Color(0xFFB45309)),
-      PaymentStatus.unknown => ('Unknown', Color(0xFF6B7280)),
-    };
+    final tone = paymentStatusTone(status);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: tone.tintOf(context),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Text(
-        label,
+        status.label,
         style: TextStyle(
-          color: color,
+          color: tone.labelOf(context),
           fontSize: 14.sp,
           fontWeight: FontWeight.w600,
         ),
