@@ -30,12 +30,13 @@ class GuestParkingRequestStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
     final color = switch (status.kind) {
+    //..............// 
       GuestParkingDisplayStatusKind.upcoming => AppPalette.info,
       GuestParkingDisplayStatusKind.checkedIn => AppPalette.success,
       GuestParkingDisplayStatusKind.overdue => AppPalette.warning,
       GuestParkingDisplayStatusKind.expired => AppPalette.warning,
       GuestParkingDisplayStatusKind.checkedOut => tokens.surfaceMuted,
-      GuestParkingDisplayStatusKind.cancelled => AppPalette.danger.withValues(alpha: 0.6.toDouble()),
+      GuestParkingDisplayStatusKind.cancelled => AppPalette.danger,
       GuestParkingDisplayStatusKind.rejected => AppPalette.danger,
       GuestParkingDisplayStatusKind.invoiced => AppPalette.success,
       GuestParkingDisplayStatusKind.other => AppPalette.success,
@@ -43,8 +44,8 @@ class GuestParkingRequestStatusPill extends StatelessWidget {
     };
     return AppStatusPill(
       label: status.label,
-      color: color,
-      textColor: Colors.white,
+      color: color.withValues(alpha: 0.12),
+      textColor: color,
       dense: true,
     );
   }

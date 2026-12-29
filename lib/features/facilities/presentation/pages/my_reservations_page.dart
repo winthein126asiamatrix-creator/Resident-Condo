@@ -24,12 +24,15 @@ import '../../domain/entities/facility.dart';
 
 import '../controllers/facility_controller.dart';
 
-import '../widgets/facility_labels.dart';
+import '../widgets/facility_image.dart';
 
 import '../widgets/reservation_status_badge.dart';
 
-/// Every reservation the resident has made, split into what is still ahead and
-/// what has already happened.
+/// Reservations this app knows about from the Facilities API, split into what
+/// is still ahead and what has already happened.
+///
+/// The backend exposes no reservation list endpoint, so this only shows
+/// reservations returned to this app (booking, detail and cancel responses).
 class MyReservationsPage extends StatefulWidget {
   const MyReservationsPage({super.key});
 
@@ -54,7 +57,7 @@ class _MyReservationsPageState extends State<MyReservationsPage> {
     return Scaffold(
       appBar: AppDetailAppBar(
         title: 'My Reservations',
-        subtitle: 'Your bookings and past visits',
+        subtitle: 'Bookings made in this app',
         onBack: () {
           // Reached from the facilities tab this pops; reached from the success
           // page it is the only route left, so it returns to the app shell.
@@ -84,7 +87,8 @@ class _MyReservationsPageState extends State<MyReservationsPage> {
           return AppStateMessage(
             key: Key('my-reservations-empty'),
             title: 'No Reservations Yet',
-            message: "You haven't reserved any facilities yet.",
+            message:
+                'Reservations you make in this app will appear here.',
             icon: Icons.event_available_outlined,
             actionLabel: 'Explore Facilities',
             onAction: () => Get.offAllNamed(AppRoutes.home),
@@ -106,6 +110,10 @@ class _MyReservationsPageState extends State<MyReservationsPage> {
               32 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
+              if (controller.isShowingCachedReservations.value) ...[
+                const _CachedReservationsNotice(),
+                14.h.heightBox(),
+              ],
               if (upcoming.isNotEmpty) ...[
                 AppSectionHeader(title: 'Upcoming', count: upcoming.length),
                 10.h.heightBox(),
@@ -139,6 +147,38 @@ class _MyReservationsPageState extends State<MyReservationsPage> {
   }
 }
 
+/// Says the reservations on screen came from this device and were not
+/// refreshed by the API.
+class _CachedReservationsNotice extends StatelessWidget {
+  const _CachedReservationsNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return Container(
+      key: const Key('my-reservations-cached-notice'),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 18, color: tokens.muted),
+          10.w.widthBox(),
+          Expanded(
+            child: Text(
+              'Showing saved reservations. Pull down to try again.',
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ReservationCard extends StatelessWidget {
   const _ReservationCard({required this.reservation, this.facility});
 
@@ -161,7 +201,9 @@ class _ReservationCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _FacilityThumb(facility: facility),
+          _FacilityThumb(
+            imageUrl: reservation.facilityImageUrl ?? facility?.imageUrl,
+          ),
           13.w.widthBox(),
           Expanded(
             child: Column(
@@ -172,7 +214,7 @@ class _ReservationCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        displayFacilityName(reservation.facilityName),
+                        reservation.facilityName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -254,14 +296,13 @@ class _MetaLine extends StatelessWidget {
 
 /// Small square facility photo with the same fallback the amenities grid uses.
 class _FacilityThumb extends StatelessWidget {
-  const _FacilityThumb({this.facility});
+  const _FacilityThumb({this.imageUrl});
 
-  final Facility? facility;
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
-    final imagePath = facility?.imagePath;
     return Container(
       width: 56,
       height: 56,
@@ -270,17 +311,7 @@ class _FacilityThumb extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.r),
       ),
       clipBehavior: Clip.antiAlias,
-      child: imagePath == null
-          ? Icon(Icons.apartment_rounded, color: tokens.brandOnDark, size: 26)
-          : Image.asset(
-              imagePath,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Icon(
-                Icons.apartment_rounded,
-                color: tokens.brandOnDark,
-                size: 26,
-              ),
-            ),
+      child: FacilityImage(imageUrl: imageUrl, fallbackIconSize: 26),
     );
   }
 }

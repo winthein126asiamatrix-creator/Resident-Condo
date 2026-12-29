@@ -50,7 +50,6 @@ flutter:
     - assets/images/app_logo.png
     - assets/images/app_icon.png
     - assets/images/condo-phone-app-icon-hexagon.png
-    - assets/images/amenities/
     - shorebird.yaml
     - .env.dev
     - .env.prod

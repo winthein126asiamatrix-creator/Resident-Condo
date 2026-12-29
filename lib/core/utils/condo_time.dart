@@ -8,10 +8,17 @@ import 'app_timezone.dart';
 const String condoDisplayTimeZone = 'Asia/Yangon';
 
 /// `Sep 26, 2026 · 8:35 PM` in the condo timezone.
-String formatCondoTime(DateTime value) {
+String formatCondoTime(DateTime value) =>
+    formatTimeInZone(value, condoDisplayTimeZone);
+
+/// `Sep 26, 2026 · 8:35 PM` for [value] read in [timeZone].
+///
+/// Converts the instant once through the timezone database; never uses the
+/// device's local timezone and never adds an offset by hand.
+String formatTimeInZone(DateTime value, String timeZone) {
   final local = tz.TZDateTime.from(
     value.toUtc(),
-    AppTimezone.locationFor(condoDisplayTimeZone),
+    AppTimezone.locationFor(timeZone),
   );
   final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
   final minute = local.minute.toString().padLeft(2, '0');

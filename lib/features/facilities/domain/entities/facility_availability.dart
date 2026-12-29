@@ -1,4 +1,8 @@
+import 'package:timezone/timezone.dart' as tz;
+
 import 'package:test/core/utils/app_dates.dart';
+import 'package:test/core/utils/app_timezone.dart';
+import 'package:test/core/utils/condo_time.dart';
 
 /// Date-only helpers for facility API values.
 ///
@@ -55,16 +59,39 @@ abstract final class FacilityLocalDate {
 
 /// Formatting helpers for absolute API timestamps.
 ///
-/// The timestamp's wall-clock time is already the facility-local time paired
-/// with its offset, for example `2026-12-24T18:00:00+06:30`. Display reads
-/// those clock components directly instead of converting the instant to the
-/// device timezone or doing offset arithmetic. The raw timestamp string is
-/// kept untouched for API requests.
+/// API instants are timezone-aware ISO 8601 strings, for example
+/// `2026-12-24T18:00:00+06:30` or `2026-12-24T12:00:00Z`. Display converts the
+/// instant exactly once through the timezone database into the facility's
+/// timezone (never the device timezone, never manual offset arithmetic). The
+/// raw timestamp string is kept untouched for API requests.
 abstract final class FacilityInstantLabel {
   static final RegExp _clock = RegExp(r'T(\d{2}):(\d{2})');
+  static final RegExp _zoned = RegExp(r'(Z|[+-]\d{2}:?\d{2})$');
 
-  static String timeLabel(String? timestamp) {
+  static String _zoneOrDefault(String? timeZone) {
+    final zone = timeZone?.trim() ?? '';
+    return zone.isEmpty ? condoDisplayTimeZone : zone;
+  }
+
+  static String timeLabel(
+    String? timestamp, {
+    String timeZone = condoDisplayTimeZone,
+  }) {
     final text = timestamp?.trim() ?? '';
+    if (text.isEmpty) return '';
+    final instant = _parseInstant(text);
+    if (instant != null) {
+      final local = tz.TZDateTime.from(
+        instant,
+        AppTimezone.locationFor(_zoneOrDefault(timeZone)),
+      );
+      return AppDates.formatTime(
+        DateTime.utc(2000, 1, 1, local.hour, local.minute),
+      );
+    }
+    // A value without a timezone designator is read as its own wall clock
+    // rather than being handed to `DateTime.parse`, which would assume the
+    // device timezone.
     final match = _clock.firstMatch(text);
     if (match == null) return text;
     final hour = int.parse(match.group(1)!);
@@ -72,9 +99,24 @@ abstract final class FacilityInstantLabel {
     return AppDates.formatTime(DateTime.utc(2000, 1, 1, hour, minute));
   }
 
-  static String rangeLabel(String? startAt, String? endAt) {
-    final start = timeLabel(startAt);
-    final end = timeLabel(endAt);
+  static String dateTimeLabel(
+    String? timestamp, {
+    String timeZone = condoDisplayTimeZone,
+  }) {
+    final text = timestamp?.trim() ?? '';
+    if (text.isEmpty) return '';
+    final instant = _parseInstant(text);
+    if (instant == null) return text;
+    return formatTimeInZone(instant, _zoneOrDefault(timeZone));
+  }
+
+  static String rangeLabel(
+    String? startAt,
+    String? endAt, {
+    String timeZone = condoDisplayTimeZone,
+  }) {
+    final start = timeLabel(startAt, timeZone: timeZone);
+    final end = timeLabel(endAt, timeZone: timeZone);
     if (start.isEmpty) return end;
     if (end.isEmpty) return start;
     return '$start – $end';
@@ -89,6 +131,11 @@ abstract final class FacilityInstantLabel {
     final hours = value ~/ 60;
     final remainder = value % 60;
     return '$hours ${hours == 1 ? 'hour' : 'hours'} $remainder min';
+  }
+
+  static DateTime? _parseInstant(String text) {
+    if (!_zoned.hasMatch(text)) return null;
+    return DateTime.tryParse(text)?.toUtc();
   }
 }
 

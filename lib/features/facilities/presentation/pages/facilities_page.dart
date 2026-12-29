@@ -14,7 +14,7 @@ import '../../domain/entities/facility.dart';
 
 import '../controllers/facility_controller.dart';
 
-import '../widgets/facility_labels.dart';
+import '../widgets/facility_image.dart';
 
 class FacilitiesPage extends GetView<FacilityController> {
   const FacilitiesPage({super.key});
@@ -42,11 +42,15 @@ class FacilitiesPage extends GetView<FacilityController> {
                     physics: AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(20, 18, 20, 32),
                     children: [
+                      if (controller.isShowingCachedData.value) ...[
+                        const _CachedFacilitiesNotice(),
+                        12.h.heightBox(),
+                      ],
                       _FacilitiesHeader(onRefresh: controller.loadFacilities),
                       20.h.heightBox(),
                       _FacilitySummary(
                         facilityCount: controller.facilities.length,
-                        reservationCount: controller.reservations.length,
+                        reservationCount: controller.totalReservationCount,
                       ),
                       14.h.heightBox(),
                       // Secondary entry point, kept out of the way of browsing.
@@ -98,8 +102,40 @@ class FacilitiesPage extends GetView<FacilityController> {
   }
 
   void _reserveFacility(Facility facility) {
+    if (!facility.isActive) return;
     controller.selectFacility(facility);
     Get.toNamed(AppRoutes.facilityReserve);
+  }
+}
+
+/// Says the facilities on screen came from this device rather than the API.
+class _CachedFacilitiesNotice extends StatelessWidget {
+  const _CachedFacilitiesNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppThemeTokens.of(context);
+    return Container(
+      key: const Key('facilities-cached-notice'),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 18, color: tokens.muted),
+          10.w.widthBox(),
+          Expanded(
+            child: Text(
+              'Showing saved facilities. Pull down or tap refresh to try again.',
+              style: TextStyle(color: tokens.muted, fontSize: 14.sp),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -318,18 +354,9 @@ class _FacilityCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(
-                    facility.imagePath,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (_, _, _) => Container(
-                      color: tokens.brand,
-                      child: Icon(
-                        Icons.apartment_rounded,
-                        color: Colors.white70,
-                        size: 54,
-                      ),
-                    ),
+                  FacilityImage(
+                    imageUrl: facility.imageUrl,
+                    fallbackIconSize: 54,
                   ),
                   DecoratedBox(
                     decoration: BoxDecoration(
@@ -373,7 +400,7 @@ class _FacilityCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          displayFacilityName(facility.name),
+                          facility.name,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 17.sp,
@@ -410,7 +437,7 @@ class _FacilityCard extends StatelessWidget {
                       5.w.widthBox(),
                       Expanded(
                         child: Text(
-                          facility.openingHours,
+                          facility.openingHoursDisplay,
                           style: TextStyle(
                             color: tokens.mutedStrong,
                             fontSize: 14.sp,
@@ -430,7 +457,7 @@ class _FacilityCard extends StatelessWidget {
                       ),
                       5.w.widthBox(),
                       Text(
-                        'Up to ${facility.capacity} guests',
+                        facility.capacityLabel,
                         style: TextStyle(
                           color: tokens.mutedStrong,
                           fontSize: 14.sp,
@@ -443,12 +470,21 @@ class _FacilityCard extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton.icon(
                       key: Key('reserve-facility-${facility.id}'),
-                      onPressed: () {
-                        vibrateNow();
-                        onReserve(facility);
-                      },
-                      icon: Icon(Icons.event_available_rounded, size: 18),
-                      label: Text('Reserve'),
+                      onPressed: facility.isActive
+                          ? () {
+                              vibrateNow();
+                              onReserve(facility);
+                            }
+                          : null,
+                      icon: Icon(
+                        facility.isActive
+                            ? Icons.event_available_rounded
+                            : Icons.block_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        facility.isActive ? 'Reserve' : 'Unavailable',
+                      ),
                       style: FilledButton.styleFrom(
                         backgroundColor: tokens.brand,
                         foregroundColor: tokens.onBrand,

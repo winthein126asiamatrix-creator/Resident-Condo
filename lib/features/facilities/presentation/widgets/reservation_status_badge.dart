@@ -23,8 +23,8 @@ class ReservationStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = FacilityReservationStatus.fromLabel(reservation.status);
     final (label, color, icon) = switch (status) {
-      FacilityReservationStatus.confirmed => (
-        'Confirmed',
+      FacilityReservationStatus.approved => (
+        'Approved',
         AppPalette.success,
         Icons.check_circle_rounded,
       ),

@@ -7,7 +7,7 @@ import 'facility.dart';
 /// own values without a schema change; this is the app's reading of them, and
 /// [fromLabel] keeps an unrecognised value from breaking the UI.
 enum FacilityReservationStatus {
-  confirmed,
+  approved,
   pending,
   rejected,
   cancelled,
@@ -17,7 +17,7 @@ enum FacilityReservationStatus {
 
   static FacilityReservationStatus fromLabel(String value) {
     return switch (value.trim().toLowerCase()) {
-      'confirmed' => FacilityReservationStatus.confirmed,
+      'approved' || 'confirmed' => FacilityReservationStatus.approved,
       'pending' => FacilityReservationStatus.pending,
       'rejected' => FacilityReservationStatus.rejected,
       'cancelled' || 'canceled' => FacilityReservationStatus.cancelled,

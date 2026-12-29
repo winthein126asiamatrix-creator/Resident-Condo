@@ -102,4 +102,16 @@ abstract final class AppTimezone {
     final local = toLocalDateTime(date: date, time: time, timeZone: timeZone);
     return DateFormat('hh:mm a').format(local);
   }
+
+  /// Today's calendar date (`YYYY-MM-DD`) in [timeZone].
+  ///
+  /// Resolved from the timezone database rather than the device clock's local
+  /// timezone, so a resident travelling abroad still sees the condo's date.
+  static String todayDateInZone(String timeZone, {DateTime? now}) {
+    final instant = (now ?? DateTime.now()).toUtc();
+    final local = tz.TZDateTime.from(instant, locationFor(timeZone));
+    return '${local.year.toString().padLeft(4, '0')}-'
+        '${local.month.toString().padLeft(2, '0')}-'
+        '${local.day.toString().padLeft(2, '0')}';
+  }
 }

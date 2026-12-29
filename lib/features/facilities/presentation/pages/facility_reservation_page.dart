@@ -16,7 +16,7 @@ import '../../../../core/widgets/app_state_message.dart';
 import '../../domain/entities/facility.dart';
 import '../../domain/entities/facility_availability.dart';
 import '../controllers/facility_controller.dart';
-import '../widgets/facility_labels.dart';
+import '../widgets/facility_image.dart';
 
 /// Flexible time selection backed entirely by the Facilities availability API.
 ///
@@ -147,6 +147,7 @@ class _FacilityReservationPageState extends State<FacilityReservationPage> {
                   ? null
                   : FacilityInstantLabel.timeLabel(
                       controller.selectedStartEntry!.startAt,
+                      timeZone: availability.timezone,
                     ),
               durationMinutes: controller.selectedDurationMinutes.value,
             ),
@@ -218,14 +219,17 @@ class _FacilityReservationPageState extends State<FacilityReservationPage> {
       summary: [
         AppSummaryRow(
           label: 'Facility',
-          value: displayFacilityName(facility.name),
+          value: facility.name,
           emphasis: true,
         ),
         AppSummaryRow(label: 'Date', value: controller.selectedDateLong),
         AppSummaryRow(label: 'Guests', value: '$guest'),
         AppSummaryRow(
           label: 'Start time',
-          value: FacilityInstantLabel.timeLabel(entry.startAt),
+          value: FacilityInstantLabel.timeLabel(
+            entry.startAt,
+            timeZone: availability.timezone,
+          ),
         ),
         AppSummaryRow(
           label: 'Duration',
@@ -299,18 +303,9 @@ class _SelectedFacilityCard extends StatelessWidget {
           SizedBox(
             width: 96,
             height: 108,
-            child: Image.asset(
-              facility.imagePath,
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.high,
-              errorBuilder: (_, _, _) => Container(
-                color: tokens.brand,
-                child: Icon(
-                  Icons.apartment_rounded,
-                  color: Colors.white70,
-                  size: 34,
-                ),
-              ),
+            child: FacilityImage(
+              imageUrl: facility.imageUrl,
+              fallbackIconSize: 34,
             ),
           ),
           Expanded(
@@ -320,7 +315,7 @@ class _SelectedFacilityCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    displayFacilityName(facility.name),
+                    facility.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -665,6 +660,7 @@ class _StartTimeSection extends StatelessWidget {
           _StartTimeChip(
             key: Key('facility-start-${entry.startAt}'),
             entry: entry,
+            timeZone: availability.timezone,
             selected: entry.startAt == selectedStartAt,
             enabled:
                 guestCount == null || guestCount! <= entry.maxAvailableGuests,
@@ -679,12 +675,14 @@ class _StartTimeChip extends StatelessWidget {
   const _StartTimeChip({
     super.key,
     required this.entry,
+    required this.timeZone,
     required this.selected,
     required this.enabled,
     required this.onTap,
   });
 
   final FacilityAvailableStartTime entry;
+  final String timeZone;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
@@ -725,7 +723,10 @@ class _StartTimeChip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  FacilityInstantLabel.timeLabel(entry.startAt),
+                  FacilityInstantLabel.timeLabel(
+                    entry.startAt,
+                    timeZone: timeZone,
+                  ),
                   style: TextStyle(
                     color: foreground,
                     fontSize: 14.sp,
@@ -888,10 +889,7 @@ class _BookingSummary extends StatelessWidget {
             ],
           ),
           12.h.heightBox(),
-          _SummaryRow(
-            label: 'Facility',
-            value: displayFacilityName(facility.name),
-          ),
+          _SummaryRow(label: 'Facility', value: facility.name),
           _SummaryRow(label: 'Date', value: date),
           _SummaryRow(
             label: 'Guests',

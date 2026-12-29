@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:test/core/utils/app_timezone.dart';
 import 'package:test/features/facilities/domain/entities/facility.dart';
+import 'package:test/features/facilities/domain/entities/facility_availability.dart';
+import 'package:test/features/facilities/domain/entities/facility_reservation_status.dart';
 
 import 'support/facility_test_support.dart';
 
@@ -148,7 +151,7 @@ void main() {
     expect(reservation.facilityName, 'Fitness Centre');
     expect(reservation.date, '2026-12-24');
     expect(reservation.startAt, '2026-12-24T09:00:00+06:30');
-    expect(reservation.endAt, '2026-12-24T10:00:00+06:30');
+    expect(reservation.endAt, '2026-12-24T09:45:00+06:30');
     expect(reservation.durationMinutes, 45);
     expect(reservation.guestCount, 3);
     expect(reservation.timezone, 'Asia/Yangon');
@@ -178,5 +181,119 @@ void main() {
         reason: 'missing $key',
       );
     }
+  });
+
+  test('parses facility API fields and round-trips to JSON', () {
+    final facility = Facility.fromJson(facilityJson());
+
+    expect(facility.id, 'facility-gym');
+    expect(facility.name, 'Fitness Centre');
+    expect(facility.imageUrl, 'https://example.test/facilities/gym.jpg');
+    expect(facility.location, 'Level 3 · Tower A');
+    expect(facility.description, 'A bright, fully equipped fitness centre.');
+    expect(facility.rules, 'Please wear indoor shoes.');
+    expect(facility.openingHoursDisplay, '6:00 AM – 10:00 PM');
+    expect(facility.openingHoursTimezone, 'Asia/Yangon');
+    expect(facility.minCapacity, 1);
+    expect(facility.maxCapacity, 6);
+    expect(facility.status, 'active');
+    expect(facility.isActive, isTrue);
+    expect(facility.reservationCount, 2);
+    expect(facility.capacityLabel, '1–6 guests');
+    expect(facility.timeZone, 'Asia/Yangon');
+
+    final roundTripped = Facility.fromJson(facility.toJson());
+    expect(roundTripped.toJson(), facility.toJson());
+  });
+
+  test('a facility without required fields is rejected', () {
+    for (final key in <String>[
+      'id',
+      'name',
+      'min_capacity',
+      'max_capacity',
+    ]) {
+      final broken = facilityJson()..remove(key);
+      expect(
+        () => Facility.fromJson(broken),
+        throwsFormatException,
+        reason: 'missing $key',
+      );
+    }
+  });
+
+  test('approved and confirmed wire statuses map to Approved', () {
+    expect(
+      FacilityReservationStatus.fromLabel('approved'),
+      FacilityReservationStatus.approved,
+    );
+    expect(
+      FacilityReservationStatus.fromLabel('confirmed'),
+      FacilityReservationStatus.approved,
+    );
+  });
+
+  test('reservation detail fields can_cancel and rejection reason are parsed', () {
+    final reservation = FacilityReservation.fromJson(
+      reservationJson(
+        status: 'rejected',
+        canCancel: false,
+        rejectionReason: 'Maintenance closure',
+        cancelledAt: '2026-12-23T10:00:00+06:30',
+      ),
+    );
+
+    expect(reservation.rejectionReason, 'Maintenance closure');
+    expect(reservation.canCancel, isFalse);
+    expect(reservation.cancelledAt, '2026-12-23T10:00:00+06:30');
+    expect(reservation.facilityImageUrl, isNotNull);
+    expect(reservation.facilityLocation, 'Level 3 · Tower A');
+    expect(reservation.facilityOpeningHours, '6:00 AM – 10:00 PM');
+    expect(reservation.facilityMinCapacity, 1);
+    expect(reservation.facilityMaxCapacity, 6);
+  });
+
+  test('display formatting converts the same instant once into the facility zone', () {
+    // 09:00 in Asia/Yangon is 02:30 UTC. Both strings are the same instant.
+    final localOffset = FacilityInstantLabel.timeLabel(
+      '2026-12-24T09:00:00+06:30',
+      timeZone: 'Asia/Yangon',
+    );
+    final utc = FacilityInstantLabel.timeLabel(
+      '2026-12-24T02:30:00Z',
+      timeZone: 'Asia/Yangon',
+    );
+    expect(localOffset, '9:00 AM');
+    expect(utc, '9:00 AM');
+
+    expect(
+      FacilityInstantLabel.rangeLabel(
+        '2026-12-24T09:00:00+06:30',
+        '2026-12-24T10:00:00+06:30',
+        timeZone: 'Asia/Yangon',
+      ),
+      '9:00 AM – 10:00 AM',
+    );
+    expect(
+      FacilityInstantLabel.rangeLabel(
+        '2026-12-24T02:30:00Z',
+        '2026-12-24T03:30:00Z',
+        timeZone: 'Asia/Yangon',
+      ),
+      '9:00 AM – 10:00 AM',
+    );
+    expect(
+      FacilityInstantLabel.dateTimeLabel(
+        '2026-12-23T17:30:00Z',
+        timeZone: 'Asia/Yangon',
+      ),
+      'Dec 24, 2026 · 12:00 AM',
+    );
+  });
+
+  test('todayDateInZone uses the facility calendar date, not UTC', () {
+    final instant = DateTime.utc(2026, 12, 24, 18, 0);
+    expect(AppTimezone.todayDateInZone('Asia/Yangon', now: instant), '2026-12-25');
+    expect(AppTimezone.todayDateInZone('UTC', now: instant), '2026-12-24');
   });
 }

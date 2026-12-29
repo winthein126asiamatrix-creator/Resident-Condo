@@ -88,6 +88,14 @@ abstract final class ApiEndPoints {
   /// `POST /api/v1/facility-reservations`.
   static const String facilityReservations = '/facility-reservations';
 
+  /// `GET /api/v1/facility-reservations/{reservation_id}`.
+  static String facilityReservation(Object id) =>
+      '/facility-reservations/${Uri.encodeComponent('$id')}';
+
+  /// `POST /api/v1/facility-reservations/{reservation_id}/cancel`.
+  static String facilityReservationCancel(Object id) =>
+      '${facilityReservation(id)}/cancel';
+
   static const String facilities = '/facilities';
 
   static String facility(String id) => '/facilities/${Uri.encodeComponent(id)}';

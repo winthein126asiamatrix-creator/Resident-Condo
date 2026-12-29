@@ -28,56 +28,59 @@ class AppSectionHeader extends StatelessWidget {
     final tokens = AppThemeTokens.of(context);
     // Wrap instead of Row: at large font sizes the trailing action moves to
     // its own line instead of overflowing the header.
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      runSpacing: 4,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.of(context).sectionTitle,
-              ),
+    return Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  crossAxisAlignment: CrossAxisAlignment.center,
+  children: [
+    Expanded(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.of(context).sectionTitle,
             ),
-            if (count != null) ...[
-              7.w.widthBox(),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: tokens.brandTint,
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-                child: Text(
-                  '$count',
-                  style: TextStyle(
-                    color: tokens.brand,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-        if (actionLabel != null && onAction != null)
-          TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              textStyle: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            child: Text(actionLabel!),
           ),
-      ],
-    );
+          if (count != null) ...[
+            7.w.widthBox(),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: 7,
+                vertical: 3,
+              ),
+              decoration: BoxDecoration(
+                color: tokens.brandTint,
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  color: tokens.brand,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+    if (actionLabel != null && onAction != null)
+      TextButton(
+        onPressed: onAction,
+        style: TextButton.styleFrom(
+          textStyle: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        child: Text(actionLabel!),
+      ),
+  ],
+);
   }
 }
 

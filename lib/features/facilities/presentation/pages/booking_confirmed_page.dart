@@ -13,11 +13,10 @@ import '../../../../core/widgets/app_detail_app_bar.dart';
 import '../../../../core/widgets/app_primary_action.dart';
 import '../../../../core/widgets/app_section.dart';
 import '../../domain/entities/facility.dart';
-import '../widgets/facility_labels.dart';
+import '../../domain/entities/facility_reservation_status.dart';
 import '../widgets/reservation_status_badge.dart';
 
-/// Pending state shown once a reservation request has been accepted by the
-/// backend. Capacity is not reserved until management confirms it.
+/// Result shown once a reservation request has been accepted by the backend.
 class BookingConfirmedPage extends StatelessWidget {
   const BookingConfirmedPage({required this.reservation, super.key});
 
@@ -26,10 +25,15 @@ class BookingConfirmedPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AppThemeTokens.of(context);
+    final approved =
+        FacilityReservationStatus.fromLabel(reservation.status) ==
+        FacilityReservationStatus.approved;
     return Scaffold(
       appBar: AppDetailAppBar(
         title: 'Request Submitted',
-        subtitle: 'Waiting for management approval',
+        subtitle: approved
+            ? 'Your booking is confirmed'
+            : 'Waiting for management approval',
         onBack: () => Get.offAllNamed(AppRoutes.home),
       ),
       body: ListView(
@@ -50,7 +54,9 @@ class BookingConfirmedPage extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.hourglass_top_rounded,
+                approved
+                    ? Icons.check_rounded
+                    : Icons.hourglass_top_rounded,
                 color: tokens.brand,
                 size: 44,
               ),
@@ -58,7 +64,7 @@ class BookingConfirmedPage extends StatelessWidget {
           ),
           22.h.heightBox(),
           Text(
-            'Reservation Pending',
+            approved ? 'Reservation Approved' : 'Reservation Pending',
             key: const Key('booking-confirmed-title'),
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -69,7 +75,9 @@ class BookingConfirmedPage extends StatelessWidget {
           ),
           8.h.heightBox(),
           Text(
-            'Your request has been submitted. Management will review availability and capacity before confirming it.',
+            approved
+                ? 'Your reservation has been confirmed.'
+                : 'Your request has been submitted. Management will review availability and capacity before confirming it.',
             textAlign: TextAlign.center,
             style: TextStyle(color: tokens.muted, height: 1.4),
           ),
@@ -80,7 +88,7 @@ class BookingConfirmedPage extends StatelessWidget {
               children: [
                 AppLabelValueRow(
                   label: 'Facility',
-                  value: displayFacilityName(reservation.facilityName),
+                  value: reservation.facilityName,
                   emphasize: true,
                 ),
                 AppLabelValueRow(

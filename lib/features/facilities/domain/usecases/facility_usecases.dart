@@ -11,7 +11,11 @@ class FacilityUseCases {
     return repository.getFacilities();
   }
 
-  Future<Facility?> getFacility(String id) {
+  Future<List<Facility>?> getCachedFacilities() {
+    return repository.getCachedFacilities();
+  }
+
+  Future<Facility> getFacility(String id) {
     return repository.getFacility(id);
   }
 
@@ -19,10 +23,22 @@ class FacilityUseCases {
     return repository.getReservations();
   }
 
+  Future<List<FacilityReservation>?> getCachedReservations() {
+    return repository.getCachedReservations();
+  }
+
+  Future<FacilityReservationRefreshResult> refreshReservations() {
+    return repository.refreshReservations();
+  }
+
+  Future<FacilityReservation> getReservation(String id) {
+    return repository.getReservation(id);
+  }
+
   Future<FacilityAvailability> getAvailability(
     String facilityId, {
-    String? date,
-    int? guestCount,
+    required String date,
+    required int guestCount,
   }) {
     return repository.getAvailability(
       facilityId,
@@ -39,5 +55,11 @@ class FacilityUseCases {
       request,
       idempotencyKey: idempotencyKey,
     );
+  }
+
+  Future<FacilityReservation> cancelReservation(
+    FacilityReservation reservation,
+  ) {
+    return repository.cancelReservation(reservation);
   }
 }

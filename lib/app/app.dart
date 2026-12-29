@@ -24,6 +24,7 @@ import '../features/config/presentation/controllers/app_config_controller.dart';
 import '../features/config/presentation/pages/app_config_gate.dart';
 import '../features/dashboard/presentation/controllers/dashboard_controller.dart';
 import '../features/dev_tools/presentation/widgets/api_log_floating_button.dart';
+import '../features/facilities/presentation/controllers/facility_controller.dart';
 import '../features/lease/presentation/controllers/lease_controller.dart';
 import '../features/maintenance/presentation/controllers/maintenance_controller.dart';
 import '../features/notifications/domain/entities/notification_item.dart';
@@ -243,6 +244,13 @@ class _CondoResidentAppState extends State<CondoResidentApp>
       );
       return;
     }
+    if (Get.currentRoute == AppRoutes.myReservations) {
+      if (!Get.isRegistered<FacilityController>()) return;
+      await Get.find<RefreshRegistry>().refreshIfStale(
+        FacilityController.reservationsScreen,
+      );
+      return;
+    }
     if (Get.currentRoute == AppRoutes.invoiceList) {
       if (!Get.isRegistered<PaymentController>()) return;
       await Get.find<RefreshRegistry>().refreshIfStale(
@@ -303,6 +311,13 @@ class _CondoResidentAppState extends State<CondoResidentApp>
       if (!Get.isRegistered<MaintenanceController>()) return;
       await Get.find<RefreshRegistry>().refreshIfStale(
         MaintenanceController.screen,
+      );
+      return;
+    }
+    if (feature == 'facilities') {
+      if (!Get.isRegistered<FacilityController>()) return;
+      await Get.find<RefreshRegistry>().refreshIfStale(
+        FacilityController.screen,
       );
     }
   }
