@@ -62,7 +62,7 @@ class VisitorRecordCard extends StatelessWidget {
               visitor.reference,
               style: TextStyle(
                 color: tokens.muted,
-                fontSize: 12.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -107,7 +107,7 @@ class VisitorRecordCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: tokens.ink,
-                        fontSize: 12.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -121,7 +121,7 @@ class VisitorRecordCard extends StatelessWidget {
                         textAlign: TextAlign.right,
                         style: TextStyle(
                           color: tokens.muted,
-                          fontSize: 12.sp,
+                          fontSize: 14.sp,
                         ),
                       ),
                     ),
@@ -161,7 +161,7 @@ class _InfoLine extends StatelessWidget {
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: tokens.mutedStrong, fontSize: 12.sp),
+            style: TextStyle(color: tokens.mutedStrong, fontSize: 14.sp),
           ),
         ),
       ],

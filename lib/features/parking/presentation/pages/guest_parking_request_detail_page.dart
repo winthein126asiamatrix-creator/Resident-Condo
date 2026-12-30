@@ -258,37 +258,36 @@ class _GuestParkingRequestDetailPageState
     BuildContext context,
     GuestParkingRequestDetails details,
   ) async {
-    final reason = TextEditingController();
-    try {
-      await showAppFormDialog(
-        context,
-        title: 'Cancel parking request?',
-        message: 'The request for ${details.plateNumber} will be cancelled.',
-        icon: Icons.cancel_outlined,
-        confirmLabel: 'Cancel request',
-        pendingLabel: 'Cancelling…',
-        child: TextField(
-          controller: reason,
-          maxLength: 200,
-          maxLines: 2,
-          decoration: const InputDecoration(
-            hintText: 'Reason (optional)',
-          ),
+    var reason = '';
+    await showAppFormDialog(
+      context,
+      title: 'Cancel parking request?',
+      message: 'The request for ${details.plateNumber} will be cancelled.',
+      icon: Icons.cancel_outlined,
+      confirmLabel: 'Cancel request',
+      pendingLabel: 'Cancelling…',
+      // The field owns its controller, so it stays valid through the dialog's
+      // exit animation.
+      child: TextField(
+        maxLength: 200,
+        maxLines: 2,
+        onChanged: (value) => reason = value,
+        decoration: const InputDecoration(
+          hintText: 'Reason (optional)',
         ),
-        onConfirm: () async {
-          final updated = await controller.cancelParkingRequest(
-            details.id,
-            reason: reason.text.trim().isEmpty ? null : reason.text.trim(),
-          );
-          if (updated != null) return AppConfirmResult.success();
-          return AppConfirmResult.failure(
-            controller.requestCancelError.value ?? 'Unable to cancel.',
-          );
-        },
-      );
-    } finally {
-      reason.dispose();
-    }
+      ),
+      onConfirm: () async {
+        final trimmed = reason.trim();
+        final updated = await controller.cancelParkingRequest(
+          details.id,
+          reason: trimmed.isEmpty ? null : trimmed,
+        );
+        if (updated != null) return AppConfirmResult.success();
+        return AppConfirmResult.failure(
+          controller.requestCancelError.value ?? 'Unable to cancel.',
+        );
+      },
+    );
   }
 }
 

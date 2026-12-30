@@ -527,7 +527,6 @@ class _GuestParkingFormPageState extends State<GuestParkingFormPage> {
                 controller: _vehicleColourController,
                 icon: Icons.colorize_outlined,
               ),
-             
               AppSpacing.fieldGap.heightBox(),
               AppTextField(
                 fieldKey: const Key('guest-note'),

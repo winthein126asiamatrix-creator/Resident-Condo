@@ -165,38 +165,37 @@ Future<void> confirmCancelRequest(
     BuildContext context,
     GuestParkingRequestSummary  request,
   ) async {
-    final reason = TextEditingController();
+    var reason = '';
     final ParkingController controller = Get.find<ParkingController>();
-    try {
-      await showAppFormDialog(
-        context,
-        title: 'Cancel parking request?',
-        message: 'The request for ${request.plateNumber} will be cancelled.',
-        icon: Icons.cancel_outlined,
-        confirmLabel: 'Cancel request',
-        pendingLabel: 'Cancelling…',
-        child: TextField(
-          controller: reason,
-          maxLength: 200,
-          maxLines: 2,
-          decoration: const InputDecoration(
-            hintText: 'Reason (optional)',
-          ),
+    await showAppFormDialog(
+      context,
+      title: 'Cancel parking request?',
+      message: 'The request for ${request.plateNumber} will be cancelled.',
+      icon: Icons.cancel_outlined,
+      confirmLabel: 'Cancel request',
+      pendingLabel: 'Cancelling…',
+      // The field owns its controller, so it stays valid through the dialog's
+      // exit animation.
+      child: TextField(
+        maxLength: 200,
+        maxLines: 2,
+        onChanged: (value) => reason = value,
+        decoration: const InputDecoration(
+          hintText: 'Reason (optional)',
         ),
-        onConfirm: () async {
-          final updated = await controller.cancelParkingRequest(
-            request.id,
-            reason: reason.text.trim().isEmpty ? null : reason.text.trim(),
-          );
-          if (updated != null) return AppConfirmResult.success();
-          return AppConfirmResult.failure(
-            controller.requestCancelError.value ?? 'Unable to cancel.',
-          );
-        },
-      );
-    } finally {
-      reason.dispose();
-    }
+      ),
+      onConfirm: () async {
+        final trimmed = reason.trim();
+        final updated = await controller.cancelParkingRequest(
+          request.id,
+          reason: trimmed.isEmpty ? null : trimmed,
+        );
+        if (updated != null) return AppConfirmResult.success();
+        return AppConfirmResult.failure(
+          controller.requestCancelError.value ?? 'Unable to cancel.',
+        );
+      },
+    );
   }
 
 /// `yyyy-MM-dd HH:mm` in the condo timezone (Asia/Yangon).

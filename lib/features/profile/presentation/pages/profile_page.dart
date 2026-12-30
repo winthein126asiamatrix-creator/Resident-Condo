@@ -503,109 +503,100 @@ class ProfilePage extends GetView<ProfileController> {
 
   Future<void> _changePassword(BuildContext context) async {
     final formKey = GlobalKey<FormState>();
-    final currentPassword = TextEditingController();
-    final newPassword = TextEditingController();
-    final confirmPassword = TextEditingController();
+    // Fields own their internal controllers, so they remain valid through the
+    // dialog's exit animation.
+    var currentPassword = '';
+    var newPassword = '';
 
-    try {
-      final changed = await showAppFormDialog(
-        context,
-        title: 'changePassword'.tr,
-        message: 'passwordHint'.tr,
-        icon: Icons.lock_outline_rounded,
-        confirmLabel: 'save'.tr,
-        cancelLabel: 'cancel'.tr,
-        pendingLabel: 'changingPassword'.tr,
-        onConfirm: () async {
-          if (!(formKey.currentState?.validate() ?? false)) {
-            return AppConfirmResult.failure('');
-          }
-          final accepted = await controller.changePassword(
-            currentPassword: currentPassword.text,
-            newPassword: newPassword.text,
-          );
-          if (!accepted) {
-            return AppConfirmResult.failure(
-              controller.changePasswordError ?? 'changePasswordFailed'.tr,
-            );
-          }
-          currentPassword.clear();
-          newPassword.clear();
-          confirmPassword.clear();
-          return AppConfirmResult.success();
-        },
-        child: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppTextField(
-                fieldKey: const Key('change-password-current'),
-                controller: currentPassword,
-                label: 'currentPassword'.tr,
-                obscureText: true,
-                icon: Icons.lock_outline_rounded,
-                textInputAction: TextInputAction.next,
-                validator: (value) => value == null || value.isEmpty
-                    ? 'currentPasswordRequired'.tr
-                    : null,
-              ),
-              14.h.heightBox(),
-              AppTextField(
-                fieldKey: const Key('change-password-new'),
-                controller: newPassword,
-                label: 'newPassword'.tr,
-                obscureText: true,
-                icon: Icons.lock_reset_rounded,
-                textInputAction: TextInputAction.next,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'newPasswordRequired'.tr;
-                  }
-                  if (value.length < 8) {
-                    return 'passwordTooShort'.tr;
-                  }
-                  if (!RegExp(r'[A-Za-z]').hasMatch(value) ||
-                      !RegExp(r'\d').hasMatch(value)) {
-                    return 'passwordNeedsLetterAndNumber'.tr;
-                  }
-                  return null;
-                },
-              ),
-              14.h.heightBox(),
-              AppTextField(
-                fieldKey: const Key('change-password-confirm'),
-                controller: confirmPassword,
-                label: 'confirmPassword'.tr,
-                obscureText: true,
-                icon: Icons.lock_reset_rounded,
-                textInputAction: TextInputAction.done,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'confirmPasswordRequired'.tr;
-                  }
-                  if (value != newPassword.text) {
-                    return 'passwordsDoNotMatch'.tr;
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-      );
-      if (changed && context.mounted) {
-        showAppFeedback(
-          context,
-          title: 'passwordChanged'.tr,
-          message: 'passwordChangedMessage'.tr,
-          isError: false,
+    final changed = await showAppFormDialog(
+      context,
+      title: 'changePassword'.tr,
+      message: 'passwordHint'.tr,
+      icon: Icons.lock_outline_rounded,
+      confirmLabel: 'save'.tr,
+      cancelLabel: 'cancel'.tr,
+      pendingLabel: 'changingPassword'.tr,
+      onConfirm: () async {
+        if (!(formKey.currentState?.validate() ?? false)) {
+          return AppConfirmResult.failure('');
+        }
+        final accepted = await controller.changePassword(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
         );
-      }
-    } finally {
-      currentPassword.dispose();
-      newPassword.dispose();
-      confirmPassword.dispose();
+        if (!accepted) {
+          return AppConfirmResult.failure(
+            controller.changePasswordError ?? 'changePasswordFailed'.tr,
+          );
+        }
+        return AppConfirmResult.success();
+      },
+      child: Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppTextField(
+              fieldKey: const Key('change-password-current'),
+              onChanged: (value) => currentPassword = value,
+              label: 'currentPassword'.tr,
+              obscureText: true,
+              icon: Icons.lock_outline_rounded,
+              textInputAction: TextInputAction.next,
+              validator: (value) => value == null || value.isEmpty
+                  ? 'currentPasswordRequired'.tr
+                  : null,
+            ),
+            14.h.heightBox(),
+            AppTextField(
+              fieldKey: const Key('change-password-new'),
+              onChanged: (value) => newPassword = value,
+              label: 'newPassword'.tr,
+              obscureText: true,
+              icon: Icons.lock_reset_rounded,
+              textInputAction: TextInputAction.next,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'newPasswordRequired'.tr;
+                }
+                if (value.length < 8) {
+                  return 'passwordTooShort'.tr;
+                }
+                if (!RegExp(r'[A-Za-z]').hasMatch(value) ||
+                    !RegExp(r'\d').hasMatch(value)) {
+                  return 'passwordNeedsLetterAndNumber'.tr;
+                }
+                return null;
+              },
+            ),
+            14.h.heightBox(),
+            AppTextField(
+              fieldKey: const Key('change-password-confirm'),
+              label: 'confirmPassword'.tr,
+              obscureText: true,
+              icon: Icons.lock_reset_rounded,
+              textInputAction: TextInputAction.done,
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'confirmPasswordRequired'.tr;
+                }
+                if (value != newPassword) {
+                  return 'passwordsDoNotMatch'.tr;
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (changed && context.mounted) {
+      showAppFeedback(
+        context,
+        title: 'passwordChanged'.tr,
+        message: 'passwordChangedMessage'.tr,
+        isError: false,
+      );
     }
   }
 
