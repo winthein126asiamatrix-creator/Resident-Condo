@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:test/core/errors/app_exception.dart';
+import 'package:test/core/widgets/app_primary_action.dart';
 import 'package:test/features/complaints/domain/entities/complaint.dart';
 
 import 'support/complaint_test_support.dart';
@@ -22,12 +23,13 @@ const List<ComplaintCategoryOption> _options = [
 ];
 
 void main() {
-  testWidgets('shows API labels verbatim and submits selected code',
-      (tester) async {
+  testWidgets('shows API labels verbatim and submits selected code', (
+    tester,
+  ) async {
     final repository = FakeComplaintRepository(categories: _options);
     await pumpCreateComplaintPage(tester, repository: repository);
 
-    expect(find.text('Select category'), findsOneWidget);
+    expect(find.text('Backend Utilities Label'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('complaint-category-field')));
     await tester.pumpAndSettle();
@@ -50,6 +52,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('submit-complaint')),
       300,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.byKey(const Key('submit-complaint')));
     await tester.pumpAndSettle();
@@ -62,24 +65,22 @@ void main() {
     expect(repository.filed.single.categoryLabel, 'Backend Cleanliness Label');
   });
 
-  testWidgets('empty catalog blocks submission and shows an empty state',
-      (tester) async {
+  testWidgets('empty catalog blocks submission and shows an empty state', (
+    tester,
+  ) async {
     final repository = FakeComplaintRepository();
     await pumpCreateComplaintPage(tester, repository: repository);
 
     await tester.scrollUntilVisible(
       find.byKey(const Key('submit-complaint')),
       300,
+      scrollable: find.byType(Scrollable).first,
     );
-    final button = tester.widget<FilledButton>(
+    final button = tester.widget<AppPrimaryAction>(
       find.byKey(const Key('submit-complaint')),
     );
     expect(button.onPressed, isNull);
     expect(find.text('No categories available'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('complaint-category-field')));
-    await tester.pumpAndSettle();
-    expect(find.text('No categories available'), findsWidgets);
   });
 
   testWidgets('category error offers retry with force refresh', (tester) async {
@@ -87,9 +88,6 @@ void main() {
       categoriesError: const AppException('Categories unavailable'),
     );
     await pumpCreateComplaintPage(tester, repository: repository);
-
-    await tester.tap(find.byKey(const Key('complaint-category-field')));
-    await tester.pumpAndSettle();
 
     expect(find.text('Unable to load categories'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);

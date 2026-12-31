@@ -1,90 +1,32 @@
 import 'dart:convert';
 
 import '../../../../core/cache/api_cache_store.dart';
-import '../../../../core/errors/app_exception.dart';
 import '../../domain/entities/complaint.dart';
 
 class ComplaintLocalDataSource {
-  ComplaintLocalDataSource(this._cache)
-      : _complaints = List.of(_initialComplaints);
+  const ComplaintLocalDataSource(this._cache);
 
   final ApiCacheStore _cache;
-  final List<Complaint> _complaints;
 
   static const String _categoriesKey = 'complaints:categories';
 
-  static final List<Complaint> _initialComplaints = [
-    Complaint(
-      id: 'complaint-002',
-      reference: 'CMP-2026-018',
-      categoryCode: 'noise',
-      subject: 'Late night noise from Tower B',
-      description:
-          'Loud music after midnight on Friday and Saturday is keeping our '
-          'family awake. This has happened three times this month.',
-      location: 'Tower B · Level 12',
-      priority: ComplaintPriority.medium,
-      status: ComplaintStatus.inReview,
-      createdOn: 'Sep 20, 2026',
-      updatedOn: 'Sep 22, 2026',
-      assignedTo: 'Maya R. · Community manager',
-      comments: const [
-        ComplaintComment(
-          author: 'Maya R.',
-          authorRole: 'Community manager',
-          message:
-              'Thank you for reporting this. We have spoken with the '
-              'neighbour and logged a warning.',
-          postedOn: 'Sep 22, 2026',
-        ),
-        ComplaintComment(
-          author: 'Alex Johnson',
-          authorRole: 'Resident',
-          message: 'Thank you, the last weekend was much quieter.',
-          postedOn: 'Sep 23, 2026',
-        ),
-      ],
-    ),
-    Complaint(
-      id: 'complaint-001',
-      reference: 'CMP-2026-012',
-      categoryCode: 'cleanliness',
-      subject: 'Recycling bins overflowing',
-      description:
-          'The recycling corner on level 1 is overflowing and rubbish is left in '
-          'the corridor.',
-      location: 'Level 1 · Bin store',
-      priority: ComplaintPriority.low,
-      status: ComplaintStatus.resolved,
-      createdOn: 'Sep 05, 2026',
-      updatedOn: 'Sep 09, 2026',
-      assignedTo: 'Facilities team',
-      resolution: 'Collection frequency increased to twice daily.',
-      comments: const [
-        ComplaintComment(
-          author: 'Facilities team',
-          authorRole: 'Management',
-          message:
-              'Collection frequency increased to twice daily and new '
-              'signage installed.',
-          postedOn: 'Sep 09, 2026',
-        ),
-      ],
-    ),
-  ];
+  String _listKey(String accountKey) => 'complaints:$accountKey:list';
+
+  String _detailKey(String accountKey, int id) =>
+      'complaints:$accountKey:detail:$id';
 
   Future<List<ComplaintCategoryOption>?> readCategories() async {
     final entry = await _cache.read(_categoriesKey);
     if (entry == null) return null;
-    final decoded = jsonDecode(entry.payloadJson);
+    final decoded = _decode(entry.payloadJson);
     if (decoded is! List) return null;
     return decoded
         .whereType<Map>()
         .map(
-          (item) => ComplaintCategoryOption.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
+          (item) =>
+              ComplaintCategoryOption.fromJson(Map<String, dynamic>.from(item)),
         )
+        // A cached snapshot must not revive inactive or codeless categories.
         .where((option) => option.isActive && option.code.isNotEmpty)
         .toList();
   }
@@ -97,86 +39,62 @@ class ComplaintLocalDataSource {
     );
   }
 
-  Future<List<Complaint>> getComplaints() async =>
-      List.unmodifiable(_complaints);
-
-  Future<Complaint?> getComplaint(String id) async {
-    for (final complaint in _complaints) {
-      if (complaint.id == id) {
-        return complaint;
-      }
-    }
-    return null;
+  Future<ComplaintPageResult?> readComplaints(String accountKey) async {
+    final entry = await _cache.read(_listKey(accountKey));
+    if (entry == null) return null;
+    return ComplaintPageResult.fromJson(_decode(entry.payloadJson));
   }
 
-  Future<Complaint> fileComplaint(Complaint complaint) async {
-    if (complaint.subject.trim().length < 4) {
-      throw const AppException('Add a short subject for the complaint.');
-    }
-    if (complaint.description.trim().length < 10) {
-      throw const AppException('Describe the issue in a little more detail.');
-    }
-    final created = Complaint(
-      id: 'complaint-${DateTime.now().microsecondsSinceEpoch}',
-      reference:
-          'CMP-2026-${(19 + _complaints.length).toString().padLeft(3, '0')}',
-      categoryCode: complaint.categoryCode,
-      categoryLabel: complaint.categoryLabel,
-      subject: complaint.subject.trim(),
-      description: complaint.description.trim(),
-      location: complaint.location.trim(),
-      priority: complaint.priority,
-      status: ComplaintStatus.submitted,
-      createdOn: 'Sep 25, 2026',
-      updatedOn: 'Sep 25, 2026',
-      comments: const [],
-      isAnonymous: complaint.isAnonymous,
-    );
-    _complaints.insert(0, created);
-    return created;
-  }
-
-  Future<Complaint> withdrawComplaint(Complaint complaint) async {
-    if (!complaint.canWithdraw) {
-      throw const AppException(
-        'This complaint is already being handled and cannot be withdrawn.',
-      );
-    }
-    return _replace(
-      complaint.copyWith(
-        status: ComplaintStatus.withdrawn,
-        updatedOn: 'Sep 25, 2026',
-      ),
-    );
-  }
-
-  Future<Complaint> addComment(
-    Complaint complaint,
-    ComplaintComment comment,
+  Future<void> saveComplaints(
+    String accountKey,
+    ComplaintPageResult result,
   ) async {
-    if (comment.message.trim().isEmpty) {
-      throw const AppException('Write a message before sending.');
-    }
-    if (!complaint.isOpen) {
-      throw const AppException('This complaint is closed.');
-    }
-    return _replace(
-      complaint.copyWith(
-        updatedOn: comment.postedOn,
-        comments: List<ComplaintComment>.unmodifiable([
-          ...complaint.comments,
-          comment,
-        ]),
-      ),
+    await _cache.save(
+      key: _listKey(accountKey),
+      accountKey: accountKey,
+      payload: result.toJson(),
     );
   }
 
-  Complaint _replace(Complaint updated) {
-    final index = _complaints.indexWhere((item) => item.id == updated.id);
-    if (index == -1) {
-      throw const AppException('Complaint could not be found.');
+  Future<Complaint?> readComplaint(String accountKey, int id) async {
+    final entry = await readComplaintEntry(accountKey, id);
+    return entry?.complaint;
+  }
+
+  /// Reads a cached complaint together with the time it was stored.
+  Future<({Complaint complaint, DateTime updatedAt})?> readComplaintEntry(
+    String accountKey,
+    int id,
+  ) async {
+    final entry = await _cache.read(_detailKey(accountKey, id));
+    if (entry == null || entry.accountKey != accountKey) return null;
+    final decoded = _decode(entry.payloadJson);
+    if (decoded is! Map) return null;
+    return (
+      complaint: Complaint.fromJson(Map<String, dynamic>.from(decoded)),
+      updatedAt: entry.updatedAt,
+    );
+  }
+
+  Future<void> saveComplaint(String accountKey, Complaint complaint) async {
+    await _cache.save(
+      key: _detailKey(accountKey, complaint.id),
+      accountKey: accountKey,
+      payload: complaint.toJson(),
+    );
+  }
+
+  Future<void> invalidateComplaints(String accountKey) =>
+      _cache.invalidate(_listKey(accountKey));
+
+  Future<void> invalidateComplaint(String accountKey, int id) =>
+      _cache.invalidate(_detailKey(accountKey, id));
+
+  Object? _decode(String payload) {
+    try {
+      return jsonDecode(payload);
+    } catch (_) {
+      return null;
     }
-    _complaints[index] = updated;
-    return updated;
   }
 }

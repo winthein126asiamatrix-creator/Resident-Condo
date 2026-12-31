@@ -21,6 +21,7 @@ import '../features/appearance/presentation/controllers/appearance_controller.da
 import '../features/auth/presentation/controllers/auth_controller.dart';
 import '../features/config/presentation/bindings/config_binding.dart';
 import '../features/config/presentation/controllers/app_config_controller.dart';
+import '../features/complaints/presentation/controllers/complaint_controller.dart';
 import '../features/config/presentation/pages/app_config_gate.dart';
 import '../features/dashboard/presentation/controllers/dashboard_controller.dart';
 import '../features/dev_tools/presentation/widgets/api_log_floating_button.dart';
@@ -234,6 +235,20 @@ class _CondoResidentAppState extends State<CondoResidentApp>
       if (!Get.isRegistered<MaintenanceController>()) return;
       await Get.find<RefreshRegistry>().refreshIfStale(
         MaintenanceController.detailScreen,
+      );
+      return;
+    }
+    if (Get.currentRoute == AppRoutes.complaints) {
+      if (!Get.isRegistered<ComplaintController>()) return;
+      await Get.find<RefreshRegistry>().refreshIfStale(
+        ComplaintController.screen,
+      );
+      return;
+    }
+    if (Get.currentRoute == AppRoutes.complaintDetail) {
+      if (!Get.isRegistered<ComplaintController>()) return;
+      await Get.find<RefreshRegistry>().refreshIfStale(
+        ComplaintController.detailScreen,
       );
       return;
     }

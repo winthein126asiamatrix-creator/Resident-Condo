@@ -6,7 +6,6 @@ import '../../features/appearance/presentation/bindings/appearance_binding.dart'
 import '../../features/appearance/presentation/pages/appearance_page.dart';
 import '../../features/auth/presentation/bindings/auth_binding.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
-import '../../features/complaints/domain/entities/complaint.dart';
 import '../../features/complaints/presentation/pages/complaint_detail_page.dart';
 import '../../features/complaints/presentation/pages/complaints_page.dart';
 import '../../features/complaints/presentation/pages/create_complaint_page.dart';
@@ -325,7 +324,13 @@ abstract final class AppPages {
     ),
     GetPage<dynamic>(
       name: AppRoutes.complaintDetail,
-      page: () => ComplaintDetailPage(complaint: Get.arguments as Complaint),
+      page: () {
+        final arguments = Get.arguments;
+        final id = arguments is int
+            ? arguments
+            : int.tryParse('$arguments') ?? 0;
+        return ComplaintDetailPage(complaintId: id);
+      },
       middlewares: [FeatureGateMiddleware(CondoFeature.complaints)],
     ),
     GetPage<dynamic>(

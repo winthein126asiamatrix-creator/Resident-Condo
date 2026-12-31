@@ -11,24 +11,26 @@ import '../facilities/support/facility_test_support.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('caches under complaints:categories and serves cached catalog first',
-      () async {
-    final cache = await openTempComplaintCache();
-    final service = FakeDioApiService()..payload = complaintCategoriesJson();
-    final repository = ComplaintRepositoryImpl(
-      ComplaintRemoteDataSource(service),
-      ComplaintLocalDataSource(cache),
-    );
+  test(
+    'caches under complaints:categories and serves cached catalog first',
+    () async {
+      final cache = await openTempComplaintCache();
+      final service = FakeDioApiService()..payload = complaintCategoriesJson();
+      final repository = ComplaintRepositoryImpl(
+        ComplaintRemoteDataSource(service),
+        ComplaintLocalDataSource(cache),
+      );
 
-    final first = await repository.getCategories();
-    expect(first.map((c) => c.code).toList(), ['utilities', 'cleanliness']);
-    expect(service.requestedPaths, ['/complaints/categories']);
-    expect(await cache.read('complaints:categories'), isNotNull);
+      final first = await repository.getCategories();
+      expect(first.map((c) => c.code).toList(), ['utilities', 'cleanliness']);
+      expect(service.requestedPaths, ['/complaints/categories']);
+      expect(await cache.read('complaints:categories'), isNotNull);
 
-    final second = await repository.getCategories();
-    expect(second.map((c) => c.code).toList(), ['utilities', 'cleanliness']);
-    expect(service.requestedPaths, hasLength(1));
-  });
+      final second = await repository.getCategories();
+      expect(second.map((c) => c.code).toList(), ['utilities', 'cleanliness']);
+      expect(service.requestedPaths, hasLength(1));
+    },
+  );
 
   test('forceRefresh re-fetches and updates the cached catalog', () async {
     final cache = await openTempComplaintCache();
@@ -105,10 +107,7 @@ void main() {
       ComplaintLocalDataSource(cache),
     );
 
-    await expectLater(
-      repository.getCategories(),
-      throwsA(isA<ApiException>()),
-    );
+    await expectLater(repository.getCategories(), throwsA(isA<ApiException>()));
     expect(await cache.read('complaints:categories'), isNull);
   });
 
@@ -117,11 +116,7 @@ void main() {
     await cache.save(
       key: 'complaints:categories',
       payload: <Object?>[
-        <String, dynamic>{
-          'code': 'noise',
-          'label': 'Noise',
-          'is_active': true,
-        },
+        <String, dynamic>{'code': 'noise', 'label': 'Noise', 'is_active': true},
         <String, dynamic>{
           'code': 'legacy',
           'label': 'Legacy',

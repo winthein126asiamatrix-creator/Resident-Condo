@@ -15,16 +15,75 @@ class ComplaintUseCases {
   Future<List<ComplaintCategoryOption>?> getCachedCategories() =>
       repository.getCachedCategories();
 
-  Future<List<Complaint>> getComplaints() => repository.getComplaints();
+  Future<ComplaintPageResult?> getCachedComplaints(String accountKey) =>
+      repository.getCachedComplaints(accountKey);
 
-  Future<Complaint?> getComplaint(String id) => repository.getComplaint(id);
+  Future<Complaint?> getCachedComplaint(String accountKey, int id) =>
+      repository.getCachedComplaint(accountKey, id);
 
-  Future<Complaint> fileComplaint(Complaint complaint) =>
-      repository.fileComplaint(complaint);
+  Future<ComplaintPageResult> getComplaints({
+    required String accountKey,
+    int page = 1,
+    int limit = 20,
+    bool forceRefresh = false,
+  }) {
+    return repository.getComplaints(
+      accountKey: accountKey,
+      page: page,
+      limit: limit,
+      forceRefresh: forceRefresh,
+    );
+  }
 
-  Future<Complaint> withdrawComplaint(Complaint complaint) =>
-      repository.withdrawComplaint(complaint);
+  Future<Complaint> getComplaint(
+    String accountKey,
+    int id, {
+    bool forceRefresh = false,
+  }) {
+    return repository.getComplaint(accountKey, id, forceRefresh: forceRefresh);
+  }
 
-  Future<Complaint> addComment(Complaint complaint, ComplaintComment comment) =>
-      repository.addComment(complaint, comment);
+  Future<Complaint> createComplaint({
+    required String accountKey,
+    required String subject,
+    required String description,
+    required String categoryCode,
+    String? location,
+    required String idempotencyKey,
+  }) {
+    return repository.createComplaint(
+      accountKey: accountKey,
+      subject: subject,
+      description: description,
+      categoryCode: categoryCode,
+      location: location,
+      idempotencyKey: idempotencyKey,
+    );
+  }
+
+  Future<Complaint> withdrawComplaint({
+    required String accountKey,
+    required int id,
+    required String idempotencyKey,
+  }) {
+    return repository.withdrawComplaint(
+      accountKey: accountKey,
+      id: id,
+      idempotencyKey: idempotencyKey,
+    );
+  }
+
+  Future<ComplaintCommentResult> addComment({
+    required String accountKey,
+    required int id,
+    required String message,
+    required String idempotencyKey,
+  }) {
+    return repository.addComment(
+      accountKey: accountKey,
+      id: id,
+      message: message,
+      idempotencyKey: idempotencyKey,
+    );
+  }
 }

@@ -156,12 +156,16 @@ abstract final class ApiEndPoints {
   /// Backend-managed active complaint category catalog (relative to `/api/v1`).
   static const String complaintCategories = '/complaints/categories';
 
-  static const String complaints = '/api/complaints';
+  static const String complaints = '/complaints';
 
-  static String complaint(int id) => '/api/complaints/$id';
+  static String complaint(int id) => '$complaints/$id';
+
+  static String complaintWithdraw(int id) => '${complaint(id)}/withdraw';
+
+  static String complaintComments(int id) => '${complaint(id)}/comments';
 
   /// Photos attached to a complaint.
-  static String complaintPhotos(int id) => '/api/complaints/$id/photos';
+  static String complaintPhotos(int id) => '${complaint(id)}/photos';
 
   // --- Announcements and notifications -------------------------------------
 

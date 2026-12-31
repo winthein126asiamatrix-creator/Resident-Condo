@@ -11,22 +11,25 @@ import 'package:test/features/complaints/presentation/controllers/complaint_cont
 import 'support/complaint_test_support.dart';
 
 List<ComplaintCategoryOption> get _options => const [
-      ComplaintCategoryOption(
-        id: 7,
-        code: 'utilities',
-        label: 'Backend Utilities Label',
-        sortOrder: 1,
-      ),
-      ComplaintCategoryOption(
-        id: 2,
-        code: 'cleanliness',
-        label: 'Backend Cleanliness Label',
-        sortOrder: 2,
-      ),
-    ];
+  ComplaintCategoryOption(
+    id: 7,
+    code: 'utilities',
+    label: 'Backend Utilities Label',
+    sortOrder: 1,
+  ),
+  ComplaintCategoryOption(
+    id: 2,
+    code: 'cleanliness',
+    label: 'Backend Cleanliness Label',
+    sortOrder: 2,
+  ),
+];
 
 void main() {
-  setUp(() => Get.reset);
+  setUp(() {
+    Get.reset();
+    registerTestSession();
+  });
   tearDown(Get.reset);
 
   test('onInit loads categories once through the use case', () async {
@@ -36,8 +39,10 @@ void main() {
     await controller.loadCategories();
 
     expect(repository.getCategoriesCalls, 1);
-    expect(controller.categories.map((c) => c.code).toList(),
-        ['utilities', 'cleanliness']);
+    expect(controller.categories.map((c) => c.code).toList(), [
+      'utilities',
+      'cleanliness',
+    ]);
     expect(controller.isLoadingCategories.value, isFalse);
     expect(controller.categoriesError.value, isNull);
   });
@@ -61,19 +66,21 @@ void main() {
     expect(controller.isLoadingCategories.value, isFalse);
   });
 
-  test('category errors use a dedicated state and do not clobber list errors',
-      () async {
-    final repository = FakeComplaintRepository(
-      categoriesError: const AppException('Categories unavailable'),
-    );
-    final controller = ComplaintController(ComplaintUseCases(repository));
+  test(
+    'category errors use a dedicated state and do not clobber list errors',
+    () async {
+      final repository = FakeComplaintRepository(
+        categoriesError: const AppException('Categories unavailable'),
+      );
+      final controller = ComplaintController(ComplaintUseCases(repository));
 
-    await controller.loadCategories();
+      await controller.loadCategories();
 
-    expect(controller.categoriesError.value, 'Categories unavailable');
-    expect(controller.errorMessage.value, isNull);
-    expect(controller.isLoadingCategories.value, isFalse);
-  });
+      expect(controller.categoriesError.value, 'Categories unavailable');
+      expect(controller.errorMessage.value, isNull);
+      expect(controller.isLoadingCategories.value, isFalse);
+    },
+  );
 
   test('retry forces a refresh and clears the category error', () async {
     final repository = FakeComplaintRepository(
@@ -114,14 +121,14 @@ void main() {
       subject: 'Valid subject',
       description: 'A sufficiently detailed description.',
       location: 'Tower A',
-      priority: ComplaintPriority.medium,
-      isAnonymous: false,
     );
 
     expect(blocked, isNull);
     expect(emptyRepo.filed, isEmpty);
-    expect(emptyController.errorMessage.value,
-        'Select a valid category before submitting.');
+    expect(
+      emptyController.errorMessage.value,
+      'Select a valid category before submitting.',
+    );
 
     final repo = FakeComplaintRepository(categories: _options);
     final controller = ComplaintController(ComplaintUseCases(repo));
@@ -132,31 +139,32 @@ void main() {
       subject: 'Valid subject',
       description: 'A sufficiently detailed description.',
       location: 'Tower A',
-      priority: ComplaintPriority.medium,
-      isAnonymous: false,
     );
 
     expect(invalid, isNull);
     expect(repo.filed, isEmpty);
   });
 
-  test('fileComplaint passes the selected code and API label, not the id',
-      () async {
-    final repository = FakeComplaintRepository(categories: _options);
-    final controller = ComplaintController(ComplaintUseCases(repository));
-    await controller.loadCategories();
+  test(
+    'fileComplaint passes the selected code and API label, not the id',
+    () async {
+      final repository = FakeComplaintRepository(categories: _options);
+      final controller = ComplaintController(ComplaintUseCases(repository));
+      await controller.loadCategories();
 
-    final created = await controller.fileComplaint(
-      categoryCode: 'cleanliness',
-      subject: 'Valid subject',
-      description: 'A sufficiently detailed description.',
-      location: 'Tower A',
-      priority: ComplaintPriority.medium,
-      isAnonymous: false,
-    );
+      final created = await controller.fileComplaint(
+        categoryCode: 'cleanliness',
+        subject: 'Valid subject',
+        description: 'A sufficiently detailed description.',
+        location: 'Tower A',
+      );
 
-    expect(created, isNotNull);
-    expect(repository.filed.single.categoryCode, 'cleanliness');
-    expect(repository.filed.single.categoryLabel, 'Backend Cleanliness Label');
-  });
+      expect(created, isNotNull);
+      expect(repository.filed.single.categoryCode, 'cleanliness');
+      expect(
+        repository.filed.single.categoryLabel,
+        'Backend Cleanliness Label',
+      );
+    },
+  );
 }

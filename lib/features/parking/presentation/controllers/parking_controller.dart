@@ -22,12 +22,10 @@ import '../../domain/usecases/parking_usecases.dart';
 class ParkingController extends GetxController {
   ParkingController(
     this.useCases, {
-    MyParkingLocalDataSource? myParkingCache,
-    SessionController? sessionController,
+    this._myParkingCache,
+    this._sessionController,
     PdfFileSaver? pdfFileSaver,
-  }) : _myParkingCache = myParkingCache,
-       _sessionController = sessionController,
-       _pdfFileSaver = pdfFileSaver ?? const PdfFileSaver();
+  }) : _pdfFileSaver = pdfFileSaver ?? const PdfFileSaver();
 
   final ParkingUseCases useCases;
   final MyParkingLocalDataSource? _myParkingCache;

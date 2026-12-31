@@ -10,34 +10,39 @@ import 'package:get/get.dart';
 import 'package:test/app/routes/app_routes.dart';
 import 'package:test/core/cache/api_cache_store.dart';
 import 'package:test/core/cache/app_cache_database.dart';
+import 'package:test/core/errors/app_exception.dart';
+import 'package:test/features/auth/data/models/auth_user.dart';
 import 'package:test/features/complaints/domain/entities/complaint.dart';
 import 'package:test/features/complaints/domain/repositories/complaint_repository.dart';
 import 'package:test/features/complaints/domain/usecases/complaint_usecases.dart';
 import 'package:test/features/complaints/presentation/controllers/complaint_controller.dart';
 import 'package:test/features/complaints/presentation/pages/create_complaint_page.dart';
+import 'package:test/features/session/presentation/controllers/session_controller.dart';
 
 /// R6-shaped response with deliberately non-default ordering and labels so
 /// tests can prove backend labels and `sort_order` are preserved verbatim.
 Map<String, dynamic> complaintCategoriesJson() => <String, dynamic>{
-      'items': <Object?>[
-        <String, dynamic>{
-          'id': 7,
-          'code': 'utilities',
-          'label': 'Backend Utilities Label',
-          'sort_order': 1,
-        },
-        <String, dynamic>{
-          'id': 2,
-          'code': 'cleanliness',
-          'label': 'Backend Cleanliness Label',
-          'sort_order': 2,
-        },
-      ],
-    };
+  'items': <Object?>[
+    <String, dynamic>{
+      'id': 7,
+      'code': 'utilities',
+      'label': 'Backend Utilities Label',
+      'sort_order': 1,
+    },
+    <String, dynamic>{
+      'id': 2,
+      'code': 'cleanliness',
+      'label': 'Backend Cleanliness Label',
+      'sort_order': 2,
+    },
+  ],
+};
 
 /// Opens a temporary Drift-backed [ApiCacheStore] for cache tests.
 Future<ApiCacheStore> openTempComplaintCache() async {
-  final dir = await Directory.systemTemp.createTemp('resident_condo_complaints_');
+  final dir = await Directory.systemTemp.createTemp(
+    'resident_condo_complaints_',
+  );
   const channel = MethodChannel('plugins.flutter.io/path_provider');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -55,21 +60,58 @@ Future<ApiCacheStore> openTempComplaintCache() async {
   return ApiCacheStore(db);
 }
 
+/// Registers a signed-in resident so controllers have an account key.
+SessionController registerTestSession() {
+  final session = SessionController()
+    ..setSession(
+      const AuthUser(
+        id: 6,
+        name: 'Test Resident',
+        phone: '0800000000',
+        role: 'resident',
+        unit: AuthUnit(
+          id: 1,
+          label: 'Tower A · 1205',
+          tower: 'Tower A',
+          number: '1205',
+        ),
+      ),
+    );
+  Get.put<SessionController>(session);
+  return session;
+}
+
 /// Fake repository for controller and widget tests.
 class FakeComplaintRepository implements ComplaintRepository {
   FakeComplaintRepository({
     this.categories = const <ComplaintCategoryOption>[],
     this.categoriesError,
     this.categoriesGate,
-  });
+    ComplaintPageResult? pageResult,
+    this.complaintsError,
+    Map<int, Complaint>? details,
+    this.detailError,
+  }) : pageResult = pageResult ?? ComplaintPageResult.empty,
+       details = details ?? <int, Complaint>{};
 
   List<ComplaintCategoryOption> categories;
   Object? categoriesError;
   Completer<void>? categoriesGate;
+  ComplaintPageResult pageResult;
+  Object? complaintsError;
+  Map<int, Complaint> details;
+  Object? detailError;
 
   int getCategoriesCalls = 0;
-  List<bool> forceRefreshFlags = <bool>[];
+  final List<bool> forceRefreshFlags = <bool>[];
   final List<Complaint> filed = <Complaint>[];
+  final List<int> requestedPages = <int>[];
+  final List<int> requestedDetailIds = <int>[];
+  final List<String> createIdempotencyKeys = <String>[];
+  final List<String> commentMessages = <String>[];
+  final List<String> withdrawKeys = <String>[];
+  int _nextComplaintId = 100;
+  int _nextCommentId = 1;
 
   @override
   Future<List<ComplaintCategoryOption>> getCategories({
@@ -87,26 +129,124 @@ class FakeComplaintRepository implements ComplaintRepository {
       categories;
 
   @override
-  Future<List<Complaint>> getComplaints() async => const <Complaint>[];
+  Future<ComplaintPageResult?> getCachedComplaints(String accountKey) async =>
+      pageResult;
 
   @override
-  Future<Complaint?> getComplaint(String id) async => null;
+  Future<Complaint?> getCachedComplaint(String accountKey, int id) async =>
+      details[id];
 
   @override
-  Future<Complaint> fileComplaint(Complaint complaint) async {
+  Future<ComplaintPageResult> getComplaints({
+    required String accountKey,
+    int page = 1,
+    int limit = 20,
+    bool forceRefresh = false,
+  }) async {
+    requestedPages.add(page);
+    if (complaintsError != null) throw complaintsError!;
+    return pageResult;
+  }
+
+  @override
+  Future<Complaint> getComplaint(
+    String accountKey,
+    int id, {
+    bool forceRefresh = false,
+  }) async {
+    requestedDetailIds.add(id);
+    if (detailError != null) throw detailError!;
+    final detail = details[id];
+    if (detail != null) return detail;
+    throw const AppException('Complaint not found');
+  }
+
+  @override
+  Future<Complaint> createComplaint({
+    required String accountKey,
+    required String subject,
+    required String description,
+    required String categoryCode,
+    String? location,
+    required String idempotencyKey,
+  }) async {
+    createIdempotencyKeys.add(idempotencyKey);
+    final id = _nextComplaintId++;
+    var label = '';
+    for (final option in categories) {
+      if (option.code == categoryCode) {
+        label = option.label;
+        break;
+      }
+    }
+    final complaint = Complaint(
+      id: id,
+      reference: 'CMP-$id',
+      categoryCode: categoryCode,
+      categoryLabel: label,
+      subject: subject,
+      description: description,
+      location: location ?? '',
+      status: ComplaintStatus.submitted,
+      createdAt: '2026-12-31T10:00:00Z',
+      updatedAt: '2026-12-31T10:00:00Z',
+      canWithdraw: true,
+    );
     filed.add(complaint);
+    details[id] = complaint;
     return complaint;
   }
 
   @override
-  Future<Complaint> withdrawComplaint(Complaint complaint) async => complaint;
+  Future<Complaint> withdrawComplaint({
+    required String accountKey,
+    required int id,
+    required String idempotencyKey,
+  }) async {
+    withdrawKeys.add(idempotencyKey);
+    final current = details[id];
+    if (current == null) {
+      throw const AppException('Complaint not found');
+    }
+    final updated = current.copyWith(
+      status: ComplaintStatus.withdrawn,
+      canWithdraw: false,
+      updatedAt: '2026-12-31T11:00:00Z',
+    );
+    details[id] = updated;
+    return updated;
+  }
 
   @override
-  Future<Complaint> addComment(
-    Complaint complaint,
-    ComplaintComment comment,
-  ) async =>
-      complaint;
+  Future<ComplaintCommentResult> addComment({
+    required String accountKey,
+    required int id,
+    required String message,
+    required String idempotencyKey,
+  }) async {
+    commentMessages.add(message);
+    final comment = ComplaintComment(
+      id: _nextCommentId++,
+      complaintId: id,
+      authorId: 6,
+      authorName: 'Test Resident',
+      authorRole: 'resident',
+      message: message,
+      createdAt: '2026-12-31T12:00:00Z',
+    );
+    final updatedAt = '2026-12-31T12:00:00Z';
+    final current = details[id];
+    if (current != null) {
+      details[id] = current.copyWith(
+        updatedAt: updatedAt,
+        comments: <ComplaintComment>[...current.comments, comment],
+      );
+    }
+    return ComplaintCommentResult(
+      comment: comment,
+      complaintUpdatedAt: updatedAt,
+    );
+  }
 }
 
 Future<ComplaintController> pumpCreateComplaintPage(
@@ -123,8 +263,11 @@ Future<ComplaintController> pumpCreateComplaintPage(
     if (call.method == 'HapticFeedback.vibrate') return null;
     return null;
   });
-  addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
 
+  registerTestSession();
   final controller = ComplaintController(ComplaintUseCases(repository));
   Get.put<ComplaintController>(controller);
 
@@ -132,7 +275,7 @@ Future<ComplaintController> pumpCreateComplaintPage(
     ScreenUtilInit(
       designSize: const Size(390, 844),
       builder: (context, _) => GetMaterialApp(
-        home: CreateComplaintPage(),
+        home: const CreateComplaintPage(),
         getPages: [
           GetPage(
             name: AppRoutes.complaintDetail,
