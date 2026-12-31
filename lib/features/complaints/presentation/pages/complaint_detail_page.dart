@@ -50,7 +50,7 @@ class ComplaintDetailPage extends GetView<ComplaintController> {
               title: current.reference,
               subtitle: current.subject,
               footnote:
-                  'Filed ${current.createdOn}  · ${current.category.label}',
+                  'Filed ${current.createdOn}  · ${controller.categoryLabelFor(current.categoryCode, current.categoryLabel)}',
               trailing: ComplaintStatusPill(status: current.status),
             ),
             18.h.heightBox(),

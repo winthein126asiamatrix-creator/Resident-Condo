@@ -1,16 +1,23 @@
+import 'dart:convert';
+
+import '../../../../core/cache/api_cache_store.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../domain/entities/complaint.dart';
 
 class ComplaintLocalDataSource {
-  ComplaintLocalDataSource() : _complaints = List.of(_initialComplaints);
+  ComplaintLocalDataSource(this._cache)
+      : _complaints = List.of(_initialComplaints);
 
+  final ApiCacheStore _cache;
   final List<Complaint> _complaints;
+
+  static const String _categoriesKey = 'complaints:categories';
 
   static final List<Complaint> _initialComplaints = [
     Complaint(
       id: 'complaint-002',
       reference: 'CMP-2026-018',
-      category: ComplaintCategory.noise,
+      categoryCode: 'noise',
       subject: 'Late night noise from Tower B',
       description:
           'Loud music after midnight on Friday and Saturday is keeping our '
@@ -41,7 +48,7 @@ class ComplaintLocalDataSource {
     Complaint(
       id: 'complaint-001',
       reference: 'CMP-2026-012',
-      category: ComplaintCategory.cleanliness,
+      categoryCode: 'cleanliness',
       subject: 'Recycling bins overflowing',
       description:
           'The recycling corner on level 1 is overflowing and rubbish is left in '
@@ -66,6 +73,30 @@ class ComplaintLocalDataSource {
     ),
   ];
 
+  Future<List<ComplaintCategoryOption>?> readCategories() async {
+    final entry = await _cache.read(_categoriesKey);
+    if (entry == null) return null;
+    final decoded = jsonDecode(entry.payloadJson);
+    if (decoded is! List) return null;
+    return decoded
+        .whereType<Map>()
+        .map(
+          (item) => ComplaintCategoryOption.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .where((option) => option.isActive && option.code.isNotEmpty)
+        .toList();
+  }
+
+  Future<void> saveCategories(List<ComplaintCategoryOption> categories) async {
+    if (categories.isEmpty) return;
+    await _cache.save(
+      key: _categoriesKey,
+      payload: categories.map((option) => option.toJson()).toList(),
+    );
+  }
+
   Future<List<Complaint>> getComplaints() async =>
       List.unmodifiable(_complaints);
 
@@ -89,7 +120,8 @@ class ComplaintLocalDataSource {
       id: 'complaint-${DateTime.now().microsecondsSinceEpoch}',
       reference:
           'CMP-2026-${(19 + _complaints.length).toString().padLeft(3, '0')}',
-      category: complaint.category,
+      categoryCode: complaint.categoryCode,
+      categoryLabel: complaint.categoryLabel,
       subject: complaint.subject.trim(),
       description: complaint.description.trim(),
       location: complaint.location.trim(),

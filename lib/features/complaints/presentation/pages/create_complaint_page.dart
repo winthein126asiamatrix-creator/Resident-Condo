@@ -10,6 +10,7 @@ import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_theme_tokens.dart';
 
 import '../../../../core/widgets/app_dialogs.dart';
+import '../../../../core/widgets/app_state_message.dart';
 
 import '../../domain/entities/complaint.dart';
 
@@ -27,12 +28,20 @@ import '../../../../core/theme/app_spacing.dart';
 
 class _CategoryBottomSheet extends StatelessWidget {
   const _CategoryBottomSheet({
-    required this.currentCategory,
+    required this.categories,
+    required this.currentCode,
+    required this.isLoading,
+    required this.error,
+    required this.onRetry,
     required this.onSelected,
   });
 
-  final ComplaintCategory currentCategory;
-  final ValueChanged<ComplaintCategory> onSelected;
+  final List<ComplaintCategoryOption> categories;
+  final String? currentCode;
+  final bool isLoading;
+  final String? error;
+  final VoidCallback onRetry;
+  final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -78,22 +87,49 @@ class _CategoryBottomSheet extends StatelessWidget {
             ],
           ),
           16.h.heightBox(),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.6,
-            children: ComplaintCategory.values.map((category) {
-              final isSelected = category == currentCategory;
-              return _CategoryCard(
-                category: category,
-                isSelected: isSelected,
-                onTap: () => onSelected(category),
-              );
-            }).toList(),
-          ),
+          if (isLoading)
+            Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (error != null)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: AppStateMessage(
+                title: 'Unable to load categories',
+                message: error!,
+                icon: Icons.category_outlined,
+                actionLabel: 'Try again',
+                onAction: onRetry,
+              ),
+            )
+          else if (categories.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+              child: Center(
+                child: Text(
+                  'No categories available',
+                  style: TextStyle(color: tokens.muted),
+                ),
+              ),
+            )
+          else
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.6,
+              children: categories.map((category) {
+                final isSelected = category.code == currentCode;
+                return _CategoryCard(
+                  category: category,
+                  isSelected: isSelected,
+                  onTap: () => onSelected(category.code),
+                );
+              }).toList(),
+            ),
           8.h.heightBox(),
         ],
       ),
@@ -108,7 +144,7 @@ class _CategoryCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final ComplaintCategory category;
+  final ComplaintCategoryOption category;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -143,7 +179,7 @@ class _CategoryCard extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    category.icon,
+                    Icons.category_rounded,
                     size: 22,
                     color: isSelected ? tokens.onBrand : tokens.brand,
                   ),
@@ -185,10 +221,32 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
 
-  ComplaintCategory _category = ComplaintCategory.noise;
+  String? _selectedCategoryCode;
   ComplaintPriority _priority = ComplaintPriority.medium;
   bool _isAnonymous = false;
   String _error = '';
+
+  /// Selected code resolved against the current backend category catalog.
+  /// Returns `null` when the catalog is empty or the code is no longer valid.
+  String? get _resolvedCategoryCode {
+    final code = _selectedCategoryCode;
+    if (code == null) return null;
+    for (final option in controller.categories) {
+      if (option.code == code) return option.code;
+    }
+    return null;
+  }
+
+  String get _categoryDisplayLabel {
+    final code = _resolvedCategoryCode;
+    if (code != null) return controller.categoryLabelFor(code);
+    if (controller.isLoadingCategories.value) return 'Loading categories...';
+    if (controller.categoriesError.value != null ||
+        controller.categories.isEmpty) {
+      return 'No categories available';
+    }
+    return 'Select category';
+  }
 
   @override
   void dispose() {
@@ -243,6 +301,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
             ),
             10.h.heightBox(),
             InkWell(
+              key: Key('complaint-category-field'),
               onTap: () => _showCategoryBottomSheet(context),
               borderRadius: BorderRadius.circular(AppRadius.md),
               child: Container(
@@ -261,7 +320,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Icon(
-                        _category.icon,
+                        Icons.category_rounded,
                         size: 20,
                         color: tokens.brand,
                       ),
@@ -269,9 +328,11 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
                     12.w.widthBox(),
                     Expanded(
                       child: Text(
-                        _category.label,
+                        _categoryDisplayLabel,
                         style: TextStyle(
-                          color: tokens.ink,
+                          color: _resolvedCategoryCode == null
+                              ? tokens.muted
+                              : tokens.ink,
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w600,
                         ),
@@ -331,7 +392,11 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
             18.h.heightBox(),
             FilledButton.icon(
               key: Key('submit-complaint'),
-              onPressed: controller.isSubmitting.value ? null : _submit,
+              onPressed: controller.isSubmitting.value ||
+                      controller.isLoadingCategories.value ||
+                      _resolvedCategoryCode == null
+                  ? null
+                  : _submit,
               icon: controller.isSubmitting.value
                   ? SizedBox(
                       width: 18,
@@ -367,16 +432,22 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
   }
 
   void _showCategoryBottomSheet(BuildContext context) {
-    showModalBottomSheet<ComplaintCategory>(
+    showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _CategoryBottomSheet(
-        currentCategory: _category,
-        onSelected: (category) {
-          setState(() => _category = category);
-          Navigator.pop(context);
-        },
+      builder: (_) => Obx(
+        () => _CategoryBottomSheet(
+          categories: controller.categories,
+          currentCode: _resolvedCategoryCode,
+          isLoading: controller.isLoadingCategories.value,
+          error: controller.categoriesError.value,
+          onRetry: () => controller.loadCategories(forceRefresh: true),
+          onSelected: (code) {
+            setState(() => _selectedCategoryCode = code);
+            Navigator.pop(context);
+          },
+        ),
       ),
     );
   }
@@ -391,6 +462,11 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
       setState(() => _error = 'Describe the issue in a little more detail.');
       return;
     }
+    final categoryCode = _resolvedCategoryCode;
+    if (categoryCode == null) {
+      setState(() => _error = 'Select a valid category before submitting.');
+      return;
+    }
     final confirmed = await showAppConfirmDialog(
       context,
       title: 'Submit complaint?',
@@ -403,7 +479,7 @@ class _CreateComplaintPageState extends State<CreateComplaintPage> {
       return;
     }
     final complaint = await controller.fileComplaint(
-      category: _category,
+      categoryCode: categoryCode,
       subject: _subjectController.text,
       description: _descriptionController.text,
       location: _locationController.text.trim().isEmpty

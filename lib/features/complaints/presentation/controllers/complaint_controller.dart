@@ -9,15 +9,21 @@ class ComplaintController extends GetxController {
 
   final ComplaintUseCases useCases;
   final complaints = <Complaint>[].obs;
+  final categories = <ComplaintCategoryOption>[].obs;
   final selectedComplaint = Rxn<Complaint>();
   final isLoading = false.obs;
+  final isLoadingCategories = false.obs;
   final isSubmitting = false.obs;
   final errorMessage = RxnString();
+  final categoriesError = RxnString();
+
+  Future<void>? _categoriesInFlight;
 
   @override
   void onInit() {
     super.onInit();
     loadComplaints();
+    loadCategories();
   }
 
   int get openCount => complaints.where((complaint) => complaint.isOpen).length;
@@ -27,6 +33,43 @@ class ComplaintController extends GetxController {
 
   List<Complaint> get closedComplaints =>
       complaints.where((complaint) => !complaint.isOpen).toList();
+
+  /// Resolves a complaint's display label from the backend catalog, falling
+  /// back only to an API-provided `category_label`. Never invents a name.
+  String categoryLabelFor(String code, [String? apiLabel]) {
+    for (final option in categories) {
+      if (option.code == code) return option.label;
+    }
+    return apiLabel ?? '';
+  }
+
+  Future<void> loadCategories({bool forceRefresh = false}) {
+    final inFlight = _categoriesInFlight;
+    if (inFlight != null) return inFlight;
+    final future = _loadCategories(forceRefresh: forceRefresh);
+    _categoriesInFlight = future;
+    future.whenComplete(() {
+      if (identical(_categoriesInFlight, future)) {
+        _categoriesInFlight = null;
+      }
+    });
+    return future;
+  }
+
+  Future<void> _loadCategories({required bool forceRefresh}) async {
+    isLoadingCategories.value = true;
+    categoriesError.value = null;
+    try {
+      final loaded = await useCases.getCategories(forceRefresh: forceRefresh);
+      categories.assignAll(loaded);
+    } on AppException catch (error) {
+      categoriesError.value = error.message;
+    } catch (_) {
+      categoriesError.value = 'Unable to load complaint categories.';
+    } finally {
+      isLoadingCategories.value = false;
+    }
+  }
 
   Future<void> loadComplaints() async {
     isLoading.value = true;
@@ -52,13 +95,18 @@ class ComplaintController extends GetxController {
   }
 
   Future<Complaint?> fileComplaint({
-    required ComplaintCategory category,
+    required String categoryCode,
     required String subject,
     required String description,
     required String location,
     required ComplaintPriority priority,
     required bool isAnonymous,
   }) async {
+    final validCategory = categories.any((option) => option.code == categoryCode);
+    if (!validCategory) {
+      errorMessage.value = 'Select a valid category before submitting.';
+      return null;
+    }
     isSubmitting.value = true;
     errorMessage.value = null;
     try {
@@ -66,7 +114,8 @@ class ComplaintController extends GetxController {
         Complaint(
           id: 'local-complaint',
           reference: 'CMP-2026-000',
-          category: category,
+          categoryCode: categoryCode,
+          categoryLabel: categoryLabelFor(categoryCode),
           subject: subject,
           description: description,
           location: location,

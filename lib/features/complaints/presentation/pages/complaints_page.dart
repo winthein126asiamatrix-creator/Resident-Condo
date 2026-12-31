@@ -377,7 +377,7 @@ class _ComplaintCard extends StatelessWidget {
                 ),
                 4.h.heightBox(),
                 Text(
-                  '${complaint.reference}  · ${complaint.category.label}',
+                  '${complaint.reference}  · ${controller.categoryLabelFor(complaint.categoryCode, complaint.categoryLabel)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: tokens.muted, fontSize: 14.sp),

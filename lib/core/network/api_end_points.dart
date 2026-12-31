@@ -153,6 +153,9 @@ abstract final class ApiEndPoints {
 
   // --- Complaints ----------------------------------------------------------
 
+  /// Backend-managed active complaint category catalog (relative to `/api/v1`).
+  static const String complaintCategories = '/complaints/categories';
+
   static const String complaints = '/api/complaints';
 
   static String complaint(int id) => '/api/complaints/$id';

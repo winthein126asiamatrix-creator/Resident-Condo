@@ -6,6 +6,15 @@ class ComplaintUseCases {
 
   final ComplaintRepository repository;
 
+  Future<List<ComplaintCategoryOption>> getCategories({
+    bool forceRefresh = false,
+  }) {
+    return repository.getCategories(forceRefresh: forceRefresh);
+  }
+
+  Future<List<ComplaintCategoryOption>?> getCachedCategories() =>
+      repository.getCachedCategories();
+
   Future<List<Complaint>> getComplaints() => repository.getComplaints();
 
   Future<Complaint?> getComplaint(String id) => repository.getComplaint(id);
